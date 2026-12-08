@@ -25,7 +25,8 @@ Two things to keep in mind:
 ```text
 infrastructure/
 ├── bootstrap/   # per-person S3 bucket for Terraform state (its own state stays local)
-└── envs/dev/    # root that wires Cognito, API, bus, tables, lake and Lambdas
+├── envs/dev/    # root that wires Cognito, API, bus, tables, lake and Lambdas
+└── modules/     # reusable building blocks (below), each with tests/ run by `terraform test`
 ```
 
 Nobody keeps UrbanMove deployed all the time: each person deploys to their own account or Academy session when
@@ -56,6 +57,28 @@ terraform -chdir=infrastructure/bootstrap destroy
   may wipe the bucket: run the bootstrap again.
 - **Secrets:** pass them as `TF_VAR_secrets='{"name"="value"}'`; they become SSM `SecureString` parameters
   under `/urbanmove/<owner>/<env>/`. `backend.hcl` and `terraform.tfvars` are git-ignored.
+
+## Reusable modules
+
+Every Lambda pattern of the registry has one module, so a new function is one `module` block fed from its
+`backend/functions.json` entry. All Lambda modules take the same `function` object (name, handler, jar, memory,
+timeout, concurrency, environment, extra IAM statements) and an optional `role_arn`: pass `LabRole` in AWS
+Academy, or leave it null and the module creates a least-privilege role (logs + the statements given).
+
+| Module | What it creates | Registry trigger |
+| --- | --- | --- |
+| `lambda_function` | Lambda (Java 21, optional SnapStart) + log group with retention + optional role. Base of the others. | - |
+| `http_lambda` | Lambda + API Gateway v2 integration (payload 2.0, 29 s) + route + invoke permission. `allowed_roles` (x-roles) reaches the handler as `ALLOWED_ROLES`. | `http` |
+| `event_consumer` | EventBridge rule (by `detail-type`) -> encrypted SQS queue + DLQ -> Lambda with partial batch failures. Visibility timeout = 6x the function timeout. | `sqs` |
+| `scheduled_lambda` | Scheduled rule on the default bus -> Lambda. Rules need no IAM role, so it works in Academy. | `schedule` |
+| `dynamodb_table` | On-demand table, PITR, encryption, optional stream (outbox, TF-06) and TTL. | - |
+| `mart_builder` | `dynamodb_table` (mart) + `event_consumer` whose Lambda may only write that mart (`MART_TABLE`). | `sqs` |
+
+Not covered yet, on purpose: the authorizer and `s3` triggers (they belong to TF-04 and TF-07), and Kinesis
+sources for mart builders (TF-09/TF-10).
+
+Check them without AWS: `terraform -chdir=infrastructure/modules/<module> init -backend=false` then
+`terraform -chdir=infrastructure/modules/<module> test` (mock provider, nothing is created).
 
 ## Terraform does not list the Lambdas
 

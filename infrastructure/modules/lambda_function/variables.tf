@@ -1,0 +1,77 @@
+variable "name" {
+  description = "Full function name, already prefixed (e.g. urbanmove-sergio-dev-reservations-create)."
+  type        = string
+}
+
+variable "handler" {
+  description = "Java handler, as in backend/functions.json (package.Class::method)."
+  type        = string
+}
+
+variable "package_file" {
+  description = "Path to the deployable jar/zip of the service (backend/<service>/target/...)."
+  type        = string
+}
+
+variable "runtime" {
+  description = "Lambda runtime."
+  type        = string
+  default     = "java21"
+}
+
+variable "memory_mb" {
+  description = "Memory size (memoryMb in functions.json)."
+  type        = number
+  default     = 512
+}
+
+variable "timeout_seconds" {
+  description = "Timeout (timeoutSeconds in functions.json). Keep under 30 s behind API Gateway."
+  type        = number
+  default     = 15
+}
+
+variable "reserved_concurrency" {
+  description = "Reserved concurrency (reservedConcurrency in functions.json); -1 means unreserved."
+  type        = number
+  default     = -1
+}
+
+variable "environment" {
+  description = "Environment variables. Never put secrets here: pass their SSM parameter names instead."
+  type        = map(string)
+  default     = {}
+}
+
+variable "role_arn" {
+  description = "Existing execution role (LabRole in AWS Academy). When null, the module creates a least-privilege role from policy_statements."
+  type        = string
+  default     = null
+}
+
+variable "policy_statements" {
+  description = "Extra IAM statements for the created role (what `uses`/`publishes` in functions.json translate to). Ignored when role_arn is set."
+  type = list(object({
+    actions   = list(string)
+    resources = list(string)
+  }))
+  default = []
+}
+
+variable "snap_start" {
+  description = "Enable SnapStart to cut Java cold starts (only on published versions; not available on every emulator)."
+  type        = bool
+  default     = false
+}
+
+variable "log_retention_days" {
+  description = "CloudWatch log retention."
+  type        = number
+  default     = 7
+}
+
+variable "tags" {
+  description = "Extra tags (provider default_tags already add Project/Owner/Environment)."
+  type        = map(string)
+  default     = {}
+}
