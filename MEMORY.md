@@ -10,6 +10,7 @@ How to write here (so merges do not clash):
 ## Current status
 - 2026-10-24 (Marcial): `backend/functions.json` designs 66 functions in 16 services, all `planned` (no Java code yet). Folders `frontend/`, `backend/`, `db/`, `infrastructure/` exist; only `backend/README.md` has content.
 - 2026-10-24 (Marcial): the agent harness is set up: skills in `.claude/skills/`, SDD agents for OpenCode (`opencode.jsonc`) and Claude Code (`.claude/agents/`), check with `python scripts/check_harness.py`.
+- 2026-12-08 (Sergio): added skill `aws-emulator` (AWS Agent Toolkit, recommended by aws/aws-emulator) to .claude/skills/; it covers AWS Emulator, an alternative to LocalStack for ADR-0001. See its PROVENANCE.md.
 
 ## Decisions (and why)
 - 2026-10-24 (Marcial): architecture is stateless serverless microservices (see AGENTS.md). Every Lambda is registered in `backend/functions.json`; the registry may run ahead of the code with `status: planned`.
