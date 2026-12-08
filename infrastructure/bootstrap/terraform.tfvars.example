@@ -1,0 +1,3 @@
+owner  = "yourname"
+region = "us-east-1"
+target = "aws" # or "localstack"
