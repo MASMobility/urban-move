@@ -11,6 +11,8 @@ How to write here (so merges do not clash):
 - 2026-10-24 (Marcial): `backend/functions.json` designs 66 functions in 16 services, all `planned` (no Java code yet). Folders `frontend/`, `backend/`, `db/`, `infrastructure/` exist; only `backend/README.md` has content.
 - 2026-10-24 (Marcial): the agent harness is set up: skills in `.claude/skills/`, SDD agents for OpenCode (`opencode.jsonc`) and Claude Code (`.claude/agents/`), check with `python scripts/check_harness.py`.
 - 2026-12-08 (Sergio): added skill `aws-emulator` (AWS Agent Toolkit, recommended by aws/aws-emulator) to .claude/skills/; it covers AWS Emulator, an alternative to LocalStack for ADR-0001. See its PROVENANCE.md.
+- 2026-12-08 (Sergio): TF-01 done (fmt + validate pass, no apply yet): `infrastructure/bootstrap` (per-person S3 state bucket, native lockfile) and `infrastructure/envs/dev` (provider, owner prefix, tags, LabRole lookup, SSM secrets). ADR-0002 means each person deploys on demand; per-person remote state fits it.
+- 2026-12-08 (Sergio): `docs/terraform-base-environment.drawio` shows TF-01 (state bucket, SSM, LabRole) solid and TF-03..TF-07 dashed; update it as each TF card lands. The skill's `drawio_url.py --open` fails on Windows: open the printed URL by hand.
 
 ## Decisions (and why)
 - 2026-10-24 (Marcial): architecture is stateless serverless microservices (see AGENTS.md). Every Lambda is registered in `backend/functions.json`; the registry may run ahead of the code with `status: planned`.
@@ -23,6 +25,7 @@ How to write here (so merges do not clash):
 - 2026-10-24 (Marcial): `node --test` exits 0 when there are no JS tests, so it proves nothing for the Java backend.
 - 2026-10-24 (Marcial): AWS Academy cannot create IAM roles (use `LabRole`) and HTTP API integrations time out after 30 s.
 - 2026-10-24 (Marcial): LocalStack has no free tier without account since 2026-03: needs a per-person token, and API Gateway v2 (HTTP API) is not in the Hobby plan (is in Student). Verify before writing Terraform.
+- 2026-12-08 (Sergio): AWS Emulator in Docker on Windows exits with `server I/O error: Operation not permitted` when `~/.aws/emulator/<port>` is bind-mounted from the host. Workaround: `--tmpfs /home/emulator/.aws:uid=1000`, then copy `config`, `emulator_credentials`, `ca.pem` out with `docker exec cat` (not `docker cp`, it cannot see tmpfs). From Git Bash pass Windows paths (`cygpath -w`) in AWS_CA_BUNDLE etc. to terraform, and `MSYS_NO_PATHCONV=1` for SSM paths.
 
 ## Next steps
 - 2026-10-24 (Marcial): share the infrastructure sketch to compare it with `functions.json`.

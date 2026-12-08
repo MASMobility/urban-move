@@ -20,6 +20,43 @@ Two things to keep in mind:
   writing the first module** (see "Pending").
 - AWS Academy cannot create IAM roles and forces the use of `LabRole`.
 
+## Layout and first deployment
+
+```text
+infrastructure/
+├── bootstrap/   # per-person S3 bucket for Terraform state (its own state stays local)
+└── envs/dev/    # root that wires Cognito, API, bus, tables, lake and Lambdas
+```
+
+Nobody keeps UrbanMove deployed all the time: each person deploys to their own account or Academy session when
+they need it, and destroys it afterwards (ADR-0002). So each person has **their own** state bucket, with S3
+native locking (`use_lockfile`, Terraform >= 1.10, no DynamoDB table). Resource names carry
+`urbanmove-<owner>-<env>` and every resource is tagged `Project`, `Owner`, `Environment`, `ManagedBy`.
+
+```sh
+# 1. Once per account/session: create the state bucket
+cp infrastructure/bootstrap/terraform.tfvars.example infrastructure/bootstrap/terraform.tfvars   # set owner
+terraform -chdir=infrastructure/bootstrap init
+terraform -chdir=infrastructure/bootstrap apply
+terraform -chdir=infrastructure/bootstrap output -raw backend_hcl > infrastructure/envs/dev/backend.hcl
+
+# 2. The environment
+cp infrastructure/envs/dev/terraform.tfvars.example infrastructure/envs/dev/terraform.tfvars     # set owner
+terraform -chdir=infrastructure/envs/dev init -backend-config=backend.hcl
+terraform -chdir=infrastructure/envs/dev apply
+
+# Clean up: dev first, then bootstrap
+terraform -chdir=infrastructure/envs/dev destroy
+terraform -chdir=infrastructure/bootstrap destroy
+```
+
+- **LocalStack:** `export AWS_ENDPOINT_URL=http://localhost:4566`, `target = "localstack"`,
+  `lab_role_name = null`, and uncomment the LocalStack lines of `backend.hcl`.
+- **AWS Academy:** keep `lab_role_name = "LabRole"`; modules use it instead of creating roles. A new lab session
+  may wipe the bucket: run the bootstrap again.
+- **Secrets:** pass them as `TF_VAR_secrets='{"name"="value"}'`; they become SSM `SecureString` parameters
+  under `/urbanmove/<owner>/<env>/`. `backend.hcl` and `terraform.tfvars` are git-ignored.
+
 ## Terraform does not list the Lambdas
 
 Lambdas, their routes and their permissions are **not written by hand**: Terraform walks
@@ -74,8 +111,6 @@ A section the statement requires (section 17). It is filled in at every real dep
   show.
 - **Check LocalStack:** the team's plan and token, and that API Gateway v2, EventBridge, SQS and Lambda with
   Java work as the design expects. If not, see the ways out of ADR-0001.
-- **Per-person or per-environment prefix** in resource names, so two people do not collide in the same Academy
-  account (ADR-0002).
 - **Observability:** log groups with retention, dashboard and alarms, and which metric each one watches.
 - **Scaling:** reserved concurrency and parallelism of the event functions.
 - **Conscious simplifications:** what would be done differently in production (for example one role per

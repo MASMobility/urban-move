@@ -39,3 +39,6 @@ opencode.json
 .env
 .env.*
 !.env.example
+
+# Per-person Terraform backend config (bucket name contains the account id)
+backend.hcl
