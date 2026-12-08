@@ -46,7 +46,7 @@ Run from the repo root. Run the checks of every layer you touched before calling
 | Registry tool | `node --test .claude/skills/functions-registry/scripts/` |
 | Agent harness (skills, agents, config) | `python scripts/check_harness.py` |
 | Backend (Java) | `./mvnw test` inside `backend/` (`mvnw.cmd` on Windows) |
-| Infrastructure | `terraform -chdir=infrastructure fmt -check -recursive` and `terraform -chdir=infrastructure validate` |
+| Infrastructure | `terraform -chdir=infrastructure fmt -check -recursive`; `terraform -chdir=<stack> validate` for `bootstrap` and `envs/dev` (after `init -backend=false`); `terraform -chdir=infrastructure/modules/<module> test` for each module |
 | Frontend | `npm --prefix frontend run build` (add the test script names here when `frontend/package.json` exists) |
 
 `node --test` only covers the registry tool; backend tests are Java.
