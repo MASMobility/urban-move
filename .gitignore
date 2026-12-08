@@ -32,8 +32,6 @@ replay_pid*
 crash.log
 **/__pycache__/
 
-# OpenCode personal config (MCP servers, keys). The shared config is opencode.jsonc
-opencode.json
 
 # Local secrets (e.g. LOCALSTACK_AUTH_TOKEN)
 .env

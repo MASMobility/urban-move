@@ -16,11 +16,11 @@ A monorepo with one folder per layer. Every folder has its own `README.md` and t
 Stack: Terraform, Java, Astro, Gatling (Java, location to be decided). Only serverless AWS services: Lambda, API Gateway, DynamoDB, SQS/SNS/EventBridge, S3, Step Functions, CloudWatch. No EC2/ECS/RDS unless explicitly justified.
 
 ## Shared agent structure
-- `AGENTS.md` is the single source of truth for agent instructions (OpenCode reads it natively; `CLAUDE.md` imports it).
-- `.claude/skills/` holds the versioned skills; Claude Code and OpenCode both read it. No symlinks (Windows compatibility). Third-party skills include a `LICENSE` and a `PROVENANCE.md` (origin and local changes). Review a skill's `SKILL.md` and scripts before installing it.
-- SDD agents (coordinator, planner, implementer, reviewer): prompts live once in `.opencode/prompts/`. OpenCode defines the agents and their permissions in `opencode.jsonc`; Claude Code defines them in `.claude/agents/` (they point to the same prompts). Run the coordinator with the Tab key in OpenCode or `claude --agent coordinator` in Claude Code.
+- `AGENTS.md` is the single source of truth for agent instructions (`CLAUDE.md` imports it, so Claude Code always loads it).
+- `.claude/skills/` holds the versioned skills; Claude Code reads it. No symlinks (Windows compatibility). Third-party skills include a `LICENSE` and a `PROVENANCE.md` (origin and local changes). Review a skill's `SKILL.md` and scripts before installing it.
+- SDD agents (coordinator, planner, implementer, reviewer) are defined in `.claude/agents/` (prompt and permissions in one file). Run the coordinator with `claude --agent coordinator`, or set `"agent": "coordinator"` in your git-ignored `.claude/settings.local.json`.
 - SDD (spec, plan, tasks in `specs/NNN-name/`): skill `sdd`. `tasks.md` is the shared task list: anyone can take a task by setting its Owner.
-- Personal OpenCode config (MCP servers, keys) goes in the git-ignored `opencode.json` or in `~/.config/opencode/`. Never put secrets in `opencode.jsonc`.
+- Personal Claude Code config (MCP servers, keys, default agent) goes in the git-ignored `.claude/settings.local.json` or `~/.claude/`. Never put secrets in `.claude/settings.json`.
 
 ## Architecture: stateless serverless microservices
 This is the core design principle of the project; everything else derives from it:
@@ -44,7 +44,6 @@ Run from the repo root. Run the checks of every layer you touched before calling
 |---|---|
 | Function registry | `node .claude/skills/functions-registry/scripts/functions.mjs check` |
 | Registry tool | `node --test .claude/skills/functions-registry/scripts/` |
-| Agent harness (skills, agents, config) | `python scripts/check_harness.py` |
 | Backend (Java) | `./mvnw test` inside `backend/` (`mvnw.cmd` on Windows) |
 | Infrastructure | `terraform -chdir=infrastructure fmt -check -recursive` and `terraform -chdir=infrastructure validate` |
 | Frontend | `npm --prefix frontend run build` (add the test script names here when `frontend/package.json` exists) |

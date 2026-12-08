@@ -29,8 +29,8 @@ The whole team must have the same versions. Check with the commands in the last 
 | Terraform | >= 1.9 | infrastructure as code | `winget install Hashicorp.Terraform` / `brew install terraform` / see releases.hashicorp.com | `terraform -version` |
 | AWS CLI | v2 | credentials and manual tests | `winget install Amazon.AWSCLI` / `brew install awscli` | `aws --version` |
 | Node.js | >= 22.20 | frontend (Astro) and skills CLI | `winget install OpenJS.NodeJS.LTS` / `brew install node` | `node -v` |
-| Python | >= 3.10 | diagram skill and `scripts/check_harness.py` | `winget install Python.Python.3.12` / `brew install python` | `python --version` |
-| OpenCode **or** Claude Code | latest | AI agents (either one is enough) | see [opencode.ai](https://opencode.ai) and [code.claude.com](https://code.claude.com/docs) | `opencode --version` / `claude --version` |
+| Python | >= 3.10 | diagram skill | `winget install Python.Python.3.12` / `brew install python` | `python --version` |
+| Claude Code | latest | AI agents (team uses Claude Pro) | see [code.claude.com](https://code.claude.com/docs) | `claude --version` |
 
 Python: `python -m pip install -r requirements.txt` (on Windows `python` instead of `python3`).
 
@@ -40,20 +40,15 @@ Never in the repo (the LocalStack token, `LOCALSTACK_AUTH_TOKEN`, neither: envir
 `aws configure sso`, environment variables or `~/.aws/credentials` (in AWS Academy they are copied from *AWS
 Details* and expire with the session). `*.tfvars`, `*.tfstate` and `.env` are in `.gitignore`.
 
-## AI agents (Claude Code and OpenCode)
+## AI agents (Claude Code)
 
-- `AGENTS.md`: project instructions (OpenCode reads it; `CLAUDE.md` imports it for Claude Code).
-- `.claude/skills/`: versioned skills. Claude Code **and** OpenCode read this path natively, so there are no
-  symlinks or copies (it works the same on Windows).
+- `AGENTS.md`: project instructions (`CLAUDE.md` imports it, so Claude Code loads it in every session).
+- `.claude/skills/`: versioned skills, read natively by Claude Code (no symlinks, so it works the same on Windows).
 - Every third-party skill includes `LICENSE` and `PROVENANCE.md` (origin, commit and local changes). Always
   review its `SKILL.md` and scripts before adding a new one.
 - SDD agents (coordinator, planner, implementer, reviewer) to work from a written spec (`specs/NNN-name/`,
-  skill `sdd`). The prompts live once in `.opencode/prompts/`.
-
-| Tool | Where the agents are defined | How to launch the coordinator |
-| --- | --- | --- |
-| OpenCode | `opencode.jsonc` (personal config and keys go in `opencode.json`, ignored by git) | **Tab** key until `coordinator` |
-| Claude Code | `.claude/agents/` | `claude --agent coordinator` |
+  skill `sdd`). Each agent is one file in `.claude/agents/`. Launch the coordinator with `claude --agent coordinator`,
+  or make it your default with `{ "agent": "coordinator" }` in `.claude/settings.local.json` (git-ignored).
 
 `MEMORY.md` is the shared memory (at most 200 lines, lines are only appended at the end; `.gitattributes` makes
 the additions of two people merge without conflict on `git merge` or `git pull`. GitHub's *Merge* button does
@@ -62,7 +57,6 @@ not use that rule: if a conflict shows up, resolve it by hand keeping both lines
 Harness checks (CI runs them too, in `.github/workflows/harness.yml`):
 
 ```bash
-python scripts/check_harness.py                                    # skills, agents and config are consistent
 node .claude/skills/functions-registry/scripts/functions.mjs check # functions.json valid and README up to date
 node --test .claude/skills/functions-registry/scripts/             # tests of the validator
 ```

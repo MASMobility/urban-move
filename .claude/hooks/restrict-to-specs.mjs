@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * PreToolUse hook of the planner agent (Claude Code): it may only write inside specs/.
- * OpenCode enforces the same rule with `edit: { "specs/**": "allow" }` in opencode.jsonc.
+ * Blocks writes outside specs/.
  * Exit code 2 blocks the tool call and shows the message to the agent.
  */
 import { resolve, relative, isAbsolute } from 'node:path'
