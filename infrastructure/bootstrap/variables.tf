@@ -15,13 +15,13 @@ variable "region" {
 }
 
 variable "target" {
-  description = "Where to deploy: aws (Academy or real) or localstack (ADR-0001)."
+  description = "Where to deploy: aws (Academy or real) or emulator (AWS Emulator, ADR-0008)."
   type        = string
   default     = "aws"
 
   validation {
-    condition     = contains(["aws", "localstack"], var.target)
-    error_message = "target must be aws or localstack."
+    condition     = contains(["aws", "emulator"], var.target)
+    error_message = "target must be aws or emulator."
   }
 }
 

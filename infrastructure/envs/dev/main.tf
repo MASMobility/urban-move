@@ -6,10 +6,10 @@
 provider "aws" {
   region = var.region
 
-  # LocalStack: endpoint comes from AWS_ENDPOINT_URL (http://localhost:4566).
-  skip_credentials_validation = var.target == "localstack"
-  skip_requesting_account_id  = var.target == "localstack"
-  s3_use_path_style           = var.target == "localstack"
+  # AWS Emulator: endpoint comes from AWS_ENDPOINT_URL (https://127.0.0.1:9297, ADR-0008).
+  skip_credentials_validation = var.target == "emulator"
+  skip_requesting_account_id  = var.target == "emulator"
+  s3_use_path_style           = var.target == "emulator"
 
   default_tags {
     tags = local.tags
@@ -38,7 +38,7 @@ data "aws_iam_role" "lab" {
 }
 
 locals {
-  # null when modules must create their own roles (LocalStack / real AWS).
+  # null when modules must create their own roles (AWS Emulator / real AWS).
   execution_role_arn = var.lab_role_name == null ? null : data.aws_iam_role.lab[0].arn
 }
 
@@ -46,8 +46,8 @@ locals {
 # execution_role_arn and ssm_prefix from here.
 #   TF-03 Cognito            module "cognito"
 #   TF-05 EventBridge + SQS  module "bus"
-#   TF-06 Service tables     module "tables"
-#   TF-07 Data lake          module "lake"
+#   TF-06 Service tables     module "tables" (only reservations, maintenance-orders, relocation-orders: ADR-0004)
+#   TF-07 Data lake          module "lake" (raw/, trusted/, curated/; Kinesis + Firehose for telemetry)
 #   Lambdas from backend/functions.json (status implemented)
 
 # TF-04: the single HTTP API. Routes come from http_lambda modules.
@@ -63,6 +63,6 @@ module "api" {
   # TODO(TF-03): set from module.cognito outputs (issuer, app client ids).
   jwt = null
 
-  # Set when the device-key authorizer Lambda exists (see infrastructure/README.md).
+  # Set when telemetry-authorize-device exists; it reads x-api-key (ADR-0007).
   device_authorizer = null
 }

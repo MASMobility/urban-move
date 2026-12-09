@@ -1,8 +1,8 @@
 owner  = "yourname"
 region = "us-east-1"
-target = "aws" # or "localstack"
+target = "aws" # or "emulator"
 
-# AWS Academy: keep LabRole. LocalStack / real AWS: set to null.
+# AWS Academy: keep LabRole. AWS Emulator / real AWS: set to null.
 lab_role_name = "LabRole"
 
 # Prefer TF_VAR_secrets in the shell over writing secrets here.

@@ -65,8 +65,8 @@ run "device_authorizer_reads_key_header_and_route_override" {
   }
 
   assert {
-    condition     = tolist(aws_apigatewayv2_authorizer.device[0].identity_sources)[0] == "$request.header.x-device-key" && aws_apigatewayv2_authorizer.device[0].enable_simple_responses
-    error_message = "Device authorizer must read x-device-key with simple responses."
+    condition     = tolist(aws_apigatewayv2_authorizer.device[0].identity_sources)[0] == "$request.header.x-api-key" && aws_apigatewayv2_authorizer.device[0].enable_simple_responses
+    error_message = "Device authorizer must read x-api-key with simple responses."
   }
 
   assert {
