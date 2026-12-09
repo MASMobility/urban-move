@@ -19,10 +19,10 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 
 const ROLES = ['users', 'staff', 'admin']
 const METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE']
-const TRIGGERS = ['http', 'authorizer', 'sqs', 'eventbridge', 'schedule', 'scheduler', 'kinesis', 'cognito', 'dynamodb-stream', 's3']
+const TRIGGERS = ['http', 'authorizer', 'sqs', 'eventbridge', 'schedule', 'scheduler', 'kinesis', 'cognito', 'invoke', 'dynamodb-stream', 's3']
 const COGNITO_EVENTS = ['PreSignUp', 'PostConfirmation', 'PreTokenGeneration', 'PostAuthentication']
 const STATUSES = ['planned', 'implemented']
-const USES_KINDS = ['dynamodb', 's3', 'secret', 'sqs', 'cloudwatch', 'cognito', 'kinesis', 'scheduler', 'athena']
+const USES_KINDS = ['dynamodb', 's3', 'secret', 'sqs', 'cloudwatch', 'cognito', 'kinesis', 'scheduler', 'athena', 'lambda', 'sns']
 const ACCESS = ['read', 'write', 'readwrite']
 const FUNCTION_KEYS = [
   'name', 'service', 'status', 'description', 'entry', 'handler', 'trigger', 'auth',
@@ -37,6 +37,7 @@ const TRIGGER_KEYS = {
   scheduler: ['type'],
   kinesis: ['type', 'stream'],
   cognito: ['type', 'event'],
+  invoke: ['type'],
   'dynamodb-stream': ['type', 'table'],
   s3: ['type', 'bucket', 'prefix'],
 }
@@ -229,7 +230,7 @@ function optionalInt(fn, key, min, max, bad) {
 // --- Generated README blocks -------------------------------------------
 
 const EMPTY = '_None yet._'
-const KIND = { dynamodb: 'DynamoDB', s3: 'S3', secret: 'Secret', sqs: 'SQS', cloudwatch: 'CloudWatch', cognito: 'Cognito', kinesis: 'Kinesis', scheduler: 'Scheduler', athena: 'Athena' }
+const KIND = { dynamodb: 'DynamoDB', s3: 'S3', secret: 'Secret', sqs: 'SQS', cloudwatch: 'CloudWatch', cognito: 'Cognito', kinesis: 'Kinesis', scheduler: 'Scheduler', athena: 'Athena', lambda: 'Lambda', sns: 'SNS' }
 const STATUS_LABEL = { planned: 'planned', implemented: 'implemented' }
 const statusOf = (f) => STATUS_LABEL[f.status ?? 'implemented']
 const ACCESS_LABEL = { read: 'read', write: 'write', readwrite: 'read and write' }
@@ -249,6 +250,7 @@ function describeTrigger(t) {
     case 'eventbridge': return 'EventBridge'
     case 'schedule': return `Scheduled ${code(t.expression)}`
     case 'scheduler': return 'EventBridge Scheduler (one schedule per item)'
+    case 'invoke': return 'Direct invoke from another service'
     case 'kinesis': return `Kinesis ${code(t.stream)}`
     case 'cognito': return `Cognito ${code(t.event)}`
     case 'dynamodb-stream': return `Stream of ${code(t.table)}`
