@@ -1,87 +1,83 @@
 # db — the data model
 
-Every microservice with state has its **own DynamoDB table**, and the event Data Lake lives in S3. This README
-holds the why of each decision. For now `db/` only contains this README: keys and seeds will be added as each
-service is written (see "Pending").
+UrbanMove is **stateless by default** (ADR-0004): only three services own a DynamoDB table, and only because
+each must refuse a competing action at the instant it happens. Everything else is either in Amazon Cognito
+(users, ADR-0006) or derived from events: the S3 data lake holds the complete history, and the data marts are
+views of it that can always be rebuilt. This README holds the why of each choice. For now `db/` only contains
+this README: seeds will be added as each service is written (see "Pending").
 
 ## The starting point
 
-In DynamoDB the model does not come from the entities: it comes from the **queries**. Before fixing a key, the
-access patterns of each service (the methods its handlers need) are written down, and the table is designed so
-that each one is a `GetItem` or a `Query`, never a `Scan`. The list of functions and the data each one touches
-is in `backend/functions.json` (field `uses`); the summary is in `backend/README.md`.
+In DynamoDB the model does not come from the entities: it comes from the **queries** and, here, from the
+**races** each table must stop. Before fixing a key, the access patterns of each service are written down, and
+the table is designed so that each one is a `GetItem` or a `Query`, never a `Scan`. The list of functions and
+the data each one touches is in `backend/functions.json` (field `uses`); the summary is in `backend/README.md`.
 
-## Data ownership
+## The three service tables
 
-Every table has a single owning service. Nobody reads or writes another's table: services communicate through
-APIs or events (rule of `AGENTS.md`).
+All three are DynamoDB on-demand, with point-in-time recovery and encryption. Each table's stream publishes its
+events through EventBridge Pipes (a transactional outbox: if the write succeeds, the event goes out). Nobody
+else reads or writes them.
 
-| Table | Owning service | What it stores |
+| Table | Owner | Key | What the item holds | Conditional writes |
+| --- | --- | --- | --- | --- |
+| `reservations` | reservations | `vehicleId` | reservationId, userId, status (pending, active, converted), expiresAt, rideId. GSI on userId. | Reserve: only if no item exists for the vehicle. Confirm and convert: only if the reservationId matches and the status is the expected one. Release (cancel, expire, RideFinished): only if the reservationId matches. |
+| `maintenance-orders` | maintenance-orders | `orderId`, plus lock items `VEHICLE#<id>` | type, reason, status, assignedTo, notes, version. GSI on status. | Open: one transaction writes the order and the vehicle lock, only if the lock does not exist. Update: only if the version matches (If-Match). Close: update the order and delete the lock in one transaction. |
+| `relocation-orders` | relocation-orders | `orderId` | zones, vehicleIds, status, source, assignedCrew, version | Accept, start, complete: only if the version matches (If-Match). |
+
+Why no other service has a table (ADR-0004):
+
+- **Availability** locks nothing; it reads the Fleet mart. Staff withdrawals are events.
+- **Rides** derives `rideId` from `reservationId`, so a repeated start is the same ride and consumers keep the
+  first RideFinished. Ride start time comes from the Rides mart.
+- **Telemetry** judges each reading on its own, with the previous value and the open ride from fast marts.
+  Readings go to Kinesis and Firehose (`raw/telemetry`), never to a table or the bus.
+- **Acquisitions** derives `vehicleId` and `eventId` from the serial number, so retries are harmless.
+- **Zones** publishes edits as events; the zone catalog (`curated/zones`) is rebuilt within seconds.
+- **Identity, Profiles, Notifications** keep credentials, personal data and push endpoints in Cognito.
+- **Inventory, Incidents, History, Operational analytics** publish events or read marts.
+
+Reservation expiry is one EventBridge Scheduler schedule per reservation (ADR-0005); TTL is only a cleanup safety
+net.
+
+## Data lake
+
+Microservices never use the data lake as a transactional database: it is the complete history, for analytics,
+audit and rebuilding marts.
+
+| Zone | Written by | Content |
 | --- | --- | --- |
-| `identity-users` | identity | credentials and role (user, maintenance, admin) |
-| `profiles` | profiles | user data and preferences, with soft delete |
-| `zones` | zones | zones, parking restrictions and simplified geographic metadata |
-| `inventory` | inventory | assets: type, model, purchase date and administrative status |
-| `acquisitions` | acquisitions | purchases and incorporations of resources |
-| `availability` | availability | operational state of each resource (what can be reserved now) |
-| `telemetry` | telemetry | battery, last location and uses since the last inspection |
-| `reservations` | reservations | reservations and their expiry |
-| `rides` | rides | rides: origin, destination, duration and preliminary cost |
-| `incidents` | incidents | breakdowns, vandalism, blockages and missing resources |
-| `maintenance-orders` | maintenance | maintenance orders and their tasks |
-| `relocation-orders` | relocation | relocation orders between zones |
-| `history` | history | history of reservations, rides, incidents and maintenance |
-| `notifications` | notifications | notification inbox |
-| `analytics-marts` | analytics | the data marts served to the dashboard |
-| bucket `datalake` | datalake | events in `raw/` and `trusted/` |
+| `raw/` | `data-platform-ingest` (bus events), Firehose (telemetry, `raw/telemetry`) | every event as received, JSON, partitioned by date and event type. Append-only. |
+| `trusted/` | `data-platform-validate-to-trusted` | events validated against `docs/contracts/events.schema.json`; invalid ones set aside |
+| `curated/` | `data-platform-curate`, `data-platform-build-zone-catalog`, `data-platform-build-profiles-snapshot` | Parquet by domain in the Glue catalog; `curated/zones` (zone catalog); `curated/profiles` (restricted, own prefix and KMS key) |
 
-Two accesses that do not follow "one table, one service", and why:
-
-- **`analytics` reads the `datalake` bucket**, which belongs to `datalake`. It is by design: the Data Lake
-  exists so that analytics builds the data marts from it, and `analytics` only reads it.
-- **`analytics-health` and the failed-event functions** read the dead-letter queues (DLQ) and CloudWatch
-  metrics; those are not any service's data.
-
-## Data Lake
-
-Microservices never use the Data Lake as a transactional database: it collects events for analytics, audit and
-data marts.
-
-| Layer | Written by | Content |
-| --- | --- | --- |
-| `raw/` | `datalake-ingest` | every event as it arrives, partitioned by date, type and producing service |
-| `trusted/` | `datalake-promote-to-trusted` | validated and normalized events; what fails the schema is set aside |
-| `curated/` | — | unused for now (see "Pending") |
-
-Planned partitioning: `raw/year=YYYY/month=MM/day=DD/source=<service>/` and `trusted/event_type=<Event>/`.
-`analytics-build-marts` is triggered by what is new in `trusted/`.
+No personal data reaches `raw/`: events carry the `userId` only (ADR-0006), so an erasure request rewrites
+`curated/profiles` and Cognito, not years of raw files.
 
 ## Data marts
 
-They are built incrementally by `analytics-build-marts` (and can be recomputed by window with
-`analytics-rebuild-marts`) and queried with `GET /analytics/marts/{mart}`.
+Only mart builders write marts. Services read them, and a mart may inform a decision only if a wrong answer is
+caught and fixed afterwards (ADR-0004, ADR-0005).
 
-| Data mart | Question it answers |
-| --- | --- |
-| `users` | How many active users are there per period? Who has the most rides or cancellations? |
-| `reservations` | How many reservations expire? In which zones are resources reserved and then not used? |
-| `rides` | What are the most frequent origins and destinations? What is the average ride duration? |
-| `fleet` | How many resources are available, in use, charging or under repair per zone? |
-| `maintenance` | Which resources need recharging or repair? How long are they out of service? |
-| `operations` | Which relocation orders are created, how many are completed and with what delay? |
-| `demand` | Which zones have a deficit or excess of resources by time slot and vehicle type? |
+| Mart | Kind | Technology | Built by | Read by |
+| --- | --- | --- | --- | --- |
+| `fleet-mart` | Fast (1-2 s) | DynamoDB, geohash GSI | `data-platform-build-fleet-mart`, `-build-fleet-mart-telemetry` | Availability, Inventory, Telemetry, Reservations, Rides, Maintenance, Relocation, Acquisitions, History, Analytics |
+| `rides-mart` | Fast | DynamoDB | `data-platform-build-rides-mart` | Rides, Telemetry, Relocation, History, Analytics |
+| `booking-mart` | Fast | DynamoDB | `data-platform-build-booking-mart` | History, Analytics |
+| `alerts-mart` | Fast | DynamoDB | `data-platform-build-alerts-mart` | Notifications |
+| `zone-catalog` | Fast | S3 JSON (`curated/zones`) | `data-platform-build-zone-catalog` | Zones (through a cache), Rides, Telemetry, Relocation |
+| `users-mart` | Analytical (minutes) | Athena over `curated/` | `data-platform-build-analytical-marts` | Profiles, Notifications, History, Analytics |
+| `maintenance-mart` | Analytical | Athena | same | Maintenance orders, Availability, History, Analytics |
+| `operations-mart` | Analytical | Athena | same | History, Analytics |
+| `demand-mart` | Analytical | Athena | same | Relocation (`relocation-orders-detect-hotspots`), Availability, Analytics |
 
-**The `demand` data mart is the one that decides a relocation.** Every 5 minutes `analytics-detect-hotspots`
-reads it: if a zone has fewer than 3 available resources and more than 10 reservation attempts or started rides
-in the last hour, it emits `DemandHotspotDetected`; `relocation-propose` reacts by creating the relocation order.
+The Demand mart informs relocation: every 15 minutes `relocation-orders-detect-hotspots` compares free vehicles
+with each parking zone's capacity and expected demand, emits `DemandHotspotDetected` and proposes orders. A
+wrong proposal is harmless: a crew reviews and accepts it with a versioned write.
 
 ## Pending
 
-- **Keys of each table** (`PK`, `SK`, indexes, TTL): fixed from the access patterns of each service. It is
-  already known that `reservations` will need to look up reservations by expiry (`reservations-expire` runs
-  every minute) and that double-booking control will use a conditional write.
-- **Access-pattern table** per service (method -> DynamoDB operation).
-- **Where the data marts are served:** today DynamoDB is planned (`analytics-marts`) and `curated/` stays
-  unused. If S3 plus queries is preferred, it is a decision for an ADR.
-- **Initial load:** zones, resources and demo users, with their command and their reset. There are no scripts in
-  `db/` yet.
+- **Exact keys and indexes** of the three tables (attributes above), and the access-pattern table per service
+  (method -> DynamoDB operation).
+- **Mart keys**, including the Fleet mart's geohash GSI for nearby search.
+- **Initial load:** zones, vehicles and demo users (in Cognito), with their command and their reset.
