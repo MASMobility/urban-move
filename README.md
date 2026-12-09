@@ -3,16 +3,18 @@
 Distributed urban mobility system (bicycles and scooters), **100% serverless on AWS**. Final project of Cloud
 Computing (ULPGC).
 
-The architecture is **stateless serverless microservices**: each service is a set of Lambdas with its own
-storage, none of them keeps state between invocations (what must be remembered lives in DynamoDB or S3), and
-services talk to each other through APIs or events. The full rules are in `AGENTS.md`.
+The architecture is **stateless serverless microservices, stateless by default**: 15 services on Lambda behind one
+HTTP API, Cognito for users, an EventBridge bus, and an S3 data lake that holds the complete history and feeds
+the data marts. Only Reservations, Maintenance orders and Relocation orders keep a DynamoDB table. The design is
+owned by the architecture repository (ADR-0004 to ADR-0007, contracts in `docs/contracts/`); the rules for this
+repository are in `AGENTS.md`.
 
 ```
 frontend/         Astro + Tailwind client apps: users, maintenance/operations and dashboard.
 backend/          Java Lambdas, one Maven module per microservice, and the registry functions.json.
-db/               The data model: tables per service, data ownership, Data Lake and data marts.
+db/               The data model: the three service tables, the data lake and the data marts.
 infrastructure/   Terraform. It walks backend/functions.json to create Lambdas, routes and IAM.
-docs/             Architecture decision records (docs/adr/), diagrams and contracts.
+docs/             Architecture decision records (docs/adr/), diagrams and contracts (docs/contracts/).
 ```
 
 Every folder has its own README so it can be shown on its own.
@@ -36,7 +38,7 @@ Python: `python -m pip install -r requirements.txt` (on Windows `python` instead
 
 ## Credentials
 
-Never in the repo (the LocalStack token, `LOCALSTACK_AUTH_TOKEN`, neither: environment variables only). Use
+Never in the repo: environment variables only. Use
 `aws configure sso`, environment variables or `~/.aws/credentials` (in AWS Academy they are copied from *AWS
 Details* and expire with the session). `*.tfvars`, `*.tfstate` and `.env` are in `.gitignore`.
 

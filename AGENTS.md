@@ -9,11 +9,11 @@ A monorepo with one folder per layer. Every folder has its own `README.md` and t
 |---|---|
 | `frontend/` | Astro + Tailwind CSS client apps: users, maintenance/operations, and dashboard. |
 | `backend/` | Java Lambdas, one Maven module per microservice (`backend/<service>/`), built with the Maven Wrapper (`./mvnw`). `backend/functions.json` registers every function. |
-| `db/` | DynamoDB table schemas per service, keys, access patterns, and seeds. |
+| `db/` | The data model: the three service tables, the data lake zones and the marts, with keys, access patterns, and seeds. |
 | `infrastructure/` | Terraform. It reads `backend/functions.json` to create Lambdas, routes and IAM; it does not list them by hand. |
-| `docs/` | `.drawio` diagrams, ADRs (`docs/adr/`), API contracts, and event schemas. |
+| `docs/` | `.drawio` diagrams, ADRs (`docs/adr/`), and the contracts copied from the architecture repository (`docs/contracts/`: `api.json`, `events.json`, `events.schema.json`). |
 
-Stack: Terraform, Java, Astro, Gatling (Java, location to be decided). Only serverless AWS services: Lambda, API Gateway, DynamoDB, SQS/SNS/EventBridge, S3, Step Functions, CloudWatch. No EC2/ECS/RDS unless explicitly justified.
+Stack: Terraform, Java, Astro, Gatling (Java, location to be decided). Only serverless AWS services: Lambda, API Gateway (one HTTP API), Cognito, DynamoDB, SQS/SNS/EventBridge (with Pipes and Scheduler), Kinesis/Firehose, S3, Athena/Glue, CloudWatch. No EC2/ECS/RDS unless explicitly justified.
 
 ## Shared agent structure
 - `AGENTS.md` is the single source of truth for agent instructions (OpenCode reads it natively; `CLAUDE.md` imports it).
@@ -22,15 +22,17 @@ Stack: Terraform, Java, Astro, Gatling (Java, location to be decided). Only serv
 - SDD (spec, plan, tasks in `specs/NNN-name/`): skill `sdd`. `tasks.md` is the shared task list: anyone can take a task by setting its Owner.
 - Personal OpenCode config (MCP servers, keys) goes in the git-ignored `opencode.json` or in `~/.config/opencode/`. Never put secrets in `opencode.jsonc`.
 
-## Architecture: stateless serverless microservices
-This is the core design principle of the project; everything else derives from it:
-- **Serverless microservices**: each microservice is a set of Lambdas (`backend/<service>/`) with a single responsibility, its own storage, and independent deployment.
-- **Stateless compute**: a Lambda stores nothing between invocations (not in memory, disk, or static variables). Anything to remember lives in DynamoDB, S3, or Secrets Manager. In-memory caching is only acceptable as a volatile optimization.
-- **Serverless sessions**: authentication uses a signed token validated by `identity-authorize`; no in-memory sessions or instance affinity.
-- **Data ownership**: each service owns its data. No service reads or writes another's tables; communication goes through APIs or domain events (an SQS queue in front of every consumer).
-- **Idempotent handlers**: events are delivered at least once. Processing the same `eventId` twice must not duplicate anything; conditions go in the DynamoDB write (condition expressions), not in an `if`.
-- **Data Lake**: collects events for analytics. It is not a transactional database; operations read and write the service-owned tables.
-- If a change needs state in compute, rethink it or write an ADR (skill `write-adr`).
+## Architecture: stateless by default
+The design is owned by the architecture repository; its decisions are imported as ADR-0004 to ADR-0007 and its contracts live in `docs/contracts/`. If code and those documents disagree, the documents win: change the code, or propose the change there first.
+- **Serverless microservices**: 15 services, each a set of Lambdas (`backend/<service>/`) with a single responsibility and independent deployment, plus the data platform (`backend/data-platform/`: ingest, lake, mart builders).
+- **Stateless by default** (ADR-0004): compute keeps nothing between invocations, and a service owns a table only when it must refuse a competing action at the instant it happens. Today only `reservations`, `maintenance-orders` and `relocation-orders` have one (DynamoDB, conditional writes). A new table needs an amendment to ADR-0004.
+- **Races** (ADR-0005): each race is guarded by its owner with a conditional write (409/412 for the loser); conflicts between services are fixed by compensation in Reservations. Reservation expiry uses one EventBridge Scheduler schedule per reservation.
+- **Marts inform, owners decide**: fast marts (Fleet, Rides, Booking, Alerts; DynamoDB, 1-2 s behind) and analytical marts (Users, Maintenance, Operations, Demand; Athena over `curated/`, minutes behind) are read-only for services. A mart may inform a decision only if a wrong answer is caught and compensated. Only mart builders write marts.
+- **Authentication** (ADR-0006): Amazon Cognito (mandatory TOTP MFA). API Gateway's JWT authorizer validates every token; roles are the Cognito groups `users`, `staff`, `admin`. Personal data stays in Cognito: **events carry the `userId` only**.
+- **Edge** (ADR-0007): one HTTP API. `POST /telemetry/readings` goes straight to Kinesis, guarded by a device key (`x-api-key`) checked by a Lambda authorizer.
+- **Events**: EventBridge bus with one SQS queue and DLQ per consumer. Stateful services publish from their table's stream through EventBridge Pipes (outbox); stateless ones call PutEvents.
+- **Idempotent handlers**: events are delivered at least once. Consumers deduplicate on `eventId`; ids are deterministic where a retry must produce the same event (UUIDv5: `rideId` from `reservationId`, `vehicleId` from the serial number).
+- **Data lake**: S3 `raw/` -> `trusted/` -> `curated/`, the complete history; every mart can be rebuilt from it.
 
 ## Single source of truth: `backend/functions.json`
 Every Lambda is registered in `backend/functions.json`. Packaging, Terraform, and the README tables come from this file.
@@ -53,14 +55,14 @@ Run from the repo root. Run the checks of every layer you touched before calling
 
 ## Conventions
 - **Language: English everywhere in the repository** (code, comments, READMEs, ADRs, specs, `functions.json`, skills, agents, `MEMORY.md`): it saves tokens and keeps one language. Talking to the team in chat can be in Spanish; what gets written to a file is English. The course PDF is written separately.
-- Domain events carry: `id`, `timestamp`, `origin`, `type`, `schemaVersion`, and `correlationId`.
+- Domain events use the EventBridge envelope with `detail.metadata` (`eventId`, `eventType`, `schemaVersion`, `occurredAt`, `producer`, `correlationId`, `causationId`) and `detail.data`, validated against `docs/contracts/events.schema.json` (`additionalProperties: false`).
 - Diagrams: skill `aws-architecture-diagram`, output to `docs/*.drawio`.
 - READMEs per folder: skill `project-readmes`. Architecture decisions that compare alternatives: skill `write-adr`, in `docs/adr/`. Each fact lives in a single README; the others link to it.
 - Code style, naming and comment language follow the existing code and the folder READMEs.
 
 ## Known pitfalls
-- **Target environment** (ADR-0001): the same Terraform runs on LocalStack (local development) and on AWS (Academy or real). AWS Academy cannot create IAM roles: use `LabRole`. LocalStack needs a per-person account and token (`LOCALSTACK_AUTH_TOKEN`, never in the repo); API Gateway v2 is not in its Hobby plan, so check the team plan before writing Terraform.
-- **Terraform state** (ADR-0002) is local per person; never commit it.
+- **Target environment** (ADR-0001, amended by ADR-0008): the same Terraform runs on AWS Emulator (local development, `target = "emulator"`) and on AWS (Academy or real). AWS Academy cannot create IAM roles: use `LabRole`. LocalStack Hobby has no HTTP API, so it is not used.
+- **Terraform state** (ADR-0002, amended by ADR-0008) lives in each person's own S3 bucket (`infrastructure/bootstrap`); never commit it.
 - **Lambdas** (ADR-0003): one per handler. A handler is the Java class/method Lambda runs; not every handler is an HTTP endpoint.
 - **API Gateway** HTTP APIs time out after 30 s; long jobs must be asynchronous.
 

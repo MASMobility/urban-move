@@ -53,17 +53,18 @@ workaround. If in doubt: would you defend it in the defense with one sentence? T
 
 ## Candidates for this project
 
-Decisions the statement forces and that will be defended. **They are topics, not decisions taken:** ask the
-team before writing.
+Decisions the statement forces and that will be defended. Most are already decided in the architecture
+repository (imported as ADR-0004 to ADR-0007, see `docs/adr/README.md`): check there first, and change them there
+before writing an ADR here. For the rest, ask the team before writing.
 
 | Topic | Typical alternatives | What it touches |
 |---|---|---|
 | Event bus and queues | EventBridge + SQS per consumer, SNS + SQS, Kafka | `functions.json` (`consumes`), `infrastructure/` |
-| Where everything runs and is deployed | AWS Academy, real AWS, LocalStack | everything; conditions IAM (`LabRole`) |
+| Where everything runs and is deployed | AWS Academy, real AWS, AWS Emulator (decided: ADR-0008) | everything; conditions IAM (`LabRole`) |
 | One Lambda per route or per service | one per handler, one per microservice | `functions.json`, packaging |
 | Java cold start | SnapStart, Micronaut/GraalVM, more memory | `backend/`, `memoryMb` |
-| Avoiding double reservation | conditional write, lock, FIFO queue | `reservations-create`, `db/` |
-| Data: table per service vs single table | DynamoDB per service, shared table | `db/`, data ownership |
-| Data marts: where they are served | DynamoDB, S3 + Athena | `analytics-*`, `db/` |
-| Reprocessing failed events | DLQ + manual redrive, automatic retries | `analytics-replay-failed-events` |
-| Authentication | own Lambda authorizer, Cognito | `identity-authorize` |
+| Avoiding double reservation | conditional write, lock, FIFO queue (decided: conditional write, ADR-0005) | `reservations-create-reservation`, `db/` |
+| Data: table per service vs single table | DynamoDB per service, shared table (decided: stateless by default, ADR-0004) | `db/`, data ownership |
+| Data marts: where they are served | DynamoDB, S3 + Athena (decided: fast in DynamoDB, analytical in Athena) | `data-platform-*`, `db/` |
+| Reprocessing failed events | DLQ + manual redrive, automatic retries | DLQs, `analytics-get-system-health` |
+| Authentication | own Lambda authorizer, Cognito (decided: Cognito, ADR-0006) | `identity-*`, API Gateway JWT authorizer |

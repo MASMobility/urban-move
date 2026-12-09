@@ -20,15 +20,16 @@ The complete route table, with method, role and status, is in `backend/README.md
 
 | Application | Route prefixes |
 | --- | --- |
-| Users | `/auth/*`, `/profiles/me`, `/zones`, `/availability`, `/reservations`, `/rides`, `/incidents` (create), `/history/me`, `/notifications` |
-| Maintenance and operations | `/vehicles`, `/acquisitions`, `/telemetry/attention`, `/incidents`, `/maintenance-orders/*`, `/relocation-orders/*`, `/availability/summary`, `/history/vehicles/{vehicleId}`, `/history/correlations/{correlationId}` |
-| Operational dashboard | `/analytics/dashboard`, `/analytics/marts/{mart}`, `/analytics/health`, `/analytics/failed-events` (`admin` only) |
+| Users (`users`) | `/identity/*`, `/profiles/me`, `/zones`, `/availability/*`, `/telemetry/vehicles/{vehicleId}/battery`, `/reservations/*`, `/rides/*`, `/incidents` (create), `/history/rides`, `/history/reservations`, `/notifications/devices`, `/notifications/subscriptions` |
+| Maintenance and operations (`staff`) | `/inventory/*`, `/availability/fleet/*`, `/telemetry/vehicles/*`, `/incidents`, `/maintenance/*`, `/relocation/*`, `/history/vehicles/{vehicleId}`, `/history/maintenance/*`, `/history/relocation/*`, `/history/incidents/*` |
+| Operational dashboard (`staff`, `admin`) | `/analytics/*` (`/analytics/system-health` is `admin` only), plus `/acquisitions`, `/zones/{zoneId}` edits and `/notifications` for `admin` |
 
-The dashboard paints its first screen with **a single call** (`GET /analytics/dashboard`), designed to load
-fast on mobile, and asks for the detail of each chart only when needed.
+The full contract, with the roles of each operation (`x-roles`), is `docs/contracts/api.json`. The dashboard
+paints its first screen from `GET /analytics/kpis` and asks for the detail of each chart only when needed.
 
-Authentication is a signed token that travels in the `Authorization` header; `identity-authorize` validates it
-in API Gateway. The frontend never computes business logic: neither costs nor availability.
+Authentication is Amazon Cognito with mandatory TOTP MFA (ADR-0006): the app signs in through the `/identity/*`
+routes and sends the Cognito access token in the `Authorization` header; the API Gateway JWT authorizer validates
+it. The frontend never computes business logic: neither costs nor availability.
 
 ## Mobile performance
 
