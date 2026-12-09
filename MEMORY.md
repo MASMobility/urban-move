@@ -15,12 +15,14 @@ How to write here (so merges do not clash):
 - 2026-12-08 (Sergio): `docs/terraform-base-environment.drawio` shows TF-01 (state bucket, SSM, LabRole) solid and TF-03..TF-07 dashed; update it as each TF card lands. The skill's `drawio_url.py --open` fails on Windows: open the printed URL by hand.
 - 2026-12-08 (Sergio): TF-02 done on branch feature/reusable_modules_TF-02: `infrastructure/modules/` lambda_function (base), http_lambda, event_consumer, scheduled_lambda, dynamodb_table, mart_builder; 14 `terraform test` runs pass with a mock provider. Not applied (no jars yet). Authorizer, s3 and Kinesis triggers left to TF-04/07/09.
 - 2026-12-09 (Sergio): TF-04 done (fmt, dev validate, 3 module tests pass, not applied): `modules/http_api` (single HTTP API, $default stage, throttling, access logs, CORS, JWT + device-key authorizers), wired as `module "api"` in envs/dev with `jwt = null` until TF-03 Cognito lands.
+- 2026-12-09 (Sergio): branch fix/align-with-architecture aligns this repo with the architecture repository (source of truth): ADR-0004..0007 imported, contracts in docs/contracts/, functions.json regenerated (94 planned functions, 15 services + data-platform), only 3 tables, Cognito, x-api-key, AWS Emulator target.
 
 ## Decisions (and why)
 - 2026-10-24 (Marcial): architecture is stateless serverless microservices (see AGENTS.md). Every Lambda is registered in `backend/functions.json`; the registry may run ahead of the code with `status: planned`.
 - 2026-10-24 (Marcial): everything in the repository is written in English (code, READMEs, ADRs, specs, registry, skills, agents) to save tokens and keep one language; chat with the team can be Spanish.
 - 2026-10-24 (Marcial): ADR-0001 same Terraform on LocalStack (local) and AWS (Academy/real); ADR-0002 Terraform state local per person; ADR-0003 one Lambda per handler (a handler is the Java entry point, not an endpoint). See docs/adr/.
 - 2026-12-09 (Sergio): device API key for POST /telemetry/readings is a Lambda REQUEST authorizer (`x-device-key`), because HTTP APIs have no API keys/usage plans; the alternative, a separate REST API only for telemetry, adds a second API to run.
+- 2026-12-09 (Sergio): the design lives in the architecture repository; when its api.json/events.json change, copy them to docs/contracts/ and regenerate functions.json in the same change. Roles are Cognito groups users/staff/admin; ADR-0008 replaces LocalStack with AWS Emulator and supersedes the LocalStack lines above.
 
 ## Pitfalls and lessons
 - 2026-10-24 (Marcial): OpenCode silently skips markdown agents with invalid frontmatter; define agents in `opencode.jsonc`, not in `.opencode/agents/`.
@@ -31,12 +33,14 @@ How to write here (so merges do not clash):
 - 2026-12-08 (Sergio): AWS Emulator in Docker on Windows exits with `server I/O error: Operation not permitted` when `~/.aws/emulator/<port>` is bind-mounted from the host. Workaround: `--tmpfs /home/emulator/.aws:uid=1000`, then copy `config`, `emulator_credentials`, `ca.pem` out with `docker exec cat` (not `docker cp`, it cannot see tmpfs). From Git Bash pass Windows paths (`cygpath -w`) in AWS_CA_BUNDLE etc. to terraform, and `MSYS_NO_PATHCONV=1` for SSM paths.
 - 2026-12-09 (Sergio): validating envs/dev after a real `init` fails on credentials (S3 backend in .terraform); use a throwaway `TF_DATA_DIR` for `init -backend=false` + `validate`.
 - 2026-12-09 (Sergio): AWS Emulator 1.0.1168 runs both API Gateway flavours end to end (HTTP API: JWT with an emulator Cognito pool, Lambda REQUEST authorizer, throttling; REST: Cognito authorizer, API keys + usage plan, throttling). Invoke URL: https://127.0.0.1:9297/_aws/execute-api/<apiId>[/<stage>]/<path>. Without `lambda:AddPermission` the route answers 500, as in AWS. A JWT authorizer with a non-existent issuer fails at creation (it fetches the OIDC config). Windows curl (schannel) rejects the emulator cert for 127.0.0.1: use Python/SDK with ca.pem.
+- 2026-12-09 (Sergio): `node --test <dir>` fails on Node 24 (it takes the directory as a file); run `node --test .claude/skills/functions-registry/scripts/functions.test.mjs` or fix the command in AGENTS.md and CI.
 
 ## Next steps
 - 2026-10-24 (Marcial): share the infrastructure sketch to compare it with `functions.json`.
 - 2026-10-24 (Marcial): `db/`, `frontend/` and `infrastructure/` READMEs have a first version; complete them as code appears. ADR-0001..0003 exist; the bus ADR is pending research.
 - 2026-10-24 (Marcial): research AWS infrastructure and the event bus (EventBridge/SNS/SQS) before deciding; the ADR on the bus is pending that research.
 - 2026-12-09 (Sergio): after TF-03, set `jwt` in envs/dev from module.cognito; register the device-key authorizer Lambda in functions.json and set `device_authorizer`.
+- 2026-12-09 (Sergio): docs/terraform-base-environment.drawio has no Kinesis/Firehose, Scheduler or Pipes yet; add them (and label "Service tables" as the 3 tables of ADR-0004) as their TF cards land.
 
 ## Deferred (not done on purpose: implement when we know more about AWS and Terraform)
 The agent harness (skills, SDD agents, registry check, memory, CI file) is enough for now. Everything below waits.
