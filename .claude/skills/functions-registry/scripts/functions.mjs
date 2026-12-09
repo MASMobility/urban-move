@@ -17,11 +17,12 @@ import { existsSync } from 'node:fs'
 import { join, resolve, dirname, relative, sep } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
-const ROLES = ['user', 'maintenance', 'admin']
+const ROLES = ['users', 'staff', 'admin']
 const METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE']
-const TRIGGERS = ['http', 'authorizer', 'sqs', 'eventbridge', 'schedule', 'dynamodb-stream', 's3']
+const TRIGGERS = ['http', 'authorizer', 'sqs', 'eventbridge', 'schedule', 'scheduler', 'kinesis', 'cognito', 'dynamodb-stream', 's3']
+const COGNITO_EVENTS = ['PreSignUp', 'PostConfirmation', 'PreTokenGeneration', 'PostAuthentication']
 const STATUSES = ['planned', 'implemented']
-const USES_KINDS = ['dynamodb', 's3', 'secret', 'sqs', 'cloudwatch']
+const USES_KINDS = ['dynamodb', 's3', 'secret', 'sqs', 'cloudwatch', 'cognito', 'kinesis', 'scheduler', 'athena']
 const ACCESS = ['read', 'write', 'readwrite']
 const FUNCTION_KEYS = [
   'name', 'service', 'status', 'description', 'entry', 'handler', 'trigger', 'auth',
@@ -33,6 +34,9 @@ const TRIGGER_KEYS = {
   sqs: ['type', 'queue'],
   eventbridge: ['type'],
   schedule: ['type', 'expression'],
+  scheduler: ['type'],
+  kinesis: ['type', 'stream'],
+  cognito: ['type', 'event'],
   'dynamodb-stream': ['type', 'table'],
   s3: ['type', 'bucket', 'prefix'],
 }
@@ -144,7 +148,7 @@ export function validate(registry, { backendDir, handlerFiles = [] }) {
     }
 
     // Events
-    const eventDriven = trigger?.type === 'sqs' || trigger?.type === 'eventbridge'
+    const eventDriven = ['sqs', 'eventbridge', 'kinesis'].includes(trigger?.type)
     for (const key of ['publishes', 'consumes']) {
       if (fn[key] === undefined) continue
       if (!isStringArray(fn[key]) || fn[key].some((e) => !EVENT.test(e))) bad(`"${key}" must be a list of PascalCase event names.`)
@@ -153,7 +157,7 @@ export function validate(registry, { backendDir, handlerFiles = [] }) {
       bad(`a ${trigger.type} trigger needs "consumes" with the events it handles.`)
     }
     if (!eventDriven && fn.consumes !== undefined && trigger) {
-      bad('"consumes" only applies to sqs or eventbridge triggers.')
+      bad('"consumes" only applies to sqs, eventbridge or kinesis triggers.')
     }
     if (Array.isArray(fn.publishes)) fn.publishes.forEach((e) => published.add(e))
 
@@ -201,6 +205,12 @@ function validateTrigger(trigger, bad) {
     case 'schedule':
       if (typeof trigger.expression !== 'string' || !SCHEDULE.test(trigger.expression)) bad('"trigger.expression" must be rate(...) or cron(...).')
       break
+    case 'kinesis':
+      if (typeof trigger.stream !== 'string' || !KEBAB.test(trigger.stream)) bad('"trigger.stream" must be kebab-case.')
+      break
+    case 'cognito':
+      if (!COGNITO_EVENTS.includes(trigger.event)) bad(`"trigger.event" must be one of: ${COGNITO_EVENTS.join(', ')}.`)
+      break
     case 'dynamodb-stream':
       if (typeof trigger.table !== 'string' || !KEBAB.test(trigger.table)) bad('"trigger.table" must be kebab-case.')
       break
@@ -219,7 +229,7 @@ function optionalInt(fn, key, min, max, bad) {
 // --- Generated README blocks -------------------------------------------
 
 const EMPTY = '_None yet._'
-const KIND = { dynamodb: 'DynamoDB', s3: 'S3', secret: 'Secret', sqs: 'SQS', cloudwatch: 'CloudWatch' }
+const KIND = { dynamodb: 'DynamoDB', s3: 'S3', secret: 'Secret', sqs: 'SQS', cloudwatch: 'CloudWatch', cognito: 'Cognito', kinesis: 'Kinesis', scheduler: 'Scheduler', athena: 'Athena' }
 const STATUS_LABEL = { planned: 'planned', implemented: 'implemented' }
 const statusOf = (f) => STATUS_LABEL[f.status ?? 'implemented']
 const ACCESS_LABEL = { read: 'read', write: 'write', readwrite: 'read and write' }
@@ -238,6 +248,9 @@ function describeTrigger(t) {
     case 'sqs': return `SQS ${code(t.queue)}`
     case 'eventbridge': return 'EventBridge'
     case 'schedule': return `Scheduled ${code(t.expression)}`
+    case 'scheduler': return 'EventBridge Scheduler (one schedule per item)'
+    case 'kinesis': return `Kinesis ${code(t.stream)}`
+    case 'cognito': return `Cognito ${code(t.event)}`
     case 'dynamodb-stream': return `Stream of ${code(t.table)}`
     case 's3': return `S3 ${code(t.bucket + (t.prefix ? `/${t.prefix}` : ''))}`
     default: return t.type

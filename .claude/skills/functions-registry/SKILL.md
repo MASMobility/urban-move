@@ -66,10 +66,10 @@ events) and already appears in the tables with status "planned". When you create
 | `entry` | yes | handler source, relative to `backend/`: `<service>/src/main/java/<package>/<Class>.java` |
 | `handler` | yes | `package.Class::method`; must match `entry` |
 | `trigger` | yes | see below |
-| `auth` | HTTP only | list of `user`, `maintenance`, `admin`, or `["public"]` |
-| `uses` | no | `[{ "kind": "dynamodb"\|"s3"\|"secret"\|"sqs"\|"cloudwatch", "name": "kebab", "access": "read"\|"write"\|"readwrite" }]` |
+| `auth` | HTTP only | list of Cognito groups `users`, `staff`, `admin`, or `["public"]` (the `x-roles` of the operation in `docs/contracts/api.json`) |
+| `uses` | no | `[{ "kind": "dynamodb"\|"s3"\|"secret"\|"sqs"\|"cloudwatch"\|"cognito"\|"kinesis"\|"scheduler"\|"athena", "name": "kebab", "access": "read"\|"write"\|"readwrite" }]`. Marts are `dynamodb` (fast marts, e.g. `fleet-mart`) or `athena` (analytical marts, e.g. `demand-mart`) |
 | `publishes` | no | domain events it emits (PascalCase: `VehicleReserved`) |
-| `consumes` | sqs/eventbridge | events it handles; required with those triggers, forbidden otherwise |
+| `consumes` | sqs/eventbridge/kinesis | events it handles; required with those triggers, forbidden otherwise |
 | `memoryMb`, `timeoutSeconds`, `reservedConcurrency` | no | integers; if missing, Terraform uses its defaults |
 
 Triggers (`trigger.type`):
@@ -81,6 +81,9 @@ Triggers (`trigger.type`):
 | `sqs` | `queue` | consumer of a queue (the queue comes with its DLQ) |
 | `eventbridge` | — | rule on the events of `consumes` |
 | `schedule` | `expression` | `rate(1 minute)` or `cron(...)` |
+| `scheduler` | — | one-time EventBridge Scheduler schedules created at runtime (e.g. one per reservation) |
+| `kinesis` | `stream` | consumer of a Kinesis stream (telemetry) |
+| `cognito` | `event` | Cognito user pool trigger: `PreSignUp`, `PostConfirmation`, `PreTokenGeneration`, `PostAuthentication` |
 | `dynamodb-stream` | `table` | changes of a table |
 | `s3` | `bucket`, `prefix?` | new objects in the Data Lake |
 
@@ -97,7 +100,7 @@ time in `scripts/functions.mjs` (validation and tables), in `scripts/functions.t
   "entry": "reservations/src/main/java/com/urbanmove/reservations/CreateReservationHandler.java",
   "handler": "com.urbanmove.reservations.CreateReservationHandler::handleRequest",
   "trigger": { "type": "http", "method": "POST", "path": "/reservations" },
-  "auth": ["user"],
+  "auth": ["users"],
   "uses": [{ "kind": "dynamodb", "name": "reservations", "access": "readwrite" }],
   "publishes": ["VehicleReserved"]
 }
@@ -122,7 +125,7 @@ An event-driven function (queue consumer, no `auth`):
 
 - Read the handler before filling `uses`, `publishes` and `consumes`: they must reflect what the code does,
   not what you think it does. Least privilege: `read` if it only reads.
-- Event names are those of section 6 of the course statement (`UserRegistered`, `RideFinished`...). A warning
+- Event names are those of `docs/contracts/events.json` (`UserRegistered`, `RideFinished`...). A warning
   "consumes X but no function publishes it" is almost always a typo or a missing function.
 - Do not invent the `description`: summarize what the handler does.
 - To read the registry from Terraform and for the AWS Academy limitations, see `references/terraform.md`.
