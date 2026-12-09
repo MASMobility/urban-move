@@ -71,10 +71,17 @@ Academy, or leave it null and the module creates a least-privilege role (logs + 
 | `http_lambda` | Lambda + API Gateway v2 integration (payload 2.0, 29 s) + route + invoke permission. `allowed_roles` (x-roles) reaches the handler as `ALLOWED_ROLES`. | `http` |
 | `event_consumer` | EventBridge rule (by `detail-type`) -> encrypted SQS queue + DLQ -> Lambda with partial batch failures. Visibility timeout = 6x the function timeout. | `sqs` |
 | `scheduled_lambda` | Scheduled rule on the default bus -> Lambda. Rules need no IAM role, so it works in Academy. | `schedule` |
+| `http_api` | The single HTTP API: `$default` stage with auto-deploy, stage-wide and per-route throttling, JSON access logs, CORS, Cognito JWT authorizer and the device-key Lambda authorizer. | `authorizer` |
 | `dynamodb_table` | On-demand table, PITR, encryption, optional stream (outbox, TF-06) and TTL. | - |
 | `mart_builder` | `dynamodb_table` (mart) + `event_consumer` whose Lambda may only write that mart (`MART_TABLE`). | `sqs` |
 
-Not covered yet, on purpose: the authorizer and `s3` triggers (they belong to TF-04 and TF-07), and Kinesis
+**Device API key (TF-04).** HTTP APIs have no API keys or usage plans (those exist only in REST APIs), so the
+per-device key of `POST /telemetry/readings` is a Lambda REQUEST authorizer reading `x-device-key` (cached
+300 s); its route uses `authorization_type = "CUSTOM"` with `device_authorizer_id`. The tighter per-device
+limit is a `route_throttling` entry. User, staff and admin routes use the Cognito `JWT` authorizer
+(`jwt_authorizer_id`), which `envs/dev` wires once TF-03 lands.
+
+Not covered yet, on purpose: the `s3` trigger (TF-07), and Kinesis
 sources for mart builders (TF-09/TF-10).
 
 Check them without AWS: `terraform -chdir=infrastructure/modules/<module> init -backend=false` then
