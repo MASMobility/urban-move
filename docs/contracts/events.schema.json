@@ -1,0 +1,3481 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://urbanmove.example.com/schemas/events.schema.json",
+  "title": "UrbanMove domain events",
+  "description": "Domain events of UrbanMove. All events use the EventBridge envelope. Every bus event is also written to the data lake by the Ingest Lambda. No event carries personal data beyond the userId.",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/UserRegistered"
+    },
+    {
+      "$ref": "#/$defs/ProfileUpdated"
+    },
+    {
+      "$ref": "#/$defs/ProfileDeactivated"
+    },
+    {
+      "$ref": "#/$defs/ZoneChanged"
+    },
+    {
+      "$ref": "#/$defs/VehiclePurchased"
+    },
+    {
+      "$ref": "#/$defs/VehicleRetired"
+    },
+    {
+      "$ref": "#/$defs/VehicleStatusChanged"
+    },
+    {
+      "$ref": "#/$defs/TelemetryReported"
+    },
+    {
+      "$ref": "#/$defs/VehicleBatteryLow"
+    },
+    {
+      "$ref": "#/$defs/VehicleAnomalyDetected"
+    },
+    {
+      "$ref": "#/$defs/VehicleReserved"
+    },
+    {
+      "$ref": "#/$defs/ReservationConfirmed"
+    },
+    {
+      "$ref": "#/$defs/ReservationCancelled"
+    },
+    {
+      "$ref": "#/$defs/ReservationExpired"
+    },
+    {
+      "$ref": "#/$defs/RideStarted"
+    },
+    {
+      "$ref": "#/$defs/RideFinished"
+    },
+    {
+      "$ref": "#/$defs/IncidentReported"
+    },
+    {
+      "$ref": "#/$defs/VehicleWithdrawnForMaintenance"
+    },
+    {
+      "$ref": "#/$defs/MaintenanceOrderUpdated"
+    },
+    {
+      "$ref": "#/$defs/VehicleReturnedToService"
+    },
+    {
+      "$ref": "#/$defs/DemandHotspotDetected"
+    },
+    {
+      "$ref": "#/$defs/RelocationOrderCreated"
+    },
+    {
+      "$ref": "#/$defs/RelocationOrderUpdated"
+    },
+    {
+      "$ref": "#/$defs/RelocationOrderCompleted"
+    },
+    {
+      "$ref": "#/$defs/AvailabilityAlertCreated"
+    },
+    {
+      "$ref": "#/$defs/AvailabilityAlertClosed"
+    }
+  ],
+  "$defs": {
+    "GeoPoint": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "lat": {
+          "type": "number",
+          "minimum": -90,
+          "maximum": 90
+        },
+        "lng": {
+          "type": "number",
+          "minimum": -180,
+          "maximum": 180
+        }
+      },
+      "required": [
+        "lat",
+        "lng"
+      ]
+    },
+    "Money": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "amount": {
+          "type": "number",
+          "minimum": 0
+        },
+        "currency": {
+          "type": "string",
+          "pattern": "^[A-Z]{3}$",
+          "examples": [
+            "EUR"
+          ]
+        }
+      },
+      "required": [
+        "amount",
+        "currency"
+      ]
+    },
+    "Role": {
+      "type": "string",
+      "enum": [
+        "users",
+        "staff",
+        "admin"
+      ],
+      "description": "Cognito group. staff = maintenance and field crews."
+    },
+    "VehicleType": {
+      "type": "string",
+      "enum": [
+        "scooter",
+        "bike",
+        "ebike"
+      ]
+    },
+    "VehicleStatus": {
+      "type": "string",
+      "enum": [
+        "available",
+        "reserved",
+        "in_use",
+        "charging",
+        "in_repair",
+        "maintenance",
+        "relocating",
+        "removed",
+        "retired"
+      ],
+      "description": "Operational status, derived by the Fleet mart from events. charging, in_repair and maintenance come from the open maintenance order's task type. removed = taken off the street by staff with no task. retired = permanently out of the fleet."
+    },
+    "ZoneKind": {
+      "type": "string",
+      "enum": [
+        "operating_area",
+        "parking_zone"
+      ],
+      "description": "operating_area: where vehicles may be ridden. parking_zone: an area inside an operating area where a ride may end and a vehicle may be left."
+    },
+    "RestrictionType": {
+      "type": "string",
+      "enum": [
+        "no_parking",
+        "speed_limit",
+        "no_riding"
+      ],
+      "description": "Rule that applies inside a restriction polygon, which sits inside a zone."
+    },
+    "IncidentCategory": {
+      "type": "string",
+      "enum": [
+        "damage",
+        "vandalism",
+        "battery",
+        "brakes",
+        "badly_parked",
+        "blocked",
+        "missing",
+        "other"
+      ]
+    },
+    "MaintenanceTaskType": {
+      "type": "string",
+      "enum": [
+        "repair",
+        "recharge",
+        "maintenance"
+      ],
+      "description": "Sets the vehicle status while the order is open: repair -> in_repair, recharge -> charging, maintenance -> maintenance."
+    },
+    "MaintenanceReason": {
+      "type": "string",
+      "enum": [
+        "battery_low",
+        "fault",
+        "scheduled_review",
+        "incident"
+      ]
+    },
+    "AcquisitionSource": {
+      "type": "string",
+      "enum": [
+        "purchase",
+        "lease",
+        "donation"
+      ]
+    },
+    "GeoJsonPolygon": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "Polygon"
+        },
+        "coordinates": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "minItems": 4
+          },
+          "minItems": 1
+        }
+      },
+      "required": [
+        "type",
+        "coordinates"
+      ]
+    },
+    "WeeklySchedule": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "days": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "mon",
+              "tue",
+              "wed",
+              "thu",
+              "fri",
+              "sat",
+              "sun"
+            ]
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "from": {
+          "type": "string",
+          "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$",
+          "examples": [
+            "08:00"
+          ]
+        },
+        "to": {
+          "type": "string",
+          "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$",
+          "examples": [
+            "20:00"
+          ]
+        }
+      },
+      "required": [
+        "days",
+        "from",
+        "to"
+      ],
+      "description": "Local time window when a restriction applies. Absent = always."
+    },
+    "ZoneRestriction": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "restrictionId": {
+          "type": "string"
+        },
+        "type": {
+          "$ref": "#/$defs/RestrictionType"
+        },
+        "name": {
+          "type": "string"
+        },
+        "geometry": {
+          "$ref": "#/$defs/GeoJsonPolygon",
+          "description": "Must lie inside the parent zone's geometry."
+        },
+        "speedLimitKmh": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Required when type is speed_limit."
+        },
+        "schedule": {
+          "$ref": "#/$defs/WeeklySchedule"
+        }
+      },
+      "required": [
+        "restrictionId",
+        "type",
+        "geometry"
+      ],
+      "description": "Inner area of a zone with its own rule."
+    },
+    "EventMetadata": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "eventId": {
+          "type": "string",
+          "format": "uuid",
+          "description": "Unique id. Deterministic where a retry must produce the same event (UUIDv5 of the natural key, e.g. serial number or rideId + transition), so consumers and the lake deduplicate on it."
+        },
+        "eventType": {
+          "type": "string",
+          "description": "Same value as the EventBridge detail-type."
+        },
+        "schemaVersion": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Bumped on breaking payload changes."
+        },
+        "occurredAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When the fact happened, in UTC."
+        },
+        "producer": {
+          "type": "string",
+          "description": "Service or Lambda that emitted the event."
+        },
+        "correlationId": {
+          "type": "string",
+          "description": "Shared by every event of one flow (reservation -> ride -> finish)."
+        },
+        "causationId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "eventId of the event that caused this one, if any."
+        }
+      },
+      "required": [
+        "eventId",
+        "eventType",
+        "schemaVersion",
+        "occurredAt",
+        "producer",
+        "correlationId"
+      ],
+      "description": "Domain envelope inside the EventBridge detail."
+    },
+    "UserRegisteredData": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "userId": {
+          "type": "string"
+        },
+        "role": {
+          "$ref": "#/$defs/Role"
+        }
+      },
+      "required": [
+        "userId",
+        "role"
+      ],
+      "description": "Alta de usuario y creación de perfil. Solo lleva el userId: los datos personales están en Cognito."
+    },
+    "UserRegistered": {
+      "title": "UserRegistered",
+      "description": "Alta de usuario y creación de perfil. Solo lleva el userId: los datos personales están en Cognito.",
+      "type": "object",
+      "required": [
+        "version",
+        "id",
+        "detail-type",
+        "source",
+        "time",
+        "detail"
+      ],
+      "properties": {
+        "version": {
+          "const": "0"
+        },
+        "id": {
+          "type": "string",
+          "description": "EventBridge id (for Kinesis records: the record's sequence number)."
+        },
+        "detail-type": {
+          "const": "UserRegistered"
+        },
+        "source": {
+          "const": "urbanmove.identity"
+        },
+        "account": {
+          "type": "string"
+        },
+        "region": {
+          "type": "string"
+        },
+        "time": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "resources": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "detail": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "metadata": {
+              "allOf": [
+                {
+                  "$ref": "#/$defs/EventMetadata"
+                },
+                {
+                  "properties": {
+                    "eventType": {
+                      "const": "UserRegistered"
+                    }
+                  }
+                }
+              ]
+            },
+            "data": {
+              "$ref": "#/$defs/UserRegisteredData"
+            }
+          },
+          "required": [
+            "metadata",
+            "data"
+          ]
+        }
+      },
+      "x-producer": "Identity (Cognito post-confirmation trigger)",
+      "x-consumers": [
+        "Notifications (welcome email; address read from Cognito)",
+        "Profiles snapshot builder (rewrites curated/profiles from Cognito)",
+        "Ingest Lambda (every bus event to S3 raw/, Glue partition registered)"
+      ],
+      "x-feeds-marts": [
+        "Users"
+      ],
+      "x-channel": "EventBridge bus urbanmove-bus"
+    },
+    "ProfileUpdatedData": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "userId": {
+          "type": "string"
+        },
+        "changedFields": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "name",
+              "phone",
+              "preferredLanguage",
+              "notificationsEnabled"
+            ]
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "userId",
+        "changedFields"
+      ],
+      "description": "Perfil modificado en Cognito. Solo indica qué campos cambiaron, no sus valores."
+    },
+    "ProfileUpdated": {
+      "title": "ProfileUpdated",
+      "description": "Perfil modificado en Cognito. Solo indica qué campos cambiaron, no sus valores.",
+      "type": "object",
+      "required": [
+        "version",
+        "id",
+        "detail-type",
+        "source",
+        "time",
+        "detail"
+      ],
+      "properties": {
+        "version": {
+          "const": "0"
+        },
+        "id": {
+          "type": "string",
+          "description": "EventBridge id (for Kinesis records: the record's sequence number)."
+        },
+        "detail-type": {
+          "const": "ProfileUpdated"
+        },
+        "source": {
+          "const": "urbanmove.profiles"
+        },
+        "account": {
+          "type": "string"
+        },
+        "region": {
+          "type": "string"
+        },
+        "time": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "resources": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "detail": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "metadata": {
+              "allOf": [
+                {
+                  "$ref": "#/$defs/EventMetadata"
+                },
+                {
+                  "properties": {
+                    "eventType": {
+                      "const": "ProfileUpdated"
+                    }
+                  }
+                }
+              ]
+            },
+            "data": {
+              "$ref": "#/$defs/ProfileUpdatedData"
+            }
+          },
+          "required": [
+            "metadata",
+            "data"
+          ]
+        }
+      },
+      "x-producer": "Profiles",
+      "x-consumers": [
+        "Profiles snapshot builder (rewrites curated/profiles from Cognito)",
+        "Ingest Lambda (every bus event to S3 raw/, Glue partition registered)"
+      ],
+      "x-feeds-marts": [
+        "Users"
+      ],
+      "x-channel": "EventBridge bus urbanmove-bus"
+    },
+    "ProfileDeactivatedData": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "userId": {
+          "type": "string"
+        },
+        "requestedBy": {
+          "type": "string",
+          "enum": [
+            "user",
+            "admin"
+          ]
+        },
+        "reason": {
+          "type": "string",
+          "maxLength": 500
+        }
+      },
+      "required": [
+        "userId",
+        "requestedBy"
+      ],
+      "description": "Baja lógica: el perfil se desactiva sin borrar su historial."
+    },
+    "ProfileDeactivated": {
+      "title": "ProfileDeactivated",
+      "description": "Baja lógica: el perfil se desactiva sin borrar su historial.",
+      "type": "object",
+      "required": [
+        "version",
+        "id",
+        "detail-type",
+        "source",
+        "time",
+        "detail"
+      ],
+      "properties": {
+        "version": {
+          "const": "0"
+        },
+        "id": {
+          "type": "string",
+          "description": "EventBridge id (for Kinesis records: the record's sequence number)."
+        },
+        "detail-type": {
+          "const": "ProfileDeactivated"
+        },
+        "source": {
+          "const": "urbanmove.profiles"
+        },
+        "account": {
+          "type": "string"
+        },
+        "region": {
+          "type": "string"
+        },
+        "time": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "resources": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "detail": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "metadata": {
+              "allOf": [
+                {
+                  "$ref": "#/$defs/EventMetadata"
+                },
+                {
+                  "properties": {
+                    "eventType": {
+                      "const": "ProfileDeactivated"
+                    }
+                  }
+                }
+              ]
+            },
+            "data": {
+              "$ref": "#/$defs/ProfileDeactivatedData"
+            }
+          },
+          "required": [
+            "metadata",
+            "data"
+          ]
+        }
+      },
+      "x-producer": "Profiles",
+      "x-consumers": [
+        "Identity (disables the Cognito user and signs out every session)",
+        "Reservations (compensation: cancels affected reservations)",
+        "Profiles snapshot builder (rewrites curated/profiles from Cognito)",
+        "Ingest Lambda (every bus event to S3 raw/, Glue partition registered)"
+      ],
+      "x-feeds-marts": [
+        "Users"
+      ],
+      "x-channel": "EventBridge bus urbanmove-bus"
+    },
+    "ZoneChangedData": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "zoneId": {
+          "type": "string"
+        },
+        "changeType": {
+          "type": "string",
+          "enum": [
+            "created",
+            "updated",
+            "deleted"
+          ]
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "kind": {
+          "$ref": "#/$defs/ZoneKind"
+        },
+        "name": {
+          "type": "string"
+        },
+        "parentZoneId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Operating area that contains a parking zone; null for operating areas."
+        },
+        "geometry": {
+          "$ref": "#/$defs/GeoJsonPolygon"
+        },
+        "capacity": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Target number of vehicles parked in a parking zone; used by the relocation rule."
+        },
+        "restrictions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ZoneRestriction"
+          }
+        }
+      },
+      "required": [
+        "zoneId",
+        "changeType",
+        "version"
+      ],
+      "description": "Zona creada, modificada o eliminada, con sus restricciones interiores."
+    },
+    "ZoneChanged": {
+      "title": "ZoneChanged",
+      "description": "Zona creada, modificada o eliminada, con sus restricciones interiores.",
+      "type": "object",
+      "required": [
+        "version",
+        "id",
+        "detail-type",
+        "source",
+        "time",
+        "detail"
+      ],
+      "properties": {
+        "version": {
+          "const": "0"
+        },
+        "id": {
+          "type": "string",
+          "description": "EventBridge id (for Kinesis records: the record's sequence number)."
+        },
+        "detail-type": {
+          "const": "ZoneChanged"
+        },
+        "source": {
+          "const": "urbanmove.zones"
+        },
+        "account": {
+          "type": "string"
+        },
+        "region": {
+          "type": "string"
+        },
+        "time": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "resources": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "detail": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "metadata": {
+              "allOf": [
+                {
+                  "$ref": "#/$defs/EventMetadata"
+                },
+                {
+                  "properties": {
+                    "eventType": {
+                      "const": "ZoneChanged"
+                    }
+                  }
+                }
+              ]
+            },
+            "data": {
+              "$ref": "#/$defs/ZoneChangedData"
+            }
+          },
+          "required": [
+            "metadata",
+            "data"
+          ]
+        }
+      },
+      "x-producer": "Zones",
+      "x-consumers": [
+        "Zone catalog builder (fast, writes curated/zones)",
+        "Ingest Lambda (every bus event to S3 raw/, Glue partition registered)"
+      ],
+      "x-feeds-marts": [
+        "Demand",
+        "Operations"
+      ],
+      "x-channel": "EventBridge bus urbanmove-bus"
+    },
+    "VehiclePurchasedData": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "vehicleId": {
+          "type": "string",
+          "description": "UUIDv5 of the serial number."
+        },
+        "acquisitionId": {
+          "type": "string"
+        },
+        "type": {
+          "$ref": "#/$defs/VehicleType"
+        },
+        "model": {
+          "type": "string"
+        },
+        "serialNumber": {
+          "type": "string"
+        },
+        "source": {
+          "$ref": "#/$defs/AcquisitionSource"
+        },
+        "supplier": {
+          "type": "string"
+        },
+        "purchaseDate": {
+          "type": "string",
+          "format": "date"
+        },
+        "unitCost": {
+          "$ref": "#/$defs/Money"
+        },
+        "initialZoneId": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "vehicleId",
+        "acquisitionId",
+        "type",
+        "model",
+        "serialNumber",
+        "purchaseDate",
+        "initialZoneId"
+      ],
+      "description": "Incorporación de una bicicleta o patinete nuevo. vehicleId y eventId se derivan del número de serie, así un reintento produce el mismo evento."
+    },
+    "VehiclePurchased": {
+      "title": "VehiclePurchased",
+      "description": "Incorporación de una bicicleta o patinete nuevo. vehicleId y eventId se derivan del número de serie, así un reintento produce el mismo evento.",
+      "type": "object",
+      "required": [
+        "version",
+        "id",
+        "detail-type",
+        "source",
+        "time",
+        "detail"
+      ],
+      "properties": {
+        "version": {
+          "const": "0"
+        },
+        "id": {
+          "type": "string",
+          "description": "EventBridge id (for Kinesis records: the record's sequence number)."
+        },
+        "detail-type": {
+          "const": "VehiclePurchased"
+        },
+        "source": {
+          "const": "urbanmove.acquisitions"
+        },
+        "account": {
+          "type": "string"
+        },
+        "region": {
+          "type": "string"
+        },
+        "time": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "resources": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "detail": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "metadata": {
+              "allOf": [
+                {
+                  "$ref": "#/$defs/EventMetadata"
+                },
+                {
+                  "properties": {
+                    "eventType": {
+                      "const": "VehiclePurchased"
+                    }
+                  }
+                }
+              ]
+            },
+            "data": {
+              "$ref": "#/$defs/VehiclePurchasedData"
+            }
+          },
+          "required": [
+            "metadata",
+            "data"
+          ]
+        }
+      },
+      "x-producer": "Acquisitions",
+      "x-consumers": [
+        "Fleet mart builder (fast, from the bus) (adds the vehicle and its asset record, available)",
+        "Ingest Lambda (every bus event to S3 raw/, Glue partition registered)"
+      ],
+      "x-feeds-marts": [
+        "Fleet",
+        "Operations"
+      ],
+      "x-channel": "EventBridge bus urbanmove-bus"
+    },
+    "VehicleRetiredData": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "vehicleId": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string",
+          "enum": [
+            "end_of_life",
+            "irreparable",
+            "stolen",
+            "sold"
+          ]
+        },
+        "notes": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "vehicleId",
+        "reason"
+      ],
+      "description": "Recurso dado de baja definitivamente. Idempotente: retirar dos veces tiene el mismo efecto."
+    },
+    "VehicleRetired": {
+      "title": "VehicleRetired",
+      "description": "Recurso dado de baja definitivamente. Idempotente: retirar dos veces tiene el mismo efecto.",
+      "type": "object",
+      "required": [
+        "version",
+        "id",
+        "detail-type",
+        "source",
+        "time",
+        "detail"
+      ],
+      "properties": {
+        "version": {
+          "const": "0"
+        },
+        "id": {
+          "type": "string",
+          "description": "EventBridge id (for Kinesis records: the record's sequence number)."
+        },
+        "detail-type": {
+          "const": "VehicleRetired"
+        },
+        "source": {
+          "const": "urbanmove.inventory"
+        },
+        "account": {
+          "type": "string"
+        },
+        "region": {
+          "type": "string"
+        },
+        "time": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "resources": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "detail": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "metadata": {
+              "allOf": [
+                {
+                  "$ref": "#/$defs/EventMetadata"
+                },
+                {
+                  "properties": {
+                    "eventType": {
+                      "const": "VehicleRetired"
+                    }
+                  }
+                }
+              ]
+            },
+            "data": {
+              "$ref": "#/$defs/VehicleRetiredData"
+            }
+          },
+          "required": [
+            "metadata",
+            "data"
+          ]
+        }
+      },
+      "x-producer": "Inventory",
+      "x-consumers": [
+        "Fleet mart builder (fast, from the bus)",
+        "Reservations (compensation: cancels affected reservations)",
+        "Ingest Lambda (every bus event to S3 raw/, Glue partition registered)"
+      ],
+      "x-feeds-marts": [
+        "Fleet",
+        "Operations"
+      ],
+      "x-channel": "EventBridge bus urbanmove-bus"
+    },
+    "VehicleStatusChangedData": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "vehicleId": {
+          "type": "string"
+        },
+        "previousStatus": {
+          "$ref": "#/$defs/VehicleStatus"
+        },
+        "newStatus": {
+          "type": "string",
+          "enum": [
+            "removed",
+            "available"
+          ]
+        },
+        "reason": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "changedBy": {
+          "type": "string",
+          "description": "userId of the staff member."
+        }
+      },
+      "required": [
+        "vehicleId",
+        "previousStatus",
+        "newStatus",
+        "changedBy"
+      ],
+      "description": "El personal retira un recurso de la calle sin tarea asociada (removed) o lo devuelve (available)."
+    },
+    "VehicleStatusChanged": {
+      "title": "VehicleStatusChanged",
+      "description": "El personal retira un recurso de la calle sin tarea asociada (removed) o lo devuelve (available).",
+      "type": "object",
+      "required": [
+        "version",
+        "id",
+        "detail-type",
+        "source",
+        "time",
+        "detail"
+      ],
+      "properties": {
+        "version": {
+          "const": "0"
+        },
+        "id": {
+          "type": "string",
+          "description": "EventBridge id (for Kinesis records: the record's sequence number)."
+        },
+        "detail-type": {
+          "const": "VehicleStatusChanged"
+        },
+        "source": {
+          "const": "urbanmove.availability"
+        },
+        "account": {
+          "type": "string"
+        },
+        "region": {
+          "type": "string"
+        },
+        "time": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "resources": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "detail": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "metadata": {
+              "allOf": [
+                {
+                  "$ref": "#/$defs/EventMetadata"
+                },
+                {
+                  "properties": {
+                    "eventType": {
+                      "const": "VehicleStatusChanged"
+                    }
+                  }
+                }
+              ]
+            },
+            "data": {
+              "$ref": "#/$defs/VehicleStatusChangedData"
+            }
+          },
+          "required": [
+            "metadata",
+            "data"
+          ]
+        }
+      },
+      "x-producer": "Availability",
+      "x-consumers": [
+        "Fleet mart builder (fast, from the bus)",
+        "Reservations (compensation: cancels affected reservations) (removed)",
+        "Notifications (availability alerts: checks the Alerts mart for the zone) (available)",
+        "Ingest Lambda (every bus event to S3 raw/, Glue partition registered)"
+      ],
+      "x-feeds-marts": [
+        "Fleet",
+        "Operations"
+      ],
+      "x-channel": "EventBridge bus urbanmove-bus"
+    },
+    "TelemetryReportedData": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "vehicleId": {
+          "type": "string"
+        },
+        "recordedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "location": {
+          "$ref": "#/$defs/GeoPoint"
+        },
+        "batteryLevel": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "odometerKm": {
+          "type": "number",
+          "minimum": 0
+        },
+        "speedKmh": {
+          "type": "number",
+          "minimum": 0
+        },
+        "faultCodes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "vehicleId",
+        "recordedAt",
+        "location",
+        "batteryLevel",
+        "odometerKm"
+      ],
+      "description": "Lectura periódica del vehículo. Viaja por Kinesis, no por el bus: Firehose la guarda en raw/ y el mart Fleet guarda la última."
+    },
+    "TelemetryReported": {
+      "title": "TelemetryReported",
+      "description": "Lectura periódica del vehículo. Viaja por Kinesis, no por el bus: Firehose la guarda en raw/ y el mart Fleet guarda la última.",
+      "type": "object",
+      "required": [
+        "version",
+        "id",
+        "detail-type",
+        "source",
+        "time",
+        "detail"
+      ],
+      "properties": {
+        "version": {
+          "const": "0"
+        },
+        "id": {
+          "type": "string",
+          "description": "EventBridge id (for Kinesis records: the record's sequence number)."
+        },
+        "detail-type": {
+          "const": "TelemetryReported"
+        },
+        "source": {
+          "const": "urbanmove.telemetry"
+        },
+        "account": {
+          "type": "string"
+        },
+        "region": {
+          "type": "string"
+        },
+        "time": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "resources": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "detail": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "metadata": {
+              "allOf": [
+                {
+                  "$ref": "#/$defs/EventMetadata"
+                },
+                {
+                  "properties": {
+                    "eventType": {
+                      "const": "TelemetryReported"
+                    }
+                  }
+                }
+              ]
+            },
+            "data": {
+              "$ref": "#/$defs/TelemetryReportedData"
+            }
+          },
+          "required": [
+            "metadata",
+            "data"
+          ]
+        }
+      },
+      "x-producer": "Vehicle device (through the Telemetry API)",
+      "x-consumers": [
+        "Telemetry rules Lambda (battery, fault and anomaly checks; previous reading and open ride read from the Fleet and Rides marts)",
+        "Fleet mart builder (latest reading)",
+        "Firehose -> S3 raw/telemetry"
+      ],
+      "x-feeds-marts": [
+        "Fleet"
+      ],
+      "x-channel": "Kinesis stream urbanmove-telemetry"
+    },
+    "VehicleBatteryLowData": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "vehicleId": {
+          "type": "string"
+        },
+        "batteryLevel": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "thresholdPct": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "location": {
+          "$ref": "#/$defs/GeoPoint"
+        }
+      },
+      "required": [
+        "vehicleId",
+        "batteryLevel",
+        "thresholdPct"
+      ],
+      "description": "Detección de batería baja en una lectura."
+    },
+    "VehicleBatteryLow": {
+      "title": "VehicleBatteryLow",
+      "description": "Detección de batería baja en una lectura.",
+      "type": "object",
+      "required": [
+        "version",
+        "id",
+        "detail-type",
+        "source",
+        "time",
+        "detail"
+      ],
+      "properties": {
+        "version": {
+          "const": "0"
+        },
+        "id": {
+          "type": "string",
+          "description": "EventBridge id (for Kinesis records: the record's sequence number)."
+        },
+        "detail-type": {
+          "const": "VehicleBatteryLow"
+        },
+        "source": {
+          "const": "urbanmove.telemetry"
+        },
+        "account": {
+          "type": "string"
+        },
+        "region": {
+          "type": "string"
+        },
+        "time": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "resources": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "detail": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "metadata": {
+              "allOf": [
+                {
+                  "$ref": "#/$defs/EventMetadata"
+                },
+                {
+                  "properties": {
+                    "eventType": {
+                      "const": "VehicleBatteryLow"
+                    }
+                  }
+                }
+              ]
+            },
+            "data": {
+              "$ref": "#/$defs/VehicleBatteryLowData"
+            }
+          },
+          "required": [
+            "metadata",
+            "data"
+          ]
+        }
+      },
+      "x-producer": "Telemetry rules Lambda",
+      "x-consumers": [
+        "Maintenance detection Lambda (Maintenance orders) (opens a recharge order)",
+        "Notifications (staff alert)",
+        "Ingest Lambda (every bus event to S3 raw/, Glue partition registered)"
+      ],
+      "x-feeds-marts": [
+        "Maintenance"
+      ],
+      "x-channel": "EventBridge bus urbanmove-bus"
+    },
+    "VehicleAnomalyDetectedData": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "vehicleId": {
+          "type": "string"
+        },
+        "anomalyType": {
+          "type": "string",
+          "enum": [
+            "fault_code",
+            "movement_without_ride",
+            "outside_operating_area",
+            "long_ride",
+            "sudden_battery_drop"
+          ]
+        },
+        "faultCodes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "location": {
+          "$ref": "#/$defs/GeoPoint"
+        }
+      },
+      "required": [
+        "vehicleId",
+        "anomalyType"
+      ],
+      "description": "Avería o uso anómalo detectado en una lectura. Las reglas comparan la lectura con la anterior y con el viaje abierto, leídos de los marts Fleet y Rides."
+    },
+    "VehicleAnomalyDetected": {
+      "title": "VehicleAnomalyDetected",
+      "description": "Avería o uso anómalo detectado en una lectura. Las reglas comparan la lectura con la anterior y con el viaje abierto, leídos de los marts Fleet y Rides.",
+      "type": "object",
+      "required": [
+        "version",
+        "id",
+        "detail-type",
+        "source",
+        "time",
+        "detail"
+      ],
+      "properties": {
+        "version": {
+          "const": "0"
+        },
+        "id": {
+          "type": "string",
+          "description": "EventBridge id (for Kinesis records: the record's sequence number)."
+        },
+        "detail-type": {
+          "const": "VehicleAnomalyDetected"
+        },
+        "source": {
+          "const": "urbanmove.telemetry"
+        },
+        "account": {
+          "type": "string"
+        },
+        "region": {
+          "type": "string"
+        },
+        "time": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "resources": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "detail": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "metadata": {
+              "allOf": [
+                {
+                  "$ref": "#/$defs/EventMetadata"
+                },
+                {
+                  "properties": {
+                    "eventType": {
+                      "const": "VehicleAnomalyDetected"
+                    }
+                  }
+                }
+              ]
+            },
+            "data": {
+              "$ref": "#/$defs/VehicleAnomalyDetectedData"
+            }
+          },
+          "required": [
+            "metadata",
+            "data"
+          ]
+        }
+      },
+      "x-producer": "Telemetry rules Lambda",
+      "x-consumers": [
+        "Maintenance detection Lambda (Maintenance orders) (opens a repair order for fault_code)",
+        "Notifications (staff alert)",
+        "Ingest Lambda (every bus event to S3 raw/, Glue partition registered)"
+      ],
+      "x-feeds-marts": [
+        "Maintenance"
+      ],
+      "x-channel": "EventBridge bus urbanmove-bus"
+    },
+    "VehicleReservedData": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "reservationId": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "vehicleId": {
+          "type": "string"
+        },
+        "zoneId": {
+          "type": "string"
+        },
+        "status": {
+          "const": "pending"
+        },
+        "expiresAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "replacesReservationId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Set when Reservations rebooked a similar vehicle after cancelling one (compensation)."
+        }
+      },
+      "required": [
+        "reservationId",
+        "userId",
+        "vehicleId",
+        "zoneId",
+        "status",
+        "expiresAt"
+      ],
+      "description": "Reserva creada sobre un recurso disponible. Empieza pendiente y caduca si no se confirma a tiempo."
+    },
+    "VehicleReserved": {
+      "title": "VehicleReserved",
+      "description": "Reserva creada sobre un recurso disponible. Empieza pendiente y caduca si no se confirma a tiempo.",
+      "type": "object",
+      "required": [
+        "version",
+        "id",
+        "detail-type",
+        "source",
+        "time",
+        "detail"
+      ],
+      "properties": {
+        "version": {
+          "const": "0"
+        },
+        "id": {
+          "type": "string",
+          "description": "EventBridge id (for Kinesis records: the record's sequence number)."
+        },
+        "detail-type": {
+          "const": "VehicleReserved"
+        },
+        "source": {
+          "const": "urbanmove.reservations"
+        },
+        "account": {
+          "type": "string"
+        },
+        "region": {
+          "type": "string"
+        },
+        "time": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "resources": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "detail": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "metadata": {
+              "allOf": [
+                {
+                  "$ref": "#/$defs/EventMetadata"
+                },
+                {
+                  "properties": {
+                    "eventType": {
+                      "const": "VehicleReserved"
+                    }
+                  }
+                }
+              ]
+            },
+            "data": {
+              "$ref": "#/$defs/VehicleReservedData"
+            }
+          },
+          "required": [
+            "metadata",
+            "data"
+          ]
+        }
+      },
+      "x-producer": "Reservations",
+      "x-consumers": [
+        "Fleet mart builder (fast, from the bus)",
+        "Booking mart builder (fast, from the bus)",
+        "Notifications",
+        "Ingest Lambda (every bus event to S3 raw/, Glue partition registered)"
+      ],
+      "x-feeds-marts": [
+        "Fleet",
+        "Booking",
+        "Demand"
+      ],
+      "x-channel": "EventBridge bus urbanmove-bus"
+    },
+    "ReservationConfirmedData": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "reservationId": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "vehicleId": {
+          "type": "string"
+        },
+        "zoneId": {
+          "type": "string"
+        },
+        "expiresAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "reservationId",
+        "userId",
+        "vehicleId",
+        "expiresAt"
+      ],
+      "description": "Reserva pendiente confirmada por el usuario; su caducidad se amplía."
+    },
+    "ReservationConfirmed": {
+      "title": "ReservationConfirmed",
+      "description": "Reserva pendiente confirmada por el usuario; su caducidad se amplía.",
+      "type": "object",
+      "required": [
+        "version",
+        "id",
+        "detail-type",
+        "source",
+        "time",
+        "detail"
+      ],
+      "properties": {
+        "version": {
+          "const": "0"
+        },
+        "id": {
+          "type": "string",
+          "description": "EventBridge id (for Kinesis records: the record's sequence number)."
+        },
+        "detail-type": {
+          "const": "ReservationConfirmed"
+        },
+        "source": {
+          "const": "urbanmove.reservations"
+        },
+        "account": {
+          "type": "string"
+        },
+        "region": {
+          "type": "string"
+        },
+        "time": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "resources": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "detail": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "metadata": {
+              "allOf": [
+                {
+                  "$ref": "#/$defs/EventMetadata"
+                },
+                {
+                  "properties": {
+                    "eventType": {
+                      "const": "ReservationConfirmed"
+                    }
+                  }
+                }
+              ]
+            },
+            "data": {
+              "$ref": "#/$defs/ReservationConfirmedData"
+            }
+          },
+          "required": [
+            "metadata",
+            "data"
+          ]
+        }
+      },
+      "x-producer": "Reservations",
+      "x-consumers": [
+        "Booking mart builder (fast, from the bus)",
+        "Ingest Lambda (every bus event to S3 raw/, Glue partition registered)"
+      ],
+      "x-feeds-marts": [
+        "Booking",
+        "Demand"
+      ],
+      "x-channel": "EventBridge bus urbanmove-bus"
+    },
+    "ReservationCancelledData": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "reservationId": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "vehicleId": {
+          "type": "string"
+        },
+        "zoneId": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string",
+          "enum": [
+            "user_request",
+            "vehicle_withdrawn",
+            "vehicle_relocating",
+            "vehicle_removed",
+            "vehicle_retired",
+            "account_deactivated"
+          ]
+        },
+        "rebookedReservationId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Reservation for a similar vehicle created in its place, if any."
+        }
+      },
+      "required": [
+        "reservationId",
+        "userId",
+        "vehicleId",
+        "reason"
+      ],
+      "description": "Reserva cancelada por el usuario, o por el sistema cuando el recurso deja de estar disponible."
+    },
+    "ReservationCancelled": {
+      "title": "ReservationCancelled",
+      "description": "Reserva cancelada por el usuario, o por el sistema cuando el recurso deja de estar disponible.",
+      "type": "object",
+      "required": [
+        "version",
+        "id",
+        "detail-type",
+        "source",
+        "time",
+        "detail"
+      ],
+      "properties": {
+        "version": {
+          "const": "0"
+        },
+        "id": {
+          "type": "string",
+          "description": "EventBridge id (for Kinesis records: the record's sequence number)."
+        },
+        "detail-type": {
+          "const": "ReservationCancelled"
+        },
+        "source": {
+          "const": "urbanmove.reservations"
+        },
+        "account": {
+          "type": "string"
+        },
+        "region": {
+          "type": "string"
+        },
+        "time": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "resources": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "detail": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "metadata": {
+              "allOf": [
+                {
+                  "$ref": "#/$defs/EventMetadata"
+                },
+                {
+                  "properties": {
+                    "eventType": {
+                      "const": "ReservationCancelled"
+                    }
+                  }
+                }
+              ]
+            },
+            "data": {
+              "$ref": "#/$defs/ReservationCancelledData"
+            }
+          },
+          "required": [
+            "metadata",
+            "data"
+          ]
+        }
+      },
+      "x-producer": "Reservations",
+      "x-consumers": [
+        "Fleet mart builder (fast, from the bus)",
+        "Booking mart builder (fast, from the bus)",
+        "Notifications (only when the system cancelled it)",
+        "Notifications (availability alerts: checks the Alerts mart for the zone)",
+        "Ingest Lambda (every bus event to S3 raw/, Glue partition registered)"
+      ],
+      "x-feeds-marts": [
+        "Fleet",
+        "Booking",
+        "Users"
+      ],
+      "x-channel": "EventBridge bus urbanmove-bus"
+    },
+    "ReservationExpiredData": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "reservationId": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "vehicleId": {
+          "type": "string"
+        },
+        "zoneId": {
+          "type": "string"
+        },
+        "statusAtExpiry": {
+          "type": "string",
+          "enum": [
+            "pending",
+            "active"
+          ]
+        }
+      },
+      "required": [
+        "reservationId",
+        "userId",
+        "vehicleId",
+        "statusAtExpiry"
+      ],
+      "description": "Reserva liberada automáticamente por timeout."
+    },
+    "ReservationExpired": {
+      "title": "ReservationExpired",
+      "description": "Reserva liberada automáticamente por timeout.",
+      "type": "object",
+      "required": [
+        "version",
+        "id",
+        "detail-type",
+        "source",
+        "time",
+        "detail"
+      ],
+      "properties": {
+        "version": {
+          "const": "0"
+        },
+        "id": {
+          "type": "string",
+          "description": "EventBridge id (for Kinesis records: the record's sequence number)."
+        },
+        "detail-type": {
+          "const": "ReservationExpired"
+        },
+        "source": {
+          "const": "urbanmove.reservations"
+        },
+        "account": {
+          "type": "string"
+        },
+        "region": {
+          "type": "string"
+        },
+        "time": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "resources": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "detail": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "metadata": {
+              "allOf": [
+                {
+                  "$ref": "#/$defs/EventMetadata"
+                },
+                {
+                  "properties": {
+                    "eventType": {
+                      "const": "ReservationExpired"
+                    }
+                  }
+                }
+              ]
+            },
+            "data": {
+              "$ref": "#/$defs/ReservationExpiredData"
+            }
+          },
+          "required": [
+            "metadata",
+            "data"
+          ]
+        }
+      },
+      "x-producer": "Reservation expiry Lambda (Reservations, triggered by EventBridge Scheduler)",
+      "x-consumers": [
+        "Fleet mart builder (fast, from the bus)",
+        "Booking mart builder (fast, from the bus)",
+        "Notifications",
+        "Notifications (availability alerts: checks the Alerts mart for the zone)",
+        "Ingest Lambda (every bus event to S3 raw/, Glue partition registered)"
+      ],
+      "x-feeds-marts": [
+        "Fleet",
+        "Booking",
+        "Demand"
+      ],
+      "x-channel": "EventBridge bus urbanmove-bus"
+    },
+    "RideStartedData": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "rideId": {
+          "type": "string",
+          "description": "UUIDv5 of the reservationId."
+        },
+        "reservationId": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "vehicleId": {
+          "type": "string"
+        },
+        "startZoneId": {
+          "type": "string"
+        },
+        "startLocation": {
+          "$ref": "#/$defs/GeoPoint"
+        },
+        "startedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "rideId",
+        "reservationId",
+        "userId",
+        "vehicleId",
+        "startZoneId",
+        "startedAt"
+      ],
+      "description": "Inicio de uso de un recurso. Todo viaje sale de una reserva; rideId se deriva de reservationId, así un inicio repetido produce el mismo viaje."
+    },
+    "RideStarted": {
+      "title": "RideStarted",
+      "description": "Inicio de uso de un recurso. Todo viaje sale de una reserva; rideId se deriva de reservationId, así un inicio repetido produce el mismo viaje.",
+      "type": "object",
+      "required": [
+        "version",
+        "id",
+        "detail-type",
+        "source",
+        "time",
+        "detail"
+      ],
+      "properties": {
+        "version": {
+          "const": "0"
+        },
+        "id": {
+          "type": "string",
+          "description": "EventBridge id (for Kinesis records: the record's sequence number)."
+        },
+        "detail-type": {
+          "const": "RideStarted"
+        },
+        "source": {
+          "const": "urbanmove.rides"
+        },
+        "account": {
+          "type": "string"
+        },
+        "region": {
+          "type": "string"
+        },
+        "time": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "resources": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "detail": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "metadata": {
+              "allOf": [
+                {
+                  "$ref": "#/$defs/EventMetadata"
+                },
+                {
+                  "properties": {
+                    "eventType": {
+                      "const": "RideStarted"
+                    }
+                  }
+                }
+              ]
+            },
+            "data": {
+              "$ref": "#/$defs/RideStartedData"
+            }
+          },
+          "required": [
+            "metadata",
+            "data"
+          ]
+        }
+      },
+      "x-producer": "Rides",
+      "x-consumers": [
+        "Fleet mart builder (fast, from the bus)",
+        "Rides mart builder (fast, from the bus)",
+        "Ingest Lambda (every bus event to S3 raw/, Glue partition registered)"
+      ],
+      "x-feeds-marts": [
+        "Fleet",
+        "Rides",
+        "Demand"
+      ],
+      "x-channel": "EventBridge bus urbanmove-bus"
+    },
+    "RideFinishedData": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "rideId": {
+          "type": "string"
+        },
+        "reservationId": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "vehicleId": {
+          "type": "string"
+        },
+        "startZoneId": {
+          "type": "string"
+        },
+        "endZoneId": {
+          "type": "string"
+        },
+        "endLocation": {
+          "$ref": "#/$defs/GeoPoint"
+        },
+        "startedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "finishedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "durationMin": {
+          "type": "number",
+          "minimum": 0
+        },
+        "distanceKm": {
+          "type": "number",
+          "minimum": 0
+        },
+        "preliminaryCost": {
+          "$ref": "#/$defs/Money"
+        }
+      },
+      "required": [
+        "rideId",
+        "reservationId",
+        "userId",
+        "vehicleId",
+        "startZoneId",
+        "endZoneId",
+        "endLocation",
+        "startedAt",
+        "finishedAt",
+        "durationMin",
+        "preliminaryCost"
+      ],
+      "description": "Finalización del viaje y liberación del recurso. Los consumidores se quedan con el primero por rideId."
+    },
+    "RideFinished": {
+      "title": "RideFinished",
+      "description": "Finalización del viaje y liberación del recurso. Los consumidores se quedan con el primero por rideId.",
+      "type": "object",
+      "required": [
+        "version",
+        "id",
+        "detail-type",
+        "source",
+        "time",
+        "detail"
+      ],
+      "properties": {
+        "version": {
+          "const": "0"
+        },
+        "id": {
+          "type": "string",
+          "description": "EventBridge id (for Kinesis records: the record's sequence number)."
+        },
+        "detail-type": {
+          "const": "RideFinished"
+        },
+        "source": {
+          "const": "urbanmove.rides"
+        },
+        "account": {
+          "type": "string"
+        },
+        "region": {
+          "type": "string"
+        },
+        "time": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "resources": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "detail": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "metadata": {
+              "allOf": [
+                {
+                  "$ref": "#/$defs/EventMetadata"
+                },
+                {
+                  "properties": {
+                    "eventType": {
+                      "const": "RideFinished"
+                    }
+                  }
+                }
+              ]
+            },
+            "data": {
+              "$ref": "#/$defs/RideFinishedData"
+            }
+          },
+          "required": [
+            "metadata",
+            "data"
+          ]
+        }
+      },
+      "x-producer": "Rides",
+      "x-consumers": [
+        "Reservations (releases the vehicle lock)",
+        "Fleet mart builder (fast, from the bus) (available again)",
+        "Rides mart builder (fast, from the bus)",
+        "Notifications (receipt)",
+        "Notifications (availability alerts: checks the Alerts mart for the zone)",
+        "Ingest Lambda (every bus event to S3 raw/, Glue partition registered)"
+      ],
+      "x-feeds-marts": [
+        "Fleet",
+        "Rides",
+        "Users",
+        "Demand"
+      ],
+      "x-channel": "EventBridge bus urbanmove-bus"
+    },
+    "IncidentReportedData": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "incidentId": {
+          "type": "string"
+        },
+        "vehicleId": {
+          "type": "string"
+        },
+        "reportedBy": {
+          "type": "string",
+          "description": "userId of the reporter."
+        },
+        "reporterRole": {
+          "$ref": "#/$defs/Role"
+        },
+        "category": {
+          "$ref": "#/$defs/IncidentCategory"
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "location": {
+          "$ref": "#/$defs/GeoPoint"
+        },
+        "rideId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "incidentId",
+        "vehicleId",
+        "reportedBy",
+        "reporterRole",
+        "category"
+      ],
+      "description": "Avería, vandalismo, bloqueo, recurso desaparecido u otra incidencia reportada por usuarios o mantenimiento."
+    },
+    "IncidentReported": {
+      "title": "IncidentReported",
+      "description": "Avería, vandalismo, bloqueo, recurso desaparecido u otra incidencia reportada por usuarios o mantenimiento.",
+      "type": "object",
+      "required": [
+        "version",
+        "id",
+        "detail-type",
+        "source",
+        "time",
+        "detail"
+      ],
+      "properties": {
+        "version": {
+          "const": "0"
+        },
+        "id": {
+          "type": "string",
+          "description": "EventBridge id (for Kinesis records: the record's sequence number)."
+        },
+        "detail-type": {
+          "const": "IncidentReported"
+        },
+        "source": {
+          "const": "urbanmove.incidents"
+        },
+        "account": {
+          "type": "string"
+        },
+        "region": {
+          "type": "string"
+        },
+        "time": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "resources": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "detail": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "metadata": {
+              "allOf": [
+                {
+                  "$ref": "#/$defs/EventMetadata"
+                },
+                {
+                  "properties": {
+                    "eventType": {
+                      "const": "IncidentReported"
+                    }
+                  }
+                }
+              ]
+            },
+            "data": {
+              "$ref": "#/$defs/IncidentReportedData"
+            }
+          },
+          "required": [
+            "metadata",
+            "data"
+          ]
+        }
+      },
+      "x-producer": "Incidents",
+      "x-consumers": [
+        "Maintenance detection Lambda (Maintenance orders) (opens an order for damage, brakes, battery, vandalism)",
+        "Notifications (staff alert)",
+        "Ingest Lambda (every bus event to S3 raw/, Glue partition registered)"
+      ],
+      "x-feeds-marts": [
+        "Maintenance"
+      ],
+      "x-channel": "EventBridge bus urbanmove-bus"
+    },
+    "VehicleWithdrawnForMaintenanceData": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "orderId": {
+          "type": "string"
+        },
+        "vehicleId": {
+          "type": "string"
+        },
+        "taskType": {
+          "$ref": "#/$defs/MaintenanceTaskType"
+        },
+        "reason": {
+          "$ref": "#/$defs/MaintenanceReason"
+        },
+        "incidentId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "zoneId": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "orderId",
+        "vehicleId",
+        "taskType",
+        "reason"
+      ],
+      "description": "Recurso retirado por mantenimiento: se abre una orden de recarga, reparación o revisión."
+    },
+    "VehicleWithdrawnForMaintenance": {
+      "title": "VehicleWithdrawnForMaintenance",
+      "description": "Recurso retirado por mantenimiento: se abre una orden de recarga, reparación o revisión.",
+      "type": "object",
+      "required": [
+        "version",
+        "id",
+        "detail-type",
+        "source",
+        "time",
+        "detail"
+      ],
+      "properties": {
+        "version": {
+          "const": "0"
+        },
+        "id": {
+          "type": "string",
+          "description": "EventBridge id (for Kinesis records: the record's sequence number)."
+        },
+        "detail-type": {
+          "const": "VehicleWithdrawnForMaintenance"
+        },
+        "source": {
+          "const": "urbanmove.maintenance-orders"
+        },
+        "account": {
+          "type": "string"
+        },
+        "region": {
+          "type": "string"
+        },
+        "time": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "resources": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "detail": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "metadata": {
+              "allOf": [
+                {
+                  "$ref": "#/$defs/EventMetadata"
+                },
+                {
+                  "properties": {
+                    "eventType": {
+                      "const": "VehicleWithdrawnForMaintenance"
+                    }
+                  }
+                }
+              ]
+            },
+            "data": {
+              "$ref": "#/$defs/VehicleWithdrawnForMaintenanceData"
+            }
+          },
+          "required": [
+            "metadata",
+            "data"
+          ]
+        }
+      },
+      "x-producer": "Maintenance orders",
+      "x-consumers": [
+        "Fleet mart builder (fast, from the bus) (status charging, in_repair or maintenance)",
+        "Reservations (compensation: cancels affected reservations)",
+        "Notifications (staff)",
+        "Ingest Lambda (every bus event to S3 raw/, Glue partition registered)"
+      ],
+      "x-feeds-marts": [
+        "Fleet",
+        "Maintenance"
+      ],
+      "x-channel": "EventBridge bus urbanmove-bus"
+    },
+    "MaintenanceOrderUpdatedData": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "orderId": {
+          "type": "string"
+        },
+        "vehicleId": {
+          "type": "string"
+        },
+        "changedFields": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "status",
+              "assignedTo",
+              "notes"
+            ]
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "open",
+            "in_progress",
+            "cancelled"
+          ]
+        },
+        "assignedTo": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 1000
+        }
+      },
+      "required": [
+        "orderId",
+        "vehicleId",
+        "changedFields",
+        "status"
+      ],
+      "description": "Cambio en una orden abierta: asignación, inicio, notas (p. ej. esperando piezas) o cancelación. Así el historial completo queda en el lake."
+    },
+    "MaintenanceOrderUpdated": {
+      "title": "MaintenanceOrderUpdated",
+      "description": "Cambio en una orden abierta: asignación, inicio, notas (p. ej. esperando piezas) o cancelación. Así el historial completo queda en el lake.",
+      "type": "object",
+      "required": [
+        "version",
+        "id",
+        "detail-type",
+        "source",
+        "time",
+        "detail"
+      ],
+      "properties": {
+        "version": {
+          "const": "0"
+        },
+        "id": {
+          "type": "string",
+          "description": "EventBridge id (for Kinesis records: the record's sequence number)."
+        },
+        "detail-type": {
+          "const": "MaintenanceOrderUpdated"
+        },
+        "source": {
+          "const": "urbanmove.maintenance-orders"
+        },
+        "account": {
+          "type": "string"
+        },
+        "region": {
+          "type": "string"
+        },
+        "time": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "resources": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "detail": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "metadata": {
+              "allOf": [
+                {
+                  "$ref": "#/$defs/EventMetadata"
+                },
+                {
+                  "properties": {
+                    "eventType": {
+                      "const": "MaintenanceOrderUpdated"
+                    }
+                  }
+                }
+              ]
+            },
+            "data": {
+              "$ref": "#/$defs/MaintenanceOrderUpdatedData"
+            }
+          },
+          "required": [
+            "metadata",
+            "data"
+          ]
+        }
+      },
+      "x-producer": "Maintenance orders",
+      "x-consumers": [
+        "Notifications (tells the assigned mechanic)",
+        "Fleet mart builder (fast, from the bus) (cancelled -> available again)",
+        "Ingest Lambda (every bus event to S3 raw/, Glue partition registered)"
+      ],
+      "x-feeds-marts": [
+        "Fleet",
+        "Maintenance"
+      ],
+      "x-channel": "EventBridge bus urbanmove-bus"
+    },
+    "VehicleReturnedToServiceData": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "orderId": {
+          "type": "string"
+        },
+        "vehicleId": {
+          "type": "string"
+        },
+        "taskType": {
+          "$ref": "#/$defs/MaintenanceTaskType"
+        },
+        "workDone": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "batteryLevel": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "zoneId": {
+          "type": "string"
+        },
+        "odometerKm": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "description": "Recorded when a maintenance-type order completes; restarts the kilometre count for the scheduled review."
+        }
+      },
+      "required": [
+        "orderId",
+        "vehicleId",
+        "taskType",
+        "zoneId"
+      ],
+      "description": "Recurso vuelve a estar disponible al cerrar su orden de mantenimiento."
+    },
+    "VehicleReturnedToService": {
+      "title": "VehicleReturnedToService",
+      "description": "Recurso vuelve a estar disponible al cerrar su orden de mantenimiento.",
+      "type": "object",
+      "required": [
+        "version",
+        "id",
+        "detail-type",
+        "source",
+        "time",
+        "detail"
+      ],
+      "properties": {
+        "version": {
+          "const": "0"
+        },
+        "id": {
+          "type": "string",
+          "description": "EventBridge id (for Kinesis records: the record's sequence number)."
+        },
+        "detail-type": {
+          "const": "VehicleReturnedToService"
+        },
+        "source": {
+          "const": "urbanmove.maintenance-orders"
+        },
+        "account": {
+          "type": "string"
+        },
+        "region": {
+          "type": "string"
+        },
+        "time": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "resources": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "detail": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "metadata": {
+              "allOf": [
+                {
+                  "$ref": "#/$defs/EventMetadata"
+                },
+                {
+                  "properties": {
+                    "eventType": {
+                      "const": "VehicleReturnedToService"
+                    }
+                  }
+                }
+              ]
+            },
+            "data": {
+              "$ref": "#/$defs/VehicleReturnedToServiceData"
+            }
+          },
+          "required": [
+            "metadata",
+            "data"
+          ]
+        }
+      },
+      "x-producer": "Maintenance orders",
+      "x-consumers": [
+        "Fleet mart builder (fast, from the bus) (available again)",
+        "Notifications (availability alerts: checks the Alerts mart for the zone)",
+        "Ingest Lambda (every bus event to S3 raw/, Glue partition registered)"
+      ],
+      "x-feeds-marts": [
+        "Fleet",
+        "Maintenance"
+      ],
+      "x-channel": "EventBridge bus urbanmove-bus"
+    },
+    "DemandHotspotDetectedData": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "zoneId": {
+          "type": "string"
+        },
+        "windowStart": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "windowEnd": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "demand": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "availableVehicles": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "deficit": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "suggestedSourceZoneId": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "zoneId",
+        "windowStart",
+        "windowEnd",
+        "demand",
+        "availableVehicles",
+        "deficit"
+      ],
+      "description": "Zona con demanda superior a la disponibilidad."
+    },
+    "DemandHotspotDetected": {
+      "title": "DemandHotspotDetected",
+      "description": "Zona con demanda superior a la disponibilidad.",
+      "type": "object",
+      "required": [
+        "version",
+        "id",
+        "detail-type",
+        "source",
+        "time",
+        "detail"
+      ],
+      "properties": {
+        "version": {
+          "const": "0"
+        },
+        "id": {
+          "type": "string",
+          "description": "EventBridge id (for Kinesis records: the record's sequence number)."
+        },
+        "detail-type": {
+          "const": "DemandHotspotDetected"
+        },
+        "source": {
+          "const": "urbanmove.relocation-orders"
+        },
+        "account": {
+          "type": "string"
+        },
+        "region": {
+          "type": "string"
+        },
+        "time": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "resources": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "detail": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "metadata": {
+              "allOf": [
+                {
+                  "$ref": "#/$defs/EventMetadata"
+                },
+                {
+                  "properties": {
+                    "eventType": {
+                      "const": "DemandHotspotDetected"
+                    }
+                  }
+                }
+              ]
+            },
+            "data": {
+              "$ref": "#/$defs/DemandHotspotDetectedData"
+            }
+          },
+          "required": [
+            "metadata",
+            "data"
+          ]
+        }
+      },
+      "x-producer": "Relocation Lambda (Relocation orders, scheduled over the Demand mart)",
+      "x-consumers": [
+        "Notifications (operations alert)",
+        "Ingest Lambda (every bus event to S3 raw/, Glue partition registered)"
+      ],
+      "x-feeds-marts": [
+        "Operations",
+        "Demand"
+      ],
+      "x-channel": "EventBridge bus urbanmove-bus"
+    },
+    "RelocationOrderCreatedData": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "orderId": {
+          "type": "string"
+        },
+        "fromZoneId": {
+          "type": "string"
+        },
+        "toZoneId": {
+          "type": "string"
+        },
+        "vehicleIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "source": {
+          "type": "string",
+          "enum": [
+            "manual",
+            "demand_rule"
+          ]
+        },
+        "status": {
+          "const": "pending"
+        },
+        "hotspotEventId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "orderId",
+        "fromZoneId",
+        "toZoneId",
+        "vehicleIds",
+        "source"
+      ],
+      "description": "Orden creada (o propuesta por la regla de demanda) para mover recursos entre zonas. Los recursos siguen disponibles hasta que una cuadrilla la empieza."
+    },
+    "RelocationOrderCreated": {
+      "title": "RelocationOrderCreated",
+      "description": "Orden creada (o propuesta por la regla de demanda) para mover recursos entre zonas. Los recursos siguen disponibles hasta que una cuadrilla la empieza.",
+      "type": "object",
+      "required": [
+        "version",
+        "id",
+        "detail-type",
+        "source",
+        "time",
+        "detail"
+      ],
+      "properties": {
+        "version": {
+          "const": "0"
+        },
+        "id": {
+          "type": "string",
+          "description": "EventBridge id (for Kinesis records: the record's sequence number)."
+        },
+        "detail-type": {
+          "const": "RelocationOrderCreated"
+        },
+        "source": {
+          "const": "urbanmove.relocation-orders"
+        },
+        "account": {
+          "type": "string"
+        },
+        "region": {
+          "type": "string"
+        },
+        "time": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "resources": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "detail": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "metadata": {
+              "allOf": [
+                {
+                  "$ref": "#/$defs/EventMetadata"
+                },
+                {
+                  "properties": {
+                    "eventType": {
+                      "const": "RelocationOrderCreated"
+                    }
+                  }
+                }
+              ]
+            },
+            "data": {
+              "$ref": "#/$defs/RelocationOrderCreatedData"
+            }
+          },
+          "required": [
+            "metadata",
+            "data"
+          ]
+        }
+      },
+      "x-producer": "Relocation orders",
+      "x-consumers": [
+        "Notifications (crews)",
+        "Ingest Lambda (every bus event to S3 raw/, Glue partition registered)"
+      ],
+      "x-feeds-marts": [
+        "Operations"
+      ],
+      "x-channel": "EventBridge bus urbanmove-bus"
+    },
+    "RelocationOrderUpdatedData": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "orderId": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "assigned",
+            "in_progress",
+            "cancelled"
+          ]
+        },
+        "assignedCrew": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "vehicleIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "orderId",
+        "status",
+        "vehicleIds"
+      ],
+      "description": "Una cuadrilla acepta (assigned), empieza o cancela una orden. Al empezar, los recursos pasan a relocating."
+    },
+    "RelocationOrderUpdated": {
+      "title": "RelocationOrderUpdated",
+      "description": "Una cuadrilla acepta (assigned), empieza o cancela una orden. Al empezar, los recursos pasan a relocating.",
+      "type": "object",
+      "required": [
+        "version",
+        "id",
+        "detail-type",
+        "source",
+        "time",
+        "detail"
+      ],
+      "properties": {
+        "version": {
+          "const": "0"
+        },
+        "id": {
+          "type": "string",
+          "description": "EventBridge id (for Kinesis records: the record's sequence number)."
+        },
+        "detail-type": {
+          "const": "RelocationOrderUpdated"
+        },
+        "source": {
+          "const": "urbanmove.relocation-orders"
+        },
+        "account": {
+          "type": "string"
+        },
+        "region": {
+          "type": "string"
+        },
+        "time": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "resources": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "detail": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "metadata": {
+              "allOf": [
+                {
+                  "$ref": "#/$defs/EventMetadata"
+                },
+                {
+                  "properties": {
+                    "eventType": {
+                      "const": "RelocationOrderUpdated"
+                    }
+                  }
+                }
+              ]
+            },
+            "data": {
+              "$ref": "#/$defs/RelocationOrderUpdatedData"
+            }
+          },
+          "required": [
+            "metadata",
+            "data"
+          ]
+        }
+      },
+      "x-producer": "Relocation orders",
+      "x-consumers": [
+        "Fleet mart builder (fast, from the bus) (in_progress -> relocating; cancelled -> available)",
+        "Reservations (compensation: cancels affected reservations) (in_progress)",
+        "Ingest Lambda (every bus event to S3 raw/, Glue partition registered)"
+      ],
+      "x-feeds-marts": [
+        "Fleet",
+        "Operations"
+      ],
+      "x-channel": "EventBridge bus urbanmove-bus"
+    },
+    "RelocationOrderCompletedData": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "orderId": {
+          "type": "string"
+        },
+        "fromZoneId": {
+          "type": "string"
+        },
+        "toZoneId": {
+          "type": "string"
+        },
+        "vehicleIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1
+        },
+        "assignedCrew": {
+          "type": "string"
+        },
+        "durationMin": {
+          "type": "number",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "orderId",
+        "fromZoneId",
+        "toZoneId",
+        "vehicleIds",
+        "assignedCrew"
+      ],
+      "description": "Orden completada por el equipo de mantenimiento."
+    },
+    "RelocationOrderCompleted": {
+      "title": "RelocationOrderCompleted",
+      "description": "Orden completada por el equipo de mantenimiento.",
+      "type": "object",
+      "required": [
+        "version",
+        "id",
+        "detail-type",
+        "source",
+        "time",
+        "detail"
+      ],
+      "properties": {
+        "version": {
+          "const": "0"
+        },
+        "id": {
+          "type": "string",
+          "description": "EventBridge id (for Kinesis records: the record's sequence number)."
+        },
+        "detail-type": {
+          "const": "RelocationOrderCompleted"
+        },
+        "source": {
+          "const": "urbanmove.relocation-orders"
+        },
+        "account": {
+          "type": "string"
+        },
+        "region": {
+          "type": "string"
+        },
+        "time": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "resources": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "detail": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "metadata": {
+              "allOf": [
+                {
+                  "$ref": "#/$defs/EventMetadata"
+                },
+                {
+                  "properties": {
+                    "eventType": {
+                      "const": "RelocationOrderCompleted"
+                    }
+                  }
+                }
+              ]
+            },
+            "data": {
+              "$ref": "#/$defs/RelocationOrderCompletedData"
+            }
+          },
+          "required": [
+            "metadata",
+            "data"
+          ]
+        }
+      },
+      "x-producer": "Relocation orders",
+      "x-consumers": [
+        "Fleet mart builder (fast, from the bus) (available again, in the destination zone)",
+        "Notifications (availability alerts: checks the Alerts mart for the zone)",
+        "Ingest Lambda (every bus event to S3 raw/, Glue partition registered)"
+      ],
+      "x-feeds-marts": [
+        "Fleet",
+        "Operations"
+      ],
+      "x-channel": "EventBridge bus urbanmove-bus"
+    },
+    "AvailabilityAlertCreatedData": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "subscriptionId": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "zoneId": {
+          "type": "string"
+        },
+        "vehicleType": {
+          "$ref": "#/$defs/VehicleType"
+        },
+        "from": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "to": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "subscriptionId",
+        "userId",
+        "zoneId",
+        "from",
+        "to"
+      ],
+      "description": "El usuario pide un aviso cuando haya un recurso libre en una zona de aparcamiento durante un intervalo."
+    },
+    "AvailabilityAlertCreated": {
+      "title": "AvailabilityAlertCreated",
+      "description": "El usuario pide un aviso cuando haya un recurso libre en una zona de aparcamiento durante un intervalo.",
+      "type": "object",
+      "required": [
+        "version",
+        "id",
+        "detail-type",
+        "source",
+        "time",
+        "detail"
+      ],
+      "properties": {
+        "version": {
+          "const": "0"
+        },
+        "id": {
+          "type": "string",
+          "description": "EventBridge id (for Kinesis records: the record's sequence number)."
+        },
+        "detail-type": {
+          "const": "AvailabilityAlertCreated"
+        },
+        "source": {
+          "const": "urbanmove.notifications"
+        },
+        "account": {
+          "type": "string"
+        },
+        "region": {
+          "type": "string"
+        },
+        "time": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "resources": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "detail": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "metadata": {
+              "allOf": [
+                {
+                  "$ref": "#/$defs/EventMetadata"
+                },
+                {
+                  "properties": {
+                    "eventType": {
+                      "const": "AvailabilityAlertCreated"
+                    }
+                  }
+                }
+              ]
+            },
+            "data": {
+              "$ref": "#/$defs/AvailabilityAlertCreatedData"
+            }
+          },
+          "required": [
+            "metadata",
+            "data"
+          ]
+        }
+      },
+      "x-producer": "Notifications",
+      "x-consumers": [
+        "Alerts mart builder (fast, from the bus)",
+        "Ingest Lambda (every bus event to S3 raw/, Glue partition registered)"
+      ],
+      "x-feeds-marts": [
+        "Alerts"
+      ],
+      "x-channel": "EventBridge bus urbanmove-bus"
+    },
+    "AvailabilityAlertClosedData": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "subscriptionId": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string",
+          "enum": [
+            "fulfilled",
+            "deleted_by_user",
+            "expired"
+          ]
+        },
+        "vehicleId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Vehicle announced, when fulfilled."
+        }
+      },
+      "required": [
+        "subscriptionId",
+        "userId",
+        "reason"
+      ],
+      "description": "Aviso cerrado: enviado, borrado por el usuario o caducado."
+    },
+    "AvailabilityAlertClosed": {
+      "title": "AvailabilityAlertClosed",
+      "description": "Aviso cerrado: enviado, borrado por el usuario o caducado.",
+      "type": "object",
+      "required": [
+        "version",
+        "id",
+        "detail-type",
+        "source",
+        "time",
+        "detail"
+      ],
+      "properties": {
+        "version": {
+          "const": "0"
+        },
+        "id": {
+          "type": "string",
+          "description": "EventBridge id (for Kinesis records: the record's sequence number)."
+        },
+        "detail-type": {
+          "const": "AvailabilityAlertClosed"
+        },
+        "source": {
+          "const": "urbanmove.notifications"
+        },
+        "account": {
+          "type": "string"
+        },
+        "region": {
+          "type": "string"
+        },
+        "time": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "resources": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "detail": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "metadata": {
+              "allOf": [
+                {
+                  "$ref": "#/$defs/EventMetadata"
+                },
+                {
+                  "properties": {
+                    "eventType": {
+                      "const": "AvailabilityAlertClosed"
+                    }
+                  }
+                }
+              ]
+            },
+            "data": {
+              "$ref": "#/$defs/AvailabilityAlertClosedData"
+            }
+          },
+          "required": [
+            "metadata",
+            "data"
+          ]
+        }
+      },
+      "x-producer": "Notifications",
+      "x-consumers": [
+        "Alerts mart builder (fast, from the bus)",
+        "Ingest Lambda (every bus event to S3 raw/, Glue partition registered)"
+      ],
+      "x-feeds-marts": [
+        "Alerts"
+      ],
+      "x-channel": "EventBridge bus urbanmove-bus"
+    }
+  }
+}

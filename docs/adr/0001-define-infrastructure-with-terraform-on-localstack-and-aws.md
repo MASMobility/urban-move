@@ -1,6 +1,6 @@
 # ADR-0001: Define the infrastructure with Terraform and test it locally on LocalStack before AWS
 
-- **Status:** Accepted
+- **Status:** Accepted, amended by [ADR-0008](0008-aws-emulator-and-per-person-remote-state.md) (local target is AWS Emulator)
 - **Date:** 2026-10-24
 - **Decided by:** UrbanMove team (decision communicated by Marcial; the rest of the team reviews it in the PR)
 - **Related:** ADR-0002, `AGENTS.md` (architecture), `infrastructure/README.md`
