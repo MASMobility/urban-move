@@ -1,23 +1,24 @@
 # infrastructure — deployment with Terraform
 
-All the infrastructure is **serverless** (Lambda, API Gateway, DynamoDB, SQS, EventBridge, S3, CloudWatch) and
-is defined with Terraform. For now `infrastructure/` only contains this README: what follows is the planned
-design, and each section is confirmed when the code is written (see "Pending").
+All the infrastructure is **serverless** and is defined with Terraform: one HTTP API (API Gateway v2) with a
+Cognito JWT authorizer, Lambda for every service, an EventBridge bus with one SQS queue and DLQ per consumer,
+three DynamoDB tables (Reservations, Maintenance orders, Relocation orders) whose streams publish through
+EventBridge Pipes, EventBridge Scheduler for reservation expiry, Kinesis and Firehose for telemetry, and an S3
+data lake (`raw/`, `trusted/`, `curated/`) with fast marts in DynamoDB and analytical marts in Athena. The design
+is in the architecture repository (ADR-0004 to ADR-0007); the code so far covers TF-01, TF-02 and TF-04.
 
 ## Environment
 
-The same Terraform code is deployed to **LocalStack** (local development and tests) and to **AWS** (Academy or
+The same Terraform code is deployed to **AWS Emulator** (local development and tests) and to **AWS** (Academy or
 real) when needed: what changes is the target, not the resources
-([ADR-0001](../docs/adr/0001-define-infrastructure-with-terraform-on-localstack-and-aws.md)). Each person keeps
-their own Terraform state locally
-([ADR-0002](../docs/adr/0002-keep-terraform-state-local-per-person.md)).
+([ADR-0001](../docs/adr/0001-define-infrastructure-with-terraform-on-localstack-and-aws.md), amended by
+[ADR-0008](../docs/adr/0008-aws-emulator-and-per-person-remote-state.md)). Each person keeps their own Terraform
+state in their own S3 bucket (ADR-0002, amended by ADR-0008).
 
 Two things to keep in mind:
 
-- LocalStack can no longer be used without an account: each person needs an account and a token
-  (`LOCALSTACK_AUTH_TOKEN`, environment variables only, never in the repo). According to its documentation, API
-  Gateway v2 (HTTP API) is not in the Hobby plan and is in the Student plan; **check the team's plan before
-  writing the first module** (see "Pending").
+- LocalStack is no longer the local target: its free Hobby plan has no API Gateway v2 (HTTP API), which
+  ADR-0007 requires. AWS Emulator runs it end to end (skill `aws-emulator`).
 - AWS Academy cannot create IAM roles and forces the use of `LabRole`.
 
 ## Layout and first deployment
@@ -51,8 +52,9 @@ terraform -chdir=infrastructure/envs/dev destroy
 terraform -chdir=infrastructure/bootstrap destroy
 ```
 
-- **LocalStack:** `export AWS_ENDPOINT_URL=http://localhost:4566`, `target = "localstack"`,
-  `lab_role_name = null`, and uncomment the LocalStack lines of `backend.hcl`.
+- **AWS Emulator:** `export AWS_ENDPOINT_URL=https://127.0.0.1:9297` (plus `AWS_CA_BUNDLE`, see the skill
+  `aws-emulator`), `target = "emulator"`, `lab_role_name = null`, and uncomment the emulator lines of
+  `backend.hcl`.
 - **AWS Academy:** keep `lab_role_name = "LabRole"`; modules use it instead of creating roles. A new lab session
   may wipe the bucket: run the bootstrap again.
 - **Secrets:** pass them as `TF_VAR_secrets='{"name"="value"}'`; they become SSM `SecureString` parameters
@@ -76,13 +78,15 @@ Academy, or leave it null and the module creates a least-privilege role (logs + 
 | `mart_builder` | `dynamodb_table` (mart) + `event_consumer` whose Lambda may only write that mart (`MART_TABLE`). | `sqs` |
 
 **Device API key (TF-04).** HTTP APIs have no API keys or usage plans (those exist only in REST APIs), so the
-per-device key of `POST /telemetry/readings` is a Lambda REQUEST authorizer reading `x-device-key` (cached
-300 s); its route uses `authorization_type = "CUSTOM"` with `device_authorizer_id`. The tighter per-device
+per-device key of `POST /telemetry/readings` is a Lambda REQUEST authorizer (`telemetry-authorize-device`)
+reading `x-api-key`, the header named in `docs/contracts/api.json` (cached 300 s, ADR-0007). That route is not
+a Lambda: it is a `Kinesis-PutRecord` integration to the `telemetry` stream. It uses `authorization_type = "CUSTOM"` with `device_authorizer_id`. The tighter per-device
 limit is a `route_throttling` entry. User, staff and admin routes use the Cognito `JWT` authorizer
 (`jwt_authorizer_id`), which `envs/dev` wires once TF-03 lands.
 
-Not covered yet, on purpose: the `s3` trigger (TF-07), and Kinesis
-sources for mart builders (TF-09/TF-10).
+Not covered yet, on purpose: the `s3` trigger (TF-07), the `kinesis` trigger and the `Kinesis-PutRecord`
+route (TF-09/TF-10), the `cognito` trigger (TF-03), the `scheduler` trigger (one schedule per reservation, created
+by the Reservations Lambdas at runtime) and the EventBridge Pipes of the three tables (TF-06).
 
 Check them without AWS: `terraform -chdir=infrastructure/modules/<module> init -backend=false` then
 `terraform -chdir=infrastructure/modules/<module> test` (mock provider, nothing is created).
@@ -104,6 +108,10 @@ What each trigger type of the registry creates:
 | `sqs` | SQS queue in front of the function, with its dead-letter queue (DLQ) and retries |
 | `eventbridge` | event bus rule |
 | `schedule` | scheduled rule (`rate(...)` or `cron(...)`) |
+| `scheduler` | permission for EventBridge Scheduler to invoke the Lambda; the schedules are created at runtime |
+| `kinesis` | event source mapping from the Kinesis stream |
+| `cognito` | user pool Lambda trigger (e.g. `PostConfirmation`) |
+| `invoke` | invoke permission for the calling service's Lambda only |
 | `s3` | bucket notification to the function |
 | `dynamodb-stream` | link to the table's stream |
 
@@ -119,8 +127,8 @@ Lake must survive that. The exact split into modules is still to be defined.
 ## Events and queues
 
 Producers emit events to the bus and each consumer has its own queue with a DLQ, so if a consumer fails the
-producer does not notice and the event is not lost. Failed events can be listed and resent with
-`GET /analytics/failed-events` and `POST /analytics/failed-events/replay`. Since delivery is at least once,
+producer does not notice and the event is not lost. DLQ messages are redriven and any mart can be rebuilt from
+the lake; `GET /analytics/system-health` reports failed events from CloudWatch and the DLQs. Since delivery is at least once,
 every consumer is idempotent.
 
 ## Clean up
@@ -139,8 +147,8 @@ A section the statement requires (section 17). It is filled in at every real dep
 
 - **Terraform modules and variables**, with the real `init`, `plan` and `apply` commands, and what the outputs
   show.
-- **Check LocalStack:** the team's plan and token, and that API Gateway v2, EventBridge, SQS and Lambda with
-  Java work as the design expects. If not, see the ways out of ADR-0001.
+- **Check AWS Emulator** for each service before its module: EventBridge Pipes, Scheduler, Kinesis
+  (`Kinesis-PutRecord` integration), Firehose, Athena and Cognito triggers (ADR-0008).
 - **Observability:** log groups with retention, dashboard and alarms, and which metric each one watches.
 - **Scaling:** reserved concurrency and parallelism of the event functions.
 - **Conscious simplifications:** what would be done differently in production (for example one role per

@@ -21,18 +21,18 @@ variable "region" {
 }
 
 variable "target" {
-  description = "Where to deploy: aws (Academy or real) or localstack (ADR-0001)."
+  description = "Where to deploy: aws (Academy or real) or emulator (AWS Emulator, ADR-0008)."
   type        = string
   default     = "aws"
 
   validation {
-    condition     = contains(["aws", "localstack"], var.target)
-    error_message = "target must be aws or localstack."
+    condition     = contains(["aws", "emulator"], var.target)
+    error_message = "target must be aws or emulator."
   }
 }
 
 variable "lab_role_name" {
-  description = "Existing IAM role every Lambda/Pipe/Scheduler uses. AWS Academy cannot create roles, so it is LabRole there. Set to null on LocalStack or real AWS to let modules create their own roles."
+  description = "Existing IAM role every Lambda/Pipe/Scheduler uses. AWS Academy cannot create roles, so it is LabRole there. Set to null on AWS Emulator or real AWS to let modules create their own roles."
   type        = string
   default     = "LabRole"
   nullable    = true

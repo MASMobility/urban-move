@@ -6,8 +6,8 @@ region       = "us-east-1"
 encrypt      = true
 use_lockfile = true
 
-# LocalStack only: uncomment.
-# endpoints                   = { s3 = "http://localhost:4566" }
+# AWS Emulator only: uncomment.
+# endpoints                   = { s3 = "https://127.0.0.1:9297" }
 # use_path_style              = true
 # skip_credentials_validation = true
 # skip_requesting_account_id  = true
