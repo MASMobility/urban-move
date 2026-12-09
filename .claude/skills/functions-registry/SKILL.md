@@ -67,7 +67,7 @@ events) and already appears in the tables with status "planned". When you create
 | `handler` | yes | `package.Class::method`; must match `entry` |
 | `trigger` | yes | see below |
 | `auth` | HTTP only | list of Cognito groups `users`, `staff`, `admin`, or `["public"]` (the `x-roles` of the operation in `docs/contracts/api.json`) |
-| `uses` | no | `[{ "kind": "dynamodb"\|"s3"\|"secret"\|"sqs"\|"cloudwatch"\|"cognito"\|"kinesis"\|"scheduler"\|"athena", "name": "kebab", "access": "read"\|"write"\|"readwrite" }]`. Marts are `dynamodb` (fast marts, e.g. `fleet-mart`) or `athena` (analytical marts, e.g. `demand-mart`) |
+| `uses` | no | `[{ "kind": "dynamodb"\|"s3"\|"secret"\|"sqs"\|"cloudwatch"\|"cognito"\|"kinesis"\|"scheduler"\|"athena"\|"lambda"\|"sns", "name": "kebab", "access": "read"\|"write"\|"readwrite" }]`. Marts are `dynamodb` (fast marts, e.g. `fleet-mart`) or `athena` (analytical marts, e.g. `demand-mart`) |
 | `publishes` | no | domain events it emits (PascalCase: `VehicleReserved`) |
 | `consumes` | sqs/eventbridge/kinesis | events it handles; required with those triggers, forbidden otherwise |
 | `memoryMb`, `timeoutSeconds`, `reservedConcurrency` | no | integers; if missing, Terraform uses its defaults |
@@ -82,6 +82,7 @@ Triggers (`trigger.type`):
 | `eventbridge` | — | rule on the events of `consumes` |
 | `schedule` | `expression` | `rate(1 minute)` or `cron(...)` |
 | `scheduler` | — | one-time EventBridge Scheduler schedules created at runtime (e.g. one per reservation) |
+| `invoke` | — | synchronous call from another service's Lambda (the caller lists it in `uses` as `lambda`) |
 | `kinesis` | `stream` | consumer of a Kinesis stream (telemetry) |
 | `cognito` | `event` | Cognito user pool trigger: `PreSignUp`, `PostConfirmation`, `PreTokenGeneration`, `PostAuthentication` |
 | `dynamodb-stream` | `table` | changes of a table |
