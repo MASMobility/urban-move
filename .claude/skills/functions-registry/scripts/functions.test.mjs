@@ -15,7 +15,7 @@ const create = {
   entry: `${HANDLER_DIR}/CreateReservationHandler.java`,
   handler: 'com.urbanmove.reservations.CreateReservationHandler::handleRequest',
   trigger: { type: 'http', method: 'POST', path: '/reservations' },
-  auth: ['user'],
+  auth: ['users'],
   uses: [{ kind: 'dynamodb', name: 'reservations', access: 'readwrite' }],
   publishes: ['VehicleReserved'],
 }
@@ -130,7 +130,7 @@ test('the authorizer and sqs/cloudwatch uses are valid; an authorizer does not a
   const authorizer = { ...expire, name: 'reservations-authorize', status: 'planned', trigger: { type: 'authorizer' }, publishes: undefined,
     uses: [{ kind: 'sqs', name: 'dead-letter-queues', access: 'read' }, { kind: 'cloudwatch', name: 'metrics', access: 'read' }] }
   assert.deepEqual(validate({ functions: [create, authorizer] }, { backendDir: join(root, 'backend') }).errors, [])
-  const bad = validate({ functions: [{ ...authorizer, auth: ['user'] }] }, { backendDir: join(root, 'backend') })
+  const bad = validate({ functions: [{ ...authorizer, auth: ['users'] }] }, { backendDir: join(root, 'backend') })
   assert.match(bad.errors.join('\n'), /"auth" only applies to HTTP functions/)
   assert.match(renderBlocks([authorizer]).triggers, /API Gateway authorizer/)
   await rm(root, { recursive: true })
@@ -139,7 +139,7 @@ test('the authorizer and sqs/cloudwatch uses are valid; an authorizer does not a
 test('renderBlocks matches event producers and consumers', () => {
   const { events, routes, triggers } = renderBlocks([create, expire, record])
   assert.match(events, /\| `ReservationExpired` \| `reservations-expire` \| `history-record` \|/)
-  assert.match(routes, /\| POST \| `\/reservations` \| `reservations-create` \| reservations \| user \|/)
+  assert.match(routes, /\| POST \| `\/reservations` \| `reservations-create` \| reservations \| users \|/)
   assert.match(triggers, /Scheduled `rate\(1 minute\)`/)
   assert.match(triggers, /SQS `history-events`/)
 })
@@ -176,4 +176,20 @@ test('sync does not touch the README if the registry is invalid', async () => {
 test('keeps CRLF line endings', () => {
   const out = applyBlocks('# backend\r\n', renderBlocks([]))
   assert.ok(out.includes('\r\n') && !/[^\r]\n/.test(out))
+})
+
+test('kinesis, cognito and scheduler triggers are valid; roles are Cognito groups', async () => {
+  const root = await repo([create])
+  const mk = (name, cls, extra) => ({ name: `reservations-${name}`, service: 'reservations', status: 'planned', description: 'x.',
+    entry: `${HANDLER_DIR}/${cls}Handler.java`, handler: `com.urbanmove.reservations.${cls}Handler::handleRequest`, ...extra })
+  const rules = mk('rules', 'Rules', { trigger: { type: 'kinesis', stream: 'telemetry' }, consumes: ['TelemetryReported'] })
+  const post = mk('post', 'Post', { trigger: { type: 'cognito', event: 'PostConfirmation' }, publishes: ['UserRegistered'] })
+  const once = mk('once', 'Once', { trigger: { type: 'scheduler' } })
+  assert.deepEqual(validate({ functions: [create, rules, post, once] }, { backendDir: join(root, 'backend') }).errors, [])
+  const bad = validate({ functions: [{ ...create, auth: ['maintenance'] }, { ...rules, consumes: undefined }, { ...post, trigger: { type: 'cognito', event: 'Nope' } }] }, { backendDir: join(root, 'backend') })
+  const text = bad.errors.join('\n')
+  assert.match(text, /"auth" only accepts/)
+  assert.match(text, /kinesis trigger needs "consumes"/)
+  assert.match(text, /"trigger.event" must be one of/)
+  await rm(root, { recursive: true })
 })
