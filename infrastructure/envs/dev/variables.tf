@@ -50,3 +50,21 @@ variable "secrets" {
   default     = {}
   sensitive   = true
 }
+
+variable "cors_allow_origins" {
+  description = "Origins of the frontend apps allowed by the API's CORS (e.g. http://localhost:4321)."
+  type        = list(string)
+  default     = ["http://localhost:4321"]
+}
+
+variable "api_throttling" {
+  description = "Stage-wide API throttling (requests per second and burst)."
+  type = object({
+    rate_limit  = number
+    burst_limit = number
+  })
+  default = {
+    rate_limit  = 50
+    burst_limit = 100
+  }
+}

@@ -17,3 +17,8 @@ output "secret_parameter_names" {
   description = "SSM parameter names created from var.secrets (values are not shown)."
   value       = [for p in aws_ssm_parameter.secret : p.name]
 }
+
+output "api_endpoint" {
+  description = "Base URL of the HTTP API."
+  value       = module.api.endpoint
+}

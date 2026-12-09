@@ -45,8 +45,24 @@ locals {
 # Stacks wired by later tasks. Every module receives name_prefix, tags,
 # execution_role_arn and ssm_prefix from here.
 #   TF-03 Cognito            module "cognito"
-#   TF-04 API Gateway        module "api"
 #   TF-05 EventBridge + SQS  module "bus"
 #   TF-06 Service tables     module "tables"
 #   TF-07 Data lake          module "lake"
 #   Lambdas from backend/functions.json (status implemented)
+
+# TF-04: the single HTTP API. Routes come from http_lambda modules.
+module "api" {
+  source = "../../modules/http_api"
+
+  name               = "${local.name_prefix}-api"
+  tags               = local.tags
+  log_retention_days = var.log_retention_days
+  cors_allow_origins = var.cors_allow_origins
+  throttling         = var.api_throttling
+
+  # TODO(TF-03): set from module.cognito outputs (issuer, app client ids).
+  jwt = null
+
+  # Set when the device-key authorizer Lambda exists (see infrastructure/README.md).
+  device_authorizer = null
+}
