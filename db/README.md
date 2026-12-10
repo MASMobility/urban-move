@@ -19,7 +19,7 @@ All three are DynamoDB on-demand, with point-in-time recovery and encryption. Ea
 events through EventBridge Pipes (a transactional outbox: if the write succeeds, the event goes out). Nobody
 else reads or writes them.
 
-**Outbox attribute.** A write that publishes an event puts it in the same item, in the same conditional write:
+**Outbox attribute** ([ADR-0009](../docs/adr/0009-outbox-event-carried-in-the-item.md)). A write that publishes an event puts it in the same item, in the same conditional write:
 `outbox = { detailType: "<event type>", detail: "<the {metadata, data} object as a JSON string>" }`. The Pipe
 (`infrastructure/modules/outbox_pipe`) forwards only inserts and updates that carry `outbox`, with source
 `urbanmove.<table>`; a write that publishes nothing must `REMOVE outbox`, and deletes never publish. So an
