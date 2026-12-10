@@ -19,11 +19,20 @@ All three are DynamoDB on-demand, with point-in-time recovery and encryption. Ea
 events through EventBridge Pipes (a transactional outbox: if the write succeeds, the event goes out). Nobody
 else reads or writes them.
 
+**Outbox attribute.** A write that publishes an event puts it in the same item, in the same conditional write:
+`outbox = { detailType: "<event type>", detail: "<the {metadata, data} object as a JSON string>" }`. The Pipe
+(`infrastructure/modules/outbox_pipe`) forwards only inserts and updates that carry `outbox`, with source
+`urbanmove.<table>`; a write that publishes nothing must `REMOVE outbox`, and deletes never publish. So an
+event-producing change is never a delete: releasing a reservation (cancel, expire, RideFinished) sets
+`status = released`, the release event in `outbox` and `ttl`, and reserving checks
+`attribute_not_exists(vehicleId) OR status = released`. Closing a maintenance order writes the event on the order
+item and deletes the lock item in the same transaction.
+
 | Table | Owner | Key | What the item holds | Conditional writes |
 | --- | --- | --- | --- | --- |
-| `reservations` | reservations | `vehicleId` | reservationId, userId, status (pending, active, converted), expiresAt, rideId. GSI on userId. | Reserve: only if no item exists for the vehicle. Confirm and convert: only if the reservationId matches and the status is the expected one. Release (cancel, expire, RideFinished): only if the reservationId matches. |
-| `maintenance-orders` | maintenance-orders | `orderId`, plus lock items `VEHICLE#<id>` | type, reason, status, assignedTo, notes, version. GSI on status. | Open: one transaction writes the order and the vehicle lock, only if the lock does not exist. Update: only if the version matches (If-Match). Close: update the order and delete the lock in one transaction. |
-| `relocation-orders` | relocation-orders | `orderId` | zones, vehicleIds, status, source, assignedCrew, version | Accept, start, complete: only if the version matches (If-Match). |
+| `reservations` | reservations | `vehicleId` | reservationId, userId, status (pending, active, converted, released), expiresAt, rideId, ttl, outbox. GSI `by-user` on userId. | Reserve: only if no item exists for the vehicle or it is released. Confirm and convert: only if the reservationId matches and the status is the expected one. Release (cancel, expire, RideFinished): only if the reservationId matches. |
+| `maintenance-orders` | maintenance-orders | `orderId`, plus lock items `VEHICLE#<id>` | type, reason, status, assignedTo, notes, version, outbox. GSI `by-status` on status (sparse: lock items have none). | Open: one transaction writes the order and the vehicle lock, only if the lock does not exist. Update: only if the version matches (If-Match). Close: update the order and delete the lock in one transaction. |
+| `relocation-orders` | relocation-orders | `orderId` | zones, vehicleIds, status, source, assignedCrew, version, outbox | Accept, start, complete: only if the version matches (If-Match). |
 
 Why no other service has a table (ADR-0004):
 

@@ -45,7 +45,6 @@ locals {
 # Stacks wired by later tasks. Every module receives name_prefix, tags,
 # execution_role_arn and ssm_prefix from here.
 #   TF-03 Cognito            module "cognito"
-#   TF-06 Service tables     module "tables" (only reservations, maintenance-orders, relocation-orders: ADR-0004)
 #   TF-07 Data lake          module "lake" (raw/, trusted/, curated/; Kinesis + Firehose for telemetry)
 #   Lambdas from backend/functions.json (status implemented)
 
@@ -104,6 +103,64 @@ locals {
   }
 }
 
+# TF-06: the only three service tables (ADR-0004), keys from db/README.md.
+# Each one publishes through its own outbox Pipe (stream -> bus).
+locals {
+  service_tables = {
+    reservations = {
+      hash_key   = "vehicleId"
+      attributes = { vehicleId = "S", userId = "S" }
+      indexes    = [{ name = "by-user", hash_key = "userId" }]
+      ttl        = "ttl" # cleanup safety net only; Scheduler expires reservations (ADR-0005)
+    }
+    maintenance-orders = {
+      hash_key   = "orderId" # order items and VEHICLE#<id> lock items
+      attributes = { orderId = "S", status = "S" }
+      indexes    = [{ name = "by-status", hash_key = "status" }] # sparse: lock items have no status
+      ttl        = null
+    }
+    relocation-orders = {
+      hash_key   = "orderId"
+      attributes = { orderId = "S" }
+      indexes    = []
+      ttl        = null
+    }
+  }
+
+  # IAM actions for the `uses` access levels of functions.json.
+  dynamodb_actions = {
+    read      = ["dynamodb:GetItem", "dynamodb:Query", "dynamodb:BatchGetItem"]
+    write     = ["dynamodb:PutItem", "dynamodb:UpdateItem", "dynamodb:DeleteItem", "dynamodb:ConditionCheckItem"]
+    readwrite = ["dynamodb:GetItem", "dynamodb:Query", "dynamodb:BatchGetItem", "dynamodb:PutItem", "dynamodb:UpdateItem", "dynamodb:DeleteItem", "dynamodb:ConditionCheckItem"]
+  }
+}
+
+module "table" {
+  source   = "../../modules/dynamodb_table"
+  for_each = local.service_tables
+
+  name                     = "${local.name_prefix}-${each.key}"
+  hash_key                 = each.value.hash_key
+  attributes               = each.value.attributes
+  global_secondary_indexes = each.value.indexes
+  ttl_attribute            = each.value.ttl
+  stream_view_type         = "NEW_IMAGE"
+  tags                     = local.tags
+}
+
+module "outbox" {
+  source   = "../../modules/outbox_pipe"
+  for_each = local.service_tables
+
+  name          = "${local.name_prefix}-${each.key}-outbox"
+  stream_arn    = module.table[each.key].stream_arn
+  event_bus_arn = module.bus.arn
+  event_source  = "urbanmove.${each.key}"
+  role_arn      = local.execution_role_arn
+  alarm_actions = [aws_sns_topic.alarms.arn]
+  tags          = local.tags
+}
+
 # One queue + DLQ (+ alarm) per consumer, subscribed to the bus by detail-type.
 module "consumer" {
   source   = "../../modules/event_consumer"
@@ -124,11 +181,20 @@ module "consumer" {
     memory_mb            = try(each.value.memoryMb, 512)
     timeout_seconds      = try(each.value.timeoutSeconds, 15)
     reserved_concurrency = try(each.value.reservedConcurrency, -1)
-    environment          = { EVENT_BUS_NAME = module.bus.name }
-    # TODO(TF-06/TF-07/TF-10): policies from `uses` once those resources exist.
-    policy_statements = length(try(each.value.publishes, [])) == 0 ? [] : [{
-      actions   = ["events:PutEvents"]
-      resources = [module.bus.arn]
-    }]
+    environment = merge(
+      { EVENT_BUS_NAME = module.bus.name },
+      { for u in try(each.value.uses, []) : "TABLE_${upper(replace(u.name, "-", "_"))}" => module.table[u.name].name if u.kind == "dynamodb" && contains(keys(local.service_tables), u.name) }
+    )
+    # TODO(TF-07/TF-10): `uses` of marts, buckets and Athena once those resources exist.
+    policy_statements = concat(
+      length(try(each.value.publishes, [])) == 0 ? [] : [{
+        actions   = ["events:PutEvents"]
+        resources = [module.bus.arn]
+      }],
+      [for u in try(each.value.uses, []) : {
+        actions   = local.dynamodb_actions[u.access]
+        resources = [module.table[u.name].arn, module.table[u.name].index_arns]
+      } if u.kind == "dynamodb" && contains(keys(local.service_tables), u.name)]
+    )
   }
 }
