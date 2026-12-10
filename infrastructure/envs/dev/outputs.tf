@@ -42,3 +42,13 @@ output "consumer_queues" {
   description = "Consumer queue and DLQ URLs/ARNs, by function name."
   value       = { for k, m in module.consumer : k => { queue_url = m.queue_url, dlq_arn = m.dlq_arn } }
 }
+
+output "service_tables" {
+  description = "Service table names, by owner (ADR-0004)."
+  value       = { for k, m in module.table : k => m.name }
+}
+
+output "outbox_pipes" {
+  description = "Outbox Pipe ARN of each service table."
+  value       = { for k, m in module.outbox : k => m.pipe_arn }
+}

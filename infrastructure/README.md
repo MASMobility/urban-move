@@ -5,7 +5,7 @@ Cognito JWT authorizer, Lambda for every service, an EventBridge bus with one SQ
 three DynamoDB tables (Reservations, Maintenance orders, Relocation orders) whose streams publish through
 EventBridge Pipes, EventBridge Scheduler for reservation expiry, Kinesis and Firehose for telemetry, and an S3
 data lake (`raw/`, `trusted/`, `curated/`) with fast marts in DynamoDB and analytical marts in Athena. The design
-is in the architecture repository (ADR-0004 to ADR-0007); the code so far covers TF-01, TF-02, TF-04 and TF-05.
+is in the architecture repository (ADR-0004 to ADR-0007); the code so far covers TF-01, TF-02, TF-04, TF-05 and TF-06.
 
 ## Environment
 
@@ -76,6 +76,7 @@ Academy, or leave it null and the module creates a least-privilege role (logs + 
 | `scheduled_lambda` | Scheduled rule on the default bus -> Lambda. Rules need no IAM role, so it works in Academy. | `schedule` |
 | `http_api` | The single HTTP API: `$default` stage with auto-deploy, stage-wide and per-route throttling, JSON access logs, CORS, Cognito JWT authorizer and the device-key Lambda authorizer. | `authorizer` |
 | `dynamodb_table` | On-demand table, PITR, encryption, optional stream (outbox, TF-06) and TTL. | - |
+| `outbox_pipe` | EventBridge Pipe from a table's stream to the bus: forwards only records whose new image carries `outbox` (event type and detail, see `db/README.md`), with an encrypted DLQ, its alarm and a least-privilege role (or `LabRole`). | - |
 | `mart_builder` | `dynamodb_table` (mart) + `event_consumer` whose Lambda may only write that mart (`MART_TABLE`). | `sqs` |
 
 **Device API key (TF-04).** HTTP APIs have no API keys or usage plans (those exist only in REST APIs), so the
@@ -90,11 +91,15 @@ subscription, `alarm_email`) that every DLQ alarm notifies, and one `event_consu
 function of the registry: queue `<prefix>-<trigger.queue>`, rule on its `consumes`, `events:PutEvents` on the bus
 when it `publishes`, jar at `backend/<service>/target/<service>.jar`. Mart builders (`data-platform-build-*`)
 are left to TF-10 because they need their mart table (`mart_builder`); IAM from `uses` comes with the resources
-it points to (TF-06/07/10).
+it points to (service tables since TF-06; marts, buckets and Athena with TF-07/10).
+
+**Service tables (TF-06).** `envs/dev` creates `reservations` (GSI `by-user`, TTL `ttl`), `maintenance-orders`
+(GSI `by-status`) and `relocation-orders`, each with a `NEW_IMAGE` stream and its `outbox_pipe` to the bus.
+Consumers that `use` one of them get its table name (`TABLE_<NAME>`) and the IAM actions of their access level.
 
 Not covered yet, on purpose: the `s3` trigger (TF-07), the `kinesis` trigger and the `Kinesis-PutRecord`
 route (TF-09/TF-10), the `cognito` trigger (TF-03), the `scheduler` trigger (one schedule per reservation, created
-by the Reservations Lambdas at runtime) and the EventBridge Pipes of the three tables (TF-06).
+by the Reservations Lambdas at runtime).
 
 Check them without AWS: `terraform -chdir=infrastructure/modules/<module> init -backend=false` then
 `terraform -chdir=infrastructure/modules/<module> test` (mock provider, nothing is created).
