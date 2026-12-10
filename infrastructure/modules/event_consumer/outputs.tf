@@ -19,7 +19,7 @@ output "queue_url" {
 }
 
 output "dlq_arn" {
-  description = "Dead-letter queue ARN (TF-05 puts an alarm on it; replay reads from it)."
+  description = "Dead-letter queue ARN (it has an alarm; replay reads from it)."
   value       = aws_sqs_queue.dlq.arn
 }
 
@@ -31,4 +31,9 @@ output "dlq_name" {
 output "rule_arn" {
   description = "EventBridge rule ARN."
   value       = aws_cloudwatch_event_rule.this.arn
+}
+
+output "dlq_alarm_arn" {
+  description = "CloudWatch alarm on the DLQ."
+  value       = aws_cloudwatch_metric_alarm.dlq.arn
 }

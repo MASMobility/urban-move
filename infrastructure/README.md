@@ -5,7 +5,7 @@ Cognito JWT authorizer, Lambda for every service, an EventBridge bus with one SQ
 three DynamoDB tables (Reservations, Maintenance orders, Relocation orders) whose streams publish through
 EventBridge Pipes, EventBridge Scheduler for reservation expiry, Kinesis and Firehose for telemetry, and an S3
 data lake (`raw/`, `trusted/`, `curated/`) with fast marts in DynamoDB and analytical marts in Athena. The design
-is in the architecture repository (ADR-0004 to ADR-0007); the code so far covers TF-01, TF-02 and TF-04.
+is in the architecture repository (ADR-0004 to ADR-0007); the code so far covers TF-01, TF-02, TF-04 and TF-05.
 
 ## Environment
 
@@ -71,7 +71,8 @@ Academy, or leave it null and the module creates a least-privilege role (logs + 
 | --- | --- | --- |
 | `lambda_function` | Lambda (Java 21, optional SnapStart) + log group with retention + optional role. Base of the others. | - |
 | `http_lambda` | Lambda + API Gateway v2 integration (payload 2.0, 29 s) + route + invoke permission. `allowed_roles` (x-roles) reaches the handler as `ALLOWED_ROLES`. | `http` |
-| `event_consumer` | EventBridge rule (by `detail-type`) -> encrypted SQS queue + DLQ -> Lambda with partial batch failures. Visibility timeout = 6x the function timeout. | `sqs` |
+| `event_bus` | The domain bus (`<prefix>-bus`) and an archive (7 days by default) to replay events into a fixed consumer. | - |
+| `event_consumer` | EventBridge rule (by `detail-type`) -> encrypted SQS queue + DLQ -> Lambda with partial batch failures. Visibility timeout = 6x the function timeout. CloudWatch alarm on the first DLQ message (`alarm_actions`). | `sqs` |
 | `scheduled_lambda` | Scheduled rule on the default bus -> Lambda. Rules need no IAM role, so it works in Academy. | `schedule` |
 | `http_api` | The single HTTP API: `$default` stage with auto-deploy, stage-wide and per-route throttling, JSON access logs, CORS, Cognito JWT authorizer and the device-key Lambda authorizer. | `authorizer` |
 | `dynamodb_table` | On-demand table, PITR, encryption, optional stream (outbox, TF-06) and TTL. | - |
@@ -83,6 +84,13 @@ reading `x-api-key`, the header named in `docs/contracts/api.json` (cached 300 s
 a Lambda: it is a `Kinesis-PutRecord` integration to the `telemetry` stream. It uses `authorization_type = "CUSTOM"` with `device_authorizer_id`. The tighter per-device
 limit is a `route_throttling` entry. User, staff and admin routes use the Cognito `JWT` authorizer
 (`jwt_authorizer_id`), which `envs/dev` wires once TF-03 lands.
+
+**Bus and consumers (TF-05).** `envs/dev` creates the bus, an SNS topic `<prefix>-alarms` (optional email
+subscription, `alarm_email`) that every DLQ alarm notifies, and one `event_consumer` per `implemented` `sqs`
+function of the registry: queue `<prefix>-<trigger.queue>`, rule on its `consumes`, `events:PutEvents` on the bus
+when it `publishes`, jar at `backend/<service>/target/<service>.jar`. Mart builders (`data-platform-build-*`)
+are left to TF-10 because they need their mart table (`mart_builder`); IAM from `uses` comes with the resources
+it points to (TF-06/07/10).
 
 Not covered yet, on purpose: the `s3` trigger (TF-07), the `kinesis` trigger and the `Kinesis-PutRecord`
 route (TF-09/TF-10), the `cognito` trigger (TF-03), the `scheduler` trigger (one schedule per reservation, created

@@ -92,3 +92,9 @@ variable "maximum_concurrency" {
   type        = number
   default     = null
 }
+
+variable "alarm_actions" {
+  description = "ARNs notified when the DLQ alarm fires or clears (e.g. an SNS topic); empty keeps the alarm in the console only."
+  type        = list(string)
+  default     = []
+}

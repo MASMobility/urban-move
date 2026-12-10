@@ -7,3 +7,6 @@ lab_role_name = "LabRole"
 
 # Prefer TF_VAR_secrets in the shell over writing secrets here.
 # secrets = { "example-api-key" = "..." }
+
+# DLQ alarms email (optional, confirm the subscription mail).
+# alarm_email = "you@example.com"

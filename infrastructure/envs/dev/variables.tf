@@ -68,3 +68,15 @@ variable "api_throttling" {
     burst_limit = 100
   }
 }
+
+variable "bus_archive_retention_days" {
+  description = "Days the event bus archive keeps events for replay; 0 disables it."
+  type        = number
+  default     = 7
+}
+
+variable "alarm_email" {
+  description = "Email subscribed to the alarms topic (DLQ alarms). Null subscribes nobody; set it in the git-ignored terraform.tfvars."
+  type        = string
+  default     = null
+}

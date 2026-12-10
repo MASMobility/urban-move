@@ -16,6 +16,7 @@ How to write here (so merges do not clash):
 - 2026-12-08 (Sergio): TF-02 done on branch feature/reusable_modules_TF-02: `infrastructure/modules/` lambda_function (base), http_lambda, event_consumer, scheduled_lambda, dynamodb_table, mart_builder; 14 `terraform test` runs pass with a mock provider. Not applied (no jars yet). Authorizer, s3 and Kinesis triggers left to TF-04/07/09.
 - 2026-12-09 (Sergio): TF-04 done (fmt, dev validate, 3 module tests pass, not applied): `modules/http_api` (single HTTP API, $default stage, throttling, access logs, CORS, JWT + device-key authorizers), wired as `module "api"` in envs/dev with `jwt = null` until TF-03 Cognito lands.
 - 2026-12-09 (Sergio): branch fix/align-with-architecture aligns this repo with the architecture repository (source of truth): ADR-0004..0007 imported, contracts in docs/contracts/, functions.json regenerated (94 planned functions, 15 services + data-platform), only 3 tables, Cognito, x-api-key, AWS Emulator target.
+- 2026-12-10 (Sergio): TF-05 done on branch feature/event_bus_TF-05 (fmt, validate, all module tests pass; no apply): module `event_bus` (bus + 7-day archive), DLQ alarm in `event_consumer`, `envs/dev` wires bus, `<prefix>-alarms` SNS topic and one consumer per implemented sqs function of the registry (none yet: all planned).
 
 ## Decisions (and why)
 - 2026-10-24 (Marcial): architecture is stateless serverless microservices (see AGENTS.md). Every Lambda is registered in `backend/functions.json`; the registry may run ahead of the code with `status: planned`.
@@ -34,6 +35,7 @@ How to write here (so merges do not clash):
 - 2026-12-09 (Sergio): validating envs/dev after a real `init` fails on credentials (S3 backend in .terraform); use a throwaway `TF_DATA_DIR` for `init -backend=false` + `validate`.
 - 2026-12-09 (Sergio): AWS Emulator 1.0.1168 runs both API Gateway flavours end to end (HTTP API: JWT with an emulator Cognito pool, Lambda REQUEST authorizer, throttling; REST: Cognito authorizer, API keys + usage plan, throttling). Invoke URL: https://127.0.0.1:9297/_aws/execute-api/<apiId>[/<stage>]/<path>. Without `lambda:AddPermission` the route answers 500, as in AWS. A JWT authorizer with a non-existent issuer fails at creation (it fetches the OIDC config). Windows curl (schannel) rejects the emulator cert for 127.0.0.1: use Python/SDK with ca.pem.
 - 2026-12-09 (Sergio): `node --test <dir>` fails on Node 24 (it takes the directory as a file); run `node --test .claude/skills/functions-registry/scripts/functions.test.mjs` or fix the command in AGENTS.md and CI.
+- 2026-12-10 (Sergio): `terraform validate` of envs/dev after a real `init` tries the S3 backend and needs credentials; validate with a throwaway `TF_DATA_DIR` plus `init -backend=false`.
 
 ## Next steps
 - 2026-10-24 (Marcial): share the infrastructure sketch to compare it with `functions.json`.
@@ -41,6 +43,7 @@ How to write here (so merges do not clash):
 - 2026-10-24 (Marcial): research AWS infrastructure and the event bus (EventBridge/SNS/SQS) before deciding; the ADR on the bus is pending that research.
 - 2026-12-09 (Sergio): after TF-03, set `jwt` in envs/dev from module.cognito; register the device-key authorizer Lambda in functions.json and set `device_authorizer`.
 - 2026-12-09 (Sergio): docs/terraform-base-environment.drawio has no Kinesis/Firehose, Scheduler or Pipes yet; add them (and label "Service tables" as the 3 tables of ADR-0004) as their TF cards land.
+- 2026-12-10 (Sergio): TF-10 wires the `data-platform-build-*` consumers with `mart_builder`; IAM from `uses` for consumers lands with TF-06/07/10.
 
 ## Deferred (not done on purpose: implement when we know more about AWS and Terraform)
 The agent harness (skills, SDD agents, registry check, memory, CI file) is enough for now. Everything below waits.

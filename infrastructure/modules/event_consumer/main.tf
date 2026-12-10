@@ -111,3 +111,22 @@ resource "aws_lambda_event_source_mapping" "this" {
     }
   }
 }
+
+# A message in the DLQ is an event this consumer gave up on: alarm on the first
+# one so it is inspected and replayed, never silently lost.
+resource "aws_cloudwatch_metric_alarm" "dlq" {
+  alarm_name          = "${aws_sqs_queue.dlq.name}-not-empty"
+  alarm_description   = "Events failed ${var.max_receive_count} times in ${var.queue_name}; inspect and replay ${aws_sqs_queue.dlq.name}."
+  namespace           = "AWS/SQS"
+  metric_name         = "ApproximateNumberOfMessagesVisible"
+  dimensions          = { QueueName = aws_sqs_queue.dlq.name }
+  statistic           = "Maximum"
+  period              = 60
+  evaluation_periods  = 1
+  comparison_operator = "GreaterThanThreshold"
+  threshold           = 0
+  treat_missing_data  = "notBreaching"
+  alarm_actions       = var.alarm_actions
+  ok_actions          = var.alarm_actions
+  tags                = var.tags
+}
