@@ -111,3 +111,9 @@ variable "mart" {
     point_in_time_recovery = optional(bool, false) # rebuildable from the bus/lake
   })
 }
+
+variable "alarm_actions" {
+  description = "ARNs notified by the consumer's DLQ alarm (see modules/event_consumer)."
+  type        = list(string)
+  default     = []
+}

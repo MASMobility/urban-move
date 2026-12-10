@@ -22,3 +22,23 @@ output "api_endpoint" {
   description = "Base URL of the HTTP API."
   value       = module.api.endpoint
 }
+
+output "event_bus_name" {
+  description = "Name of the domain event bus (EVENT_BUS_NAME of publishers)."
+  value       = module.bus.name
+}
+
+output "event_bus_arn" {
+  description = "ARN of the domain event bus."
+  value       = module.bus.arn
+}
+
+output "alarms_topic_arn" {
+  description = "SNS topic notified by the DLQ alarms."
+  value       = aws_sns_topic.alarms.arn
+}
+
+output "consumer_queues" {
+  description = "Consumer queue and DLQ URLs/ARNs, by function name."
+  value       = { for k, m in module.consumer : k => { queue_url = m.queue_url, dlq_arn = m.dlq_arn } }
+}

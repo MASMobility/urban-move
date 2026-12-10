@@ -45,7 +45,6 @@ locals {
 # Stacks wired by later tasks. Every module receives name_prefix, tags,
 # execution_role_arn and ssm_prefix from here.
 #   TF-03 Cognito            module "cognito"
-#   TF-05 EventBridge + SQS  module "bus"
 #   TF-06 Service tables     module "tables" (only reservations, maintenance-orders, relocation-orders: ADR-0004)
 #   TF-07 Data lake          module "lake" (raw/, trusted/, curated/; Kinesis + Firehose for telemetry)
 #   Lambdas from backend/functions.json (status implemented)
@@ -65,4 +64,71 @@ module "api" {
 
   # Set when telemetry-authorize-device exists; it reads x-api-key (ADR-0007).
   device_authorizer = null
+}
+
+# TF-05: the domain event bus, with an archive for replay.
+module "bus" {
+  source = "../../modules/event_bus"
+
+  name                   = "${local.name_prefix}-bus"
+  archive_retention_days = var.bus_archive_retention_days
+  tags                   = local.tags
+}
+
+# Operational alarms (one per consumer DLQ) notify this topic.
+resource "aws_sns_topic" "alarms" {
+  name              = "${local.name_prefix}-alarms"
+  kms_master_key_id = "alias/aws/sns"
+}
+
+resource "aws_sns_topic_subscription" "alarms_email" {
+  count = var.alarm_email == null ? 0 : 1
+
+  topic_arn = aws_sns_topic.alarms.arn
+  protocol  = "email"
+  endpoint  = var.alarm_email
+}
+
+locals {
+  # Only implemented functions have a jar to deploy (backend/<service>/target/<service>.jar).
+  functions = {
+    for f in jsondecode(file("${path.module}/../../../backend/functions.json")).functions :
+    f.name => f if f.status == "implemented"
+  }
+
+  # SQS consumers. Mart builders (data-platform-build-*) also need their mart
+  # table, so they use modules/mart_builder and are wired with the marts (TF-10).
+  sqs_consumers = {
+    for name, f in local.functions : name => f
+    if f.trigger.type == "sqs" && !startswith(name, "data-platform-build-")
+  }
+}
+
+# One queue + DLQ (+ alarm) per consumer, subscribed to the bus by detail-type.
+module "consumer" {
+  source   = "../../modules/event_consumer"
+  for_each = local.sqs_consumers
+
+  queue_name         = "${local.name_prefix}-${each.value.trigger.queue}"
+  event_bus_name     = module.bus.name
+  detail_types       = each.value.consumes
+  role_arn           = local.execution_role_arn
+  log_retention_days = var.log_retention_days
+  alarm_actions      = [aws_sns_topic.alarms.arn]
+  tags               = local.tags
+
+  function = {
+    name                 = "${local.name_prefix}-${each.key}"
+    handler              = each.value.handler
+    package_file         = "${path.module}/../../../backend/${each.value.service}/target/${each.value.service}.jar"
+    memory_mb            = try(each.value.memoryMb, 512)
+    timeout_seconds      = try(each.value.timeoutSeconds, 15)
+    reserved_concurrency = try(each.value.reservedConcurrency, -1)
+    environment          = { EVENT_BUS_NAME = module.bus.name }
+    # TODO(TF-06/TF-07/TF-10): policies from `uses` once those resources exist.
+    policy_statements = length(try(each.value.publishes, [])) == 0 ? [] : [{
+      actions   = ["events:PutEvents"]
+      resources = [module.bus.arn]
+    }]
+  }
 }

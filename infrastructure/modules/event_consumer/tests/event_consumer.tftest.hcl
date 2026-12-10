@@ -47,6 +47,29 @@ run "queue_dlq_rule_and_mapping" {
   }
 }
 
+run "dlq_alarm" {
+  command = plan
+
+  variables {
+    alarm_actions = ["arn:aws:sns:us-east-1:000000000000:alarms"]
+  }
+
+  assert {
+    condition     = aws_cloudwatch_metric_alarm.dlq.dimensions["QueueName"] == "urbanmove-test-dev-profiles-events-dlq"
+    error_message = "Alarm must watch the DLQ."
+  }
+
+  assert {
+    condition     = aws_cloudwatch_metric_alarm.dlq.threshold == 0 && aws_cloudwatch_metric_alarm.dlq.comparison_operator == "GreaterThanThreshold"
+    error_message = "Alarm must fire on the first message."
+  }
+
+  assert {
+    condition     = aws_cloudwatch_metric_alarm.dlq.alarm_actions == toset(["arn:aws:sns:us-east-1:000000000000:alarms"])
+    error_message = "Alarm must notify the given actions."
+  }
+}
+
 run "needs_detail_types_or_pattern" {
   command = plan
 

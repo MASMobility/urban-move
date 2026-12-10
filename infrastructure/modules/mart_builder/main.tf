@@ -30,6 +30,7 @@ module "consumer" {
   message_retention_seconds   = var.message_retention_seconds
   dlq_retention_seconds       = var.dlq_retention_seconds
   maximum_concurrency         = var.maximum_concurrency
+  alarm_actions               = var.alarm_actions
   role_arn                    = var.role_arn
   log_retention_days          = var.log_retention_days
   tags                        = var.tags
