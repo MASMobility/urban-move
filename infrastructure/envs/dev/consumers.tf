@@ -1,18 +1,16 @@
 locals {
-  # Only implemented functions have a jar to deploy (backend/<service>/target/<service>.jar).
-  functions = {
+  implemented_functions = {
     for f in jsondecode(file("${path.module}/../../../backend/functions.json")).functions :
     f.name => f if f.status == "implemented"
   }
 
-  # SQS consumers. Mart builders (data-platform-build-*) also need their mart
-  # table, so they use modules/mart_builder and are wired with the marts (TF-10).
+  mart_builder_prefix = "data-platform-build-"
+
   sqs_consumers = {
-    for name, f in local.functions : name => f
-    if f.trigger.type == "sqs" && !startswith(name, "data-platform-build-")
+    for name, f in local.implemented_functions : name => f
+    if f.trigger.type == "sqs" && !startswith(name, local.mart_builder_prefix)
   }
 
-  # IAM actions for the `uses` access levels of functions.json.
   dynamodb_actions = {
     read      = ["dynamodb:GetItem", "dynamodb:Query", "dynamodb:BatchGetItem"]
     write     = ["dynamodb:PutItem", "dynamodb:UpdateItem", "dynamodb:DeleteItem", "dynamodb:ConditionCheckItem"]
@@ -20,7 +18,6 @@ locals {
   }
 }
 
-# One queue + DLQ (+ alarm) per consumer, subscribed to the bus by detail-type.
 module "consumer" {
   source   = "../../modules/event_consumer"
   for_each = local.sqs_consumers
@@ -44,7 +41,6 @@ module "consumer" {
       { EVENT_BUS_NAME = module.bus.name },
       { for u in try(each.value.uses, []) : "TABLE_${upper(replace(u.name, "-", "_"))}" => module.table[u.name].name if u.kind == "dynamodb" && contains(keys(local.service_tables), u.name) }
     )
-    # TODO(TF-07/TF-10): `uses` of marts, buckets and Athena once those resources exist.
     policy_statements = concat(
       length(try(each.value.publishes, [])) == 0 ? [] : [{
         actions   = ["events:PutEvents"]
