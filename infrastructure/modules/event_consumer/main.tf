@@ -1,10 +1,7 @@
-# Event consumer: EventBridge rule -> SQS queue (+ DLQ) -> Lambda.
-# A queue in front of every consumer (AGENTS.md): the producer never notices a
-# failing consumer and nothing is lost. Delivery is at least once, so the
-# handler must be idempotent; it reports partial batch failures so only the
-# failed messages are retried.
-
 locals {
+  aws_recommended_visibility_multiplier = 6
+  seconds_per_day                       = 86400
+
   pattern = var.event_pattern != null ? var.event_pattern : jsonencode({
     "detail-type" = var.detail_types
   })
@@ -12,15 +9,15 @@ locals {
 
 resource "aws_sqs_queue" "dlq" {
   name                      = "${var.queue_name}-dlq"
-  message_retention_seconds = var.dlq_retention_seconds
+  message_retention_seconds = var.dlq_retention_days * local.seconds_per_day
   sqs_managed_sse_enabled   = true
   tags                      = var.tags
 }
 
 resource "aws_sqs_queue" "this" {
   name                       = var.queue_name
-  message_retention_seconds  = var.message_retention_seconds
-  visibility_timeout_seconds = var.function.timeout_seconds * 6 # AWS guidance for Lambda consumers
+  message_retention_seconds  = var.message_retention_days * local.seconds_per_day
+  visibility_timeout_seconds = var.function.timeout_seconds * local.aws_recommended_visibility_multiplier
   sqs_managed_sse_enabled    = true
   tags                       = var.tags
 
@@ -88,6 +85,7 @@ module "function" {
   environment          = var.function.environment
   role_arn             = var.role_arn
   log_retention_days   = var.log_retention_days
+  log_archive          = var.log_archive
   tags                 = var.tags
 
   policy_statements = concat(var.function.policy_statements, [{
@@ -112,8 +110,6 @@ resource "aws_lambda_event_source_mapping" "this" {
   }
 }
 
-# A message in the DLQ is an event this consumer gave up on: alarm on the first
-# one so it is inspected and replayed, never silently lost.
 resource "aws_cloudwatch_metric_alarm" "dlq" {
   alarm_name          = "${aws_sqs_queue.dlq.name}-not-empty"
   alarm_description   = "Events failed ${var.max_receive_count} times in ${var.queue_name}; inspect and replay ${aws_sqs_queue.dlq.name}."

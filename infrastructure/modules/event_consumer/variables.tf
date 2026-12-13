@@ -41,7 +41,7 @@ variable "queue_name" {
 }
 
 variable "event_bus_name" {
-  description = "EventBridge bus to subscribe to (urbanmove-bus, TF-05)."
+  description = "EventBridge bus to subscribe to (event_bus.name)."
   type        = string
 }
 
@@ -75,16 +75,16 @@ variable "max_receive_count" {
   default     = 5
 }
 
-variable "message_retention_seconds" {
-  description = "Retention of the main queue."
+variable "message_retention_days" {
+  description = "Days the main queue keeps a message."
   type        = number
-  default     = 345600 # 4 days
+  default     = 4
 }
 
-variable "dlq_retention_seconds" {
-  description = "Retention of the DLQ, long enough to inspect and replay failed events."
+variable "dlq_retention_days" {
+  description = "Days the DLQ keeps a failed event, long enough to inspect and replay it. SQS allows at most 14."
   type        = number
-  default     = 1209600 # 14 days
+  default     = 14
 }
 
 variable "maximum_concurrency" {
@@ -97,4 +97,13 @@ variable "alarm_actions" {
   description = "ARNs notified when the DLQ alarm fires or clears (e.g. an SNS topic); empty keeps the alarm in the console only."
   type        = list(string)
   default     = []
+}
+
+variable "log_archive" {
+  description = "Firehose and role that copy the function's logs to the data lake (see modules/lambda_function); null keeps them in CloudWatch only."
+  type = object({
+    firehose_arn = string
+    role_arn     = string
+  })
+  default = null
 }

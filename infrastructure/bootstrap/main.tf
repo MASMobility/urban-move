@@ -1,12 +1,6 @@
-# Creates the per-person bucket that stores the Terraform state of the
-# environments (envs/*). Each person deploys in their own session/account, so
-# each one has their own bucket; nothing is shared but the code (ADR-0002).
-# Locking uses S3 native lockfiles (use_lockfile), so no DynamoDB table is needed.
-
 provider "aws" {
   region = var.region
 
-  # AWS Emulator: endpoint comes from AWS_ENDPOINT_URL (https://127.0.0.1:9297, ADR-0008).
   skip_credentials_validation = var.target == "emulator"
   skip_requesting_account_id  = var.target == "emulator"
   s3_use_path_style           = var.target == "emulator"
@@ -24,7 +18,6 @@ provider "aws" {
 data "aws_caller_identity" "current" {}
 
 locals {
-  # Bucket names are global: the account id keeps them unique.
   bucket_name = "urbanmove-tfstate-${var.owner}-${data.aws_caller_identity.current.account_id}"
 }
 

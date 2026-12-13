@@ -41,7 +41,7 @@ variable "queue_name" {
 }
 
 variable "event_bus_name" {
-  description = "EventBridge bus to subscribe to (urbanmove-bus, TF-05)."
+  description = "EventBridge bus to subscribe to (event_bus.name)."
   type        = string
 }
 
@@ -75,16 +75,16 @@ variable "max_receive_count" {
   default     = 5
 }
 
-variable "message_retention_seconds" {
-  description = "Retention of the main queue."
+variable "message_retention_days" {
+  description = "Days the main queue keeps a message."
   type        = number
-  default     = 345600 # 4 days
+  default     = 4
 }
 
-variable "dlq_retention_seconds" {
-  description = "Retention of the DLQ, long enough to inspect and replay failed events."
+variable "dlq_retention_days" {
+  description = "Days the DLQ keeps a failed event, long enough to inspect and replay it. SQS allows at most 14."
   type        = number
-  default     = 1209600 # 14 days
+  default     = 14
 }
 
 variable "maximum_concurrency" {
@@ -94,7 +94,7 @@ variable "maximum_concurrency" {
 }
 
 variable "mart" {
-  description = "Read-model table this builder keeps up to date (same fields as modules/dynamodb_table)."
+  description = "Read-model table this builder keeps up to date (same fields as modules/dynamodb_table). PITR is off by default: a mart can be rebuilt from the events."
   type = object({
     name       = string
     hash_key   = string
@@ -108,7 +108,7 @@ variable "mart" {
       non_key_attributes = optional(list(string))
     })), [])
     ttl_attribute          = optional(string)
-    point_in_time_recovery = optional(bool, false) # rebuildable from the bus/lake
+    point_in_time_recovery = optional(bool, false)
   })
 }
 
@@ -116,4 +116,13 @@ variable "alarm_actions" {
   description = "ARNs notified by the consumer's DLQ alarm (see modules/event_consumer)."
   type        = list(string)
   default     = []
+}
+
+variable "log_archive" {
+  description = "Firehose and role that copy the function's logs to the data lake (see modules/lambda_function); null keeps them in CloudWatch only."
+  type = object({
+    firehose_arn = string
+    role_arn     = string
+  })
+  default = null
 }

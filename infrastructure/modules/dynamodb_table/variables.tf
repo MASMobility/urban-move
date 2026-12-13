@@ -1,5 +1,5 @@
 variable "name" {
-  description = "Full table name, already prefixed (e.g. urbanmove-sergio-dev-reservations)."
+  description = "Full table name, already prefixed (e.g. urbanmove-<owner>-dev-reservations)."
   type        = string
 }
 
@@ -37,7 +37,7 @@ variable "global_secondary_indexes" {
 }
 
 variable "stream_view_type" {
-  description = "Enable DynamoDB Streams with this view (NEW_IMAGE, OLD_IMAGE, NEW_AND_OLD_IMAGES, KEYS_ONLY), e.g. for the outbox Pipe of TF-06; null disables it."
+  description = "Enable DynamoDB Streams with this view (NEW_IMAGE, OLD_IMAGE, NEW_AND_OLD_IMAGES, KEYS_ONLY), e.g. for the outbox Pipe; null disables it."
   type        = string
   default     = null
 
@@ -60,7 +60,7 @@ variable "point_in_time_recovery" {
 }
 
 variable "deletion_protection" {
-  description = "Block deletes. Off by default: dev environments are created and destroyed on demand (ADR-0002)."
+  description = "Block deletes. Off by default: dev environments are created and destroyed on demand (ADR-0001)."
   type        = bool
   default     = false
 }

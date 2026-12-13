@@ -1,5 +1,5 @@
 variable "name" {
-  description = "Full function name, already prefixed (e.g. urbanmove-sergio-dev-reservations-create)."
+  description = "Full function name, already prefixed (e.g. urbanmove-<owner>-dev-reservations-create)."
   type        = string
 }
 
@@ -74,4 +74,13 @@ variable "tags" {
   description = "Extra tags (provider default_tags already add Project/Owner/Environment)."
   type        = map(string)
   default     = {}
+}
+
+variable "log_archive" {
+  description = "Firehose that copies every log line of the function to the data lake for audit (firehose_arn), and the role CloudWatch Logs assumes to write to it (role_arn). Null keeps the logs in CloudWatch only."
+  type = object({
+    firehose_arn = string
+    role_arn     = string
+  })
+  default = null
 }

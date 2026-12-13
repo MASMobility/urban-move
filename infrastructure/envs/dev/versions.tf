@@ -8,7 +8,5 @@ terraform {
     }
   }
 
-  # Partial configuration: each person passes their own bucket with
-  # `terraform init -backend-config=backend.hcl` (see backend.hcl.example).
   backend "s3" {}
 }

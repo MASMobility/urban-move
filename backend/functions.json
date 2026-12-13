@@ -1,5 +1,5 @@
 {
-  "$comment": "One Lambda per handler. Derived from docs/contracts/api.json (HTTP routes: x-roles, x-reads-marts, x-emits-events) and docs/contracts/events.json (consumers), as designed in the architecture repository. POST /telemetry/readings is not here: it is an HTTP API -> Kinesis PutRecord integration (ADR-0007). This list is consumed by packaging, Terraform and the tables of backend/README.md. Validate it with `node .claude/skills/functions-registry/scripts/functions.mjs check`. `status: planned` = designed but without a handler yet.",
+  "$comment": "One Lambda per handler. Derived from docs/contracts/api.json (HTTP routes: x-roles, x-reads-marts, x-emits-events) and docs/contracts/events.json (consumers), as designed in the architecture repository. POST /telemetry/readings is not here: it is an HTTP API -> Kinesis PutRecord integration (ADR-0005). This list is consumed by packaging, Terraform and the tables of backend/README.md. Validate it with `node .claude/skills/functions-registry/scripts/functions.mjs check`. `status: planned` = designed but without a handler yet.",
   "functions": [
     {
       "name": "identity-register-user",

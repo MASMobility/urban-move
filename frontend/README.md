@@ -27,7 +27,7 @@ The complete route table, with method, role and status, is in `backend/README.md
 The full contract, with the roles of each operation (`x-roles`), is `docs/contracts/api.json`. The dashboard
 paints its first screen from `GET /analytics/kpis` and asks for the detail of each chart only when needed.
 
-Authentication is Amazon Cognito with mandatory TOTP MFA (ADR-0006): the app signs in through the `/identity/*`
+Authentication is Amazon Cognito with mandatory TOTP MFA (ADR-0004): the app signs in through the `/identity/*`
 routes and sends the Cognito access token in the `Authorization` header; the API Gateway JWT authorizer validates
 it. The frontend never computes business logic: neither costs nor availability.
 

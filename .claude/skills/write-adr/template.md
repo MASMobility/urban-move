@@ -1,7 +1,7 @@
 # ADR-NNNN: <Title that states the decision>
 
-- **Status:** Proposed | Accepted | Rejected | Superseded by ADR-NNNN
-- **Date:** YYYY-MM-DD
+- **Status:** Proposed | Accepted | Rejected
+- **Date:** YYYY-MM-DD (last changed YYYY-MM-DD)
 - **Decided by:** <names>
 - **Related:** <ADR-NNNN, README sections, files>
 

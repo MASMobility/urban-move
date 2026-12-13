@@ -47,3 +47,38 @@ run "uses_lab_role_when_given" {
     error_message = "Defaults must be java21 and 15 s."
   }
 }
+
+run "logs_in_json_and_kept_in_cloudwatch_by_default" {
+  command = plan
+
+  assert {
+    condition     = aws_lambda_function.this.logging_config[0].log_format == "JSON"
+    error_message = "Logs must be JSON so Athena can query fields such as correlationId."
+  }
+
+  assert {
+    condition     = length(aws_cloudwatch_log_subscription_filter.archive) == 0
+    error_message = "No log archive may be created when log_archive is null."
+  }
+}
+
+run "copies_every_log_line_when_log_archive_is_set" {
+  command = plan
+
+  variables {
+    log_archive = {
+      firehose_arn = "arn:aws:firehose:us-east-1:000000000000:deliverystream/urbanmove-test-dev-logs"
+      role_arn     = "arn:aws:iam::000000000000:role/LabRole"
+    }
+  }
+
+  assert {
+    condition     = length(aws_cloudwatch_log_subscription_filter.archive) == 1 && aws_cloudwatch_log_subscription_filter.archive[0].filter_pattern == ""
+    error_message = "Every log line must go to the Firehose when log_archive is set."
+  }
+
+  assert {
+    condition     = aws_cloudwatch_log_subscription_filter.archive[0].destination_arn == "arn:aws:firehose:us-east-1:000000000000:deliverystream/urbanmove-test-dev-logs"
+    error_message = "The subscription filter must point at the given Firehose."
+  }
+}

@@ -1,9 +1,3 @@
-# Mart builder: keeps a read-model table (mart) up to date from domain events.
-# event_consumer (rule -> SQS + DLQ -> Lambda) + dynamodb_table, with the
-# function allowed to write only its own mart. The mart is a projection: it can
-# be rebuilt by replaying events, so PITR is off by default.
-# Telemetry-stream (Kinesis) builders are added with TF-09/TF-10.
-
 module "table" {
   source = "../dynamodb_table"
 
@@ -27,12 +21,13 @@ module "consumer" {
   batch_size                  = var.batch_size
   max_batching_window_seconds = var.max_batching_window_seconds
   max_receive_count           = var.max_receive_count
-  message_retention_seconds   = var.message_retention_seconds
-  dlq_retention_seconds       = var.dlq_retention_seconds
+  message_retention_days      = var.message_retention_days
+  dlq_retention_days          = var.dlq_retention_days
   maximum_concurrency         = var.maximum_concurrency
   alarm_actions               = var.alarm_actions
   role_arn                    = var.role_arn
   log_retention_days          = var.log_retention_days
+  log_archive                 = var.log_archive
   tags                        = var.tags
 
   function = merge(var.function, {

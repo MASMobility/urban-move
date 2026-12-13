@@ -1,16 +1,16 @@
 # backend
 
-Java Lambdas, one Maven module per microservice (`backend/<service>/`), one Lambda per handler (ADR-0003).
+Java Lambdas, one Maven module per microservice (`backend/<service>/`), one Lambda per handler (ADR-0002).
 The design comes from the architecture repository: 15 microservices plus the data platform (`data-platform`:
 ingest, lake validation and curation, mart builders, zone catalog and profiles snapshot). Every service is
-stateless; only `reservations`, `maintenance-orders` and `relocation-orders` own a DynamoDB table (ADR-0004).
-Users and roles live in Cognito (ADR-0006), and roles are the Cognito groups `users`, `staff` and `admin`.
+stateless; only `reservations`, `maintenance-orders` and `relocation-orders` own a DynamoDB table (ADR-0003).
+Users and roles live in Cognito (ADR-0004), and roles are the Cognito groups `users`, `staff` and `admin`.
 
 HTTP routes, roles, mart reads and emitted events follow `docs/contracts/api.json` (`x-roles`,
 `x-reads-marts`, `x-emits-events`); consumers follow `docs/contracts/events.json`. Two deliberate gaps:
 
 - `POST /telemetry/readings` has no Lambda: it is an HTTP API integration that puts the batch on the Kinesis
-  stream `telemetry`, behind the `telemetry-authorize-device` authorizer (ADR-0007). `TelemetryReported` is
+  stream `telemetry`, behind the `telemetry-authorize-device` authorizer (ADR-0005). `TelemetryReported` is
   therefore published by the vehicle devices, which is why `check` warns that no function publishes it.
 - `UserRegistered` is emitted by the Cognito PostConfirmation trigger (`identity-on-registration-confirmed`),
   not by `POST /identity/register/confirm`, so it is published once.
