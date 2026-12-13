@@ -1,0 +1,47 @@
+name: terraform
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  TF_IN_AUTOMATION: "true"
+  TF_PLUGIN_CACHE_DIR: ${{ github.workspace }}/.terraform-plugin-cache
+
+jobs:
+  terraform:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.17.3
+          terraform_wrapper: false
+
+      - name: Create the provider cache
+        run: mkdir -p "$TF_PLUGIN_CACHE_DIR"
+
+      - name: Format
+        run: terraform -chdir=infrastructure fmt -check -recursive
+
+      - name: Validate the roots
+        run: |
+          for root in bootstrap envs/dev; do
+            echo "::group::$root"
+            terraform -chdir="infrastructure/$root" init -backend=false -input=false
+            terraform -chdir="infrastructure/$root" validate
+            echo "::endgroup::"
+          done
+
+      - name: Test every module
+        run: |
+          for module in infrastructure/modules/*/; do
+            echo "::group::$module"
+            terraform -chdir="$module" init -backend=false -input=false
+            terraform -chdir="$module" test
+            echo "::endgroup::"
+          done
