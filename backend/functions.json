@@ -397,7 +397,7 @@
       ],
       "uses": [
         {
-          "kind": "s3",
+          "kind": "dynamodb",
           "name": "zone-catalog",
           "access": "read"
         }
@@ -420,7 +420,7 @@
       ],
       "uses": [
         {
-          "kind": "s3",
+          "kind": "dynamodb",
           "name": "zone-catalog",
           "access": "read"
         }
@@ -443,7 +443,7 @@
       ],
       "uses": [
         {
-          "kind": "s3",
+          "kind": "dynamodb",
           "name": "zone-catalog",
           "access": "read"
         }
@@ -466,7 +466,7 @@
       ],
       "uses": [
         {
-          "kind": "s3",
+          "kind": "dynamodb",
           "name": "zone-catalog",
           "access": "read"
         }
@@ -492,7 +492,7 @@
       ],
       "uses": [
         {
-          "kind": "s3",
+          "kind": "dynamodb",
           "name": "zone-catalog",
           "access": "read"
         }
@@ -962,7 +962,7 @@
           "access": "read"
         },
         {
-          "kind": "s3",
+          "kind": "dynamodb",
           "name": "zone-catalog",
           "access": "read"
         }
@@ -2005,7 +2005,7 @@
           "access": "read"
         },
         {
-          "kind": "s3",
+          "kind": "dynamodb",
           "name": "zone-catalog",
           "access": "read"
         }
@@ -2235,7 +2235,7 @@
           "access": "read"
         },
         {
-          "kind": "s3",
+          "kind": "dynamodb",
           "name": "zone-catalog",
           "access": "read"
         }
@@ -2555,7 +2555,7 @@
       "name": "data-platform-build-zone-catalog",
       "service": "data-platform",
       "status": "planned",
-      "description": "Rebuilds the zone catalog in curated/zones from ZoneChanged events.",
+      "description": "Idempotent upserts of each zone into the zone catalog; ignores versions older than the stored one.",
       "entry": "data-platform/src/main/java/com/urbanmove/dataplatform/BuildZoneCatalogHandler.java",
       "handler": "com.urbanmove.dataplatform.BuildZoneCatalogHandler::handleRequest",
       "trigger": {
@@ -2564,7 +2564,7 @@
       },
       "uses": [
         {
-          "kind": "s3",
+          "kind": "dynamodb",
           "name": "zone-catalog",
           "access": "readwrite"
         }

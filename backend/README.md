@@ -123,7 +123,7 @@ Generated from `functions.json` (`node .claude/skills/functions-registry/scripts
 | `data-platform-build-rides-mart` | data-platform | SQS `rides-mart-events` | `RideStarted`, `RideFinished` | — | planned | Idempotent upserts of rides into the Rides mart. |
 | `data-platform-build-booking-mart` | data-platform | SQS `booking-mart-events` | `VehicleReserved`, `ReservationConfirmed`, `ReservationCancelled`, `ReservationExpired` | — | planned | Idempotent upserts of reservations into the Booking mart. |
 | `data-platform-build-alerts-mart` | data-platform | SQS `alerts-mart-events` | `AvailabilityAlertCreated`, `AvailabilityAlertClosed` | — | planned | Idempotent upserts of availability alerts into the Alerts mart. |
-| `data-platform-build-zone-catalog` | data-platform | SQS `zone-catalog-events` | `ZoneChanged` | — | planned | Rebuilds the zone catalog in curated/zones from ZoneChanged events. |
+| `data-platform-build-zone-catalog` | data-platform | SQS `zone-catalog-events` | `ZoneChanged` | — | planned | Idempotent upserts of each zone into the zone catalog; ignores versions older than the stored one. |
 | `data-platform-build-profiles-snapshot` | data-platform | SQS `profiles-snapshot-events` | `UserRegistered`, `ProfileUpdated`, `ProfileDeactivated` | — | planned | Rewrites the restricted curated/profiles table from Cognito (own prefix and KMS key). |
 <!-- functions:triggers:end -->
 
@@ -147,11 +147,11 @@ Generated from `functions.json` (`node .claude/skills/functions-registry/scripts
 | `profiles-deactivate-my-profile` | user-pool (Cognito: write) | yes |
 | `profiles-get-profile` | users-mart (Athena: read), user-pool (Cognito: read) | no |
 | `profiles-deactivate-profile` | users-mart (Athena: read), user-pool (Cognito: write) | yes |
-| `zones-list-zones` | zone-catalog (S3: read) | no |
-| `zones-lookup-position` | zone-catalog (S3: read) | no |
-| `zones-get-zone` | zone-catalog (S3: read) | no |
-| `zones-upsert-zone` | zone-catalog (S3: read) | yes |
-| `zones-delete-zone` | zone-catalog (S3: read) | yes |
+| `zones-list-zones` | zone-catalog (DynamoDB: read) | no |
+| `zones-lookup-position` | zone-catalog (DynamoDB: read) | no |
+| `zones-get-zone` | zone-catalog (DynamoDB: read) | no |
+| `zones-upsert-zone` | zone-catalog (DynamoDB: read) | yes |
+| `zones-delete-zone` | zone-catalog (DynamoDB: read) | yes |
 | `inventory-list-vehicles` | fleet-mart (DynamoDB: read) | no |
 | `inventory-get-vehicle` | fleet-mart (DynamoDB: read) | no |
 | `inventory-retire-vehicle` | fleet-mart (DynamoDB: read) | yes |
@@ -168,7 +168,7 @@ Generated from `functions.json` (`node .claude/skills/functions-registry/scripts
 | `reservations-cancel-reservation` | reservations (DynamoDB: read and write), reservation-expiry (Scheduler: write) | yes |
 | `rides-start-ride` | fleet-mart (DynamoDB: read), reservations-convert-reservation (Lambda: write) | yes |
 | `rides-get-active-rides` | rides-mart (DynamoDB: read) | no |
-| `rides-finish-ride` | rides-mart (DynamoDB: read), fleet-mart (DynamoDB: read), zone-catalog (S3: read) | yes |
+| `rides-finish-ride` | rides-mart (DynamoDB: read), fleet-mart (DynamoDB: read), zone-catalog (DynamoDB: read) | yes |
 | `history-get-my-ride-history` | rides-mart (DynamoDB: read), users-mart (Athena: read) | no |
 | `history-get-ride` | rides-mart (DynamoDB: read) | no |
 | `history-get-my-reservation-history` | booking-mart (DynamoDB: read) | no |
@@ -206,14 +206,14 @@ Generated from `functions.json` (`node .claude/skills/functions-registry/scripts
 | `identity-on-registration-confirmed` | user-pool (Cognito: write) | yes |
 | `identity-on-profile-deactivated` | user-pool (Cognito: write) | no |
 | `telemetry-authorize-device` | device-keys (Secret: read) | no |
-| `telemetry-apply-rules` | fleet-mart (DynamoDB: read), rides-mart (DynamoDB: read), zone-catalog (S3: read) | yes |
+| `telemetry-apply-rules` | fleet-mart (DynamoDB: read), rides-mart (DynamoDB: read), zone-catalog (DynamoDB: read) | yes |
 | `reservations-convert-reservation` | reservations (DynamoDB: read and write), fleet-mart (DynamoDB: read), reservation-expiry (Scheduler: write) | yes |
 | `reservations-expire-reservation` | reservations (DynamoDB: read and write) | yes |
 | `reservations-on-ride-finished` | reservations (DynamoDB: read and write), reservation-expiry (Scheduler: write) | no |
 | `reservations-compensate` | reservations (DynamoDB: read and write), fleet-mart (DynamoDB: read), reservation-expiry (Scheduler: write) | yes |
 | `maintenance-orders-detect` | maintenance-orders (DynamoDB: read and write), fleet-mart (DynamoDB: read) | yes |
 | `maintenance-orders-detect-mileage` | maintenance-orders (DynamoDB: read and write), fleet-mart (DynamoDB: read), maintenance-mart (Athena: read) | yes |
-| `relocation-orders-detect-hotspots` | relocation-orders (DynamoDB: read and write), demand-mart (Athena: read), fleet-mart (DynamoDB: read), rides-mart (DynamoDB: read), zone-catalog (S3: read) | yes |
+| `relocation-orders-detect-hotspots` | relocation-orders (DynamoDB: read and write), demand-mart (Athena: read), fleet-mart (DynamoDB: read), rides-mart (DynamoDB: read), zone-catalog (DynamoDB: read) | yes |
 | `notifications-dispatch` | user-pool (Cognito: read), alerts-mart (DynamoDB: read), users-mart (Athena: read), push-endpoints (SNS: write) | yes |
 | `data-platform-ingest` | datalake (S3: write) | no |
 | `data-platform-validate-to-trusted` | datalake (S3: read and write) | no |
@@ -224,7 +224,7 @@ Generated from `functions.json` (`node .claude/skills/functions-registry/scripts
 | `data-platform-build-rides-mart` | rides-mart (DynamoDB: read and write) | no |
 | `data-platform-build-booking-mart` | booking-mart (DynamoDB: read and write) | no |
 | `data-platform-build-alerts-mart` | alerts-mart (DynamoDB: read and write) | no |
-| `data-platform-build-zone-catalog` | zone-catalog (S3: read and write) | no |
+| `data-platform-build-zone-catalog` | zone-catalog (DynamoDB: read and write) | no |
 | `data-platform-build-profiles-snapshot` | user-pool (Cognito: read), curated-profiles (S3: write) | no |
 <!-- functions:permissions:end -->
 

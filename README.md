@@ -5,16 +5,17 @@ Computing (ULPGC).
 
 The architecture is **stateless serverless microservices, stateless by default**: 15 services on Lambda behind one
 HTTP API, Cognito for users, an EventBridge bus, and an S3 data lake that holds the complete history and feeds
-the data marts. Only Reservations, Maintenance orders and Relocation orders keep a DynamoDB table. The design is
-owned by the architecture repository (ADR-0004 to ADR-0007, contracts in `docs/contracts/`); the rules for this
-repository are in `AGENTS.md`.
+the data marts. Only Reservations, Maintenance orders and Relocation orders own a DynamoDB table.
+
+The official assignment is in [docs/assignment.md](docs/assignment.md) and **wins over everything else**. The
+design is in `docs/adr/` and `docs/contracts/`; the rules for this repository are in `AGENTS.md`.
 
 ```
 frontend/         Astro + Tailwind client apps: users, maintenance/operations and dashboard.
 backend/          Java Lambdas, one Maven module per microservice, and the registry functions.json.
 db/               The data model: the three service tables, the data lake and the data marts.
 infrastructure/   Terraform. It walks backend/functions.json to create Lambdas, routes and IAM.
-docs/             Architecture decision records (docs/adr/), diagrams and contracts (docs/contracts/).
+docs/             The assignment (docs/assignment.md), architecture decision records (docs/adr/), diagrams and contracts (docs/contracts/).
 ```
 
 Every folder has its own README so it can be shown on its own.

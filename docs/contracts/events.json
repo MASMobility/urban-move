@@ -637,7 +637,7 @@
       "channel": {
         "$ref": "#/channels/zoneChanged"
       },
-      "summary": "Zone catalog builder (fast, writes curated/zones) consumes ZoneChanged",
+      "summary": "Zone catalog builder (fast, from the bus) consumes ZoneChanged",
       "messages": [
         {
           "$ref": "#/channels/zoneChanged/messages/ZoneChanged"
@@ -2904,7 +2904,7 @@
         },
         "x-producer": "Zones",
         "x-consumers": [
-          "Zone catalog builder (fast, writes curated/zones)",
+          "Zone catalog builder (fast, from the bus)",
           "Ingest Lambda (every bus event to S3 raw/, Glue partition registered)"
         ],
         "x-feeds-marts": [

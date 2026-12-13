@@ -4,7 +4,7 @@
     "title": "UrbanMove API",
     "version": "1.0.0",
     "summary": "Public HTTP contract of the 15 UrbanMove microservices behind one API Gateway.",
-    "description": "Event-driven, serverless architecture on AWS: every service runs on Lambda behind one API Gateway. Services publish domain events to EventBridge (telemetry travels on Kinesis). The Ingest Lambda lands every event in the S3 data lake (raw -> trusted -> curated), which holds the complete history. Fast marts (Fleet, Rides, Booking, Alerts) are built straight from the bus and lag events by 1-2 seconds; analytical marts (Users, Maintenance, Operations, Demand) are built from the lake's curated zone and lag by minutes. Only Reservations, Maintenance orders and Relocation orders own a table, because each must refuse a competing action at once (a conditional write). Every other service is stateless: it reads marts, the lake or Cognito, and writes events. A mart may inform a decision only when a wrong answer is caught and fixed afterwards (compensation). Each operation documents its contract with three extensions: x-roles (Cognito groups allowed), x-reads-marts (marts the operation queries) and x-emits-events (domain events it publishes). Writes that only publish an event answer 202 Accepted, because the read side updates asynchronously."
+    "description": "Event-driven, serverless architecture on AWS: every service runs on Lambda behind one API Gateway. Services publish domain events to EventBridge (telemetry travels on Kinesis). The Ingest Lambda lands every event in the S3 data lake (raw -> trusted -> curated), which holds the complete history. Fast marts (Fleet, Rides, Booking, Alerts, Zone catalog) are built straight from the bus and lag events by 1-2 seconds; analytical marts (Users, Maintenance, Operations, Demand) are built from the lake's curated zone and lag by minutes. Only Reservations, Maintenance orders and Relocation orders own a table, because each must refuse a competing action at once (a conditional write). Every other service is stateless: it reads marts, the lake or Cognito, and writes events. A mart may inform a decision only when a wrong answer is caught and fixed afterwards (compensation). Each operation documents its contract with three extensions: x-roles (Cognito groups allowed), x-reads-marts (marts the operation queries) and x-emits-events (domain events it publishes). Writes that only publish an event answer 202 Accepted, because the read side updates asynchronously."
   },
   "servers": [
     {
@@ -42,7 +42,7 @@
       "name": "Zones",
       "description": "Catalog of operating areas and parking zones, with the parking and riding restrictions inside them.",
       "x-runtime": "Lambda + API Gateway",
-      "x-storage": "None: admin edits are ZoneChanged events; the Zone catalog builder writes the current catalog to curated/zones in S3, read through a cache."
+      "x-storage": "None: admin edits are ZoneChanged events; the Zone catalog builder keeps the current catalog in a fast mart (DynamoDB), read through a cache."
     },
     {
       "name": "Inventory",
@@ -745,7 +745,7 @@
             }
           }
         },
-        "description": "Read from the zone catalog in curated/zones (S3) through a cache."
+        "description": "Read from the zone catalog (fast mart) through a cache."
       }
     },
     "/zones/lookup": {
@@ -852,7 +852,7 @@
         ],
         "operationId": "upsertZone",
         "summary": "Create or replace a zone and its restrictions",
-        "description": "Validates the geometry (a parking zone inside its operating area, restrictions inside their zone) and publishes ZoneChanged. The Zone catalog builder writes the new version to curated/zones within seconds. If-Match is checked against the catalog's current version; zones change rarely, so a simultaneous edit by two admins is last-write-wins.",
+        "description": "Validates the geometry (a parking zone inside its operating area, restrictions inside their zone) and publishes ZoneChanged. The Zone catalog builder stores the new version in the zone catalog 1-2 seconds later. If-Match is checked against the catalog's current version; zones change rarely, so a simultaneous edit by two admins is last-write-wins.",
         "x-roles": [
           "admin"
         ],

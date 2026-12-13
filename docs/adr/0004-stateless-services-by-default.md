@@ -52,7 +52,7 @@ There are two kinds of mart:
 | Telemetry | No | Kinesis to S3; latest values in the Fleet mart | Each reading is judged on its own, with the previous reading and the open ride read from fast marts. |
 | Inventory | No | Fleet mart | Retiring is an idempotent event. |
 | Acquisitions | No | Events | vehicleId and eventId derive from the serial number, so a retry produces the same event. |
-| Zones | No | Zone catalog in curated/zones (S3), read through a cache | Admin edits are events. Zones change rarely, so a simultaneous edit is last-write-wins. |
+| Zones | No | Zone catalog (fast mart, DynamoDB), read through a cache | Admin edits are events. Zones change rarely, so a simultaneous edit is last-write-wins. |
 | Identity | No | Cognito | Credentials, sessions and roles (see ADR-0006). |
 | Profiles | No | Cognito, and the restricted curated/profiles table | See ADR-0006. |
 | Notifications | No | Cognito for addresses and push endpoints; Alerts mart | Availability alerts are events. Each message is "event in, message out". |
