@@ -1,27 +1,27 @@
-# ADR-0006: Amazon Cognito instead of our own authentication
+# ADR-0004: Amazon Cognito instead of our own authentication
 
 - **Status:** Accepted
 - **Date:** 2026-12-08
-- **Related:** [ADR-0004](0004-stateless-services-by-default.md)
+- **Related:** [ADR-0003](0003-stateless-services-and-race-guards.md)
 
 Amazon Cognito user pools handle sign-up, login with mandatory MFA, sessions and roles, and hold users' personal data and push endpoints. Identity and Profiles are thin, stateless Lambdas over Cognito. A restricted copy of profile data in the lake serves analytics.
 
 ## Context and problem
 
-UrbanMove needs registration with email confirmation, login with mandatory TOTP MFA, token refresh, logout, and roles that separate end users, maintenance staff and administration. Each of these is security-critical. ADR-0004 also requires that no service keeps a table unless it must refuse a competing action, and profile data is still needed for aggregations in the data lake.
+UrbanMove needs registration with email confirmation, login with mandatory TOTP MFA, token refresh, logout, and roles that separate end users, maintenance staff and administration. Each of these is security-critical. ADR-0003 also requires that no service keeps a table unless it must refuse a competing action, and profile data is still needed for aggregations in the data lake.
 
 ## Decision drivers
 
 - Security: password storage, MFA, brute-force protection and signing-key rotation must be done correctly.
 - Effort: none of this is UrbanMove's business logic.
-- Statelessness: no credentials or profiles table owned by a service (ADR-0004).
+- Statelessness: no credentials or profiles table owned by a service (ADR-0003).
 - Privacy: personal data must be removable, and readable only by those who need it.
 - Integration: tokens are checked at API Gateway, without code in each service.
 
 ## Considered options
 
 1. **Our own authentication service.** A users table, password hashing (bcrypt or Argon2), JWT signing with rotated keys, TOTP MFA, lockouts and password-reset emails. Rejected: security-critical code to write and maintain, plus a credentials table and signing keys to protect.
-2. **Self-hosted Keycloak.** Rejected: a stateful server and its database to run and patch, against ADR-0004.
+2. **Self-hosted Keycloak.** Rejected: a stateful server and its database to run and patch, against ADR-0003.
 3. **An external provider such as Auth0.** Rejected: outside AWS, costs more beyond its free tier, and offers nothing Cognito lacks here.
 4. **Amazon Cognito user pools.** Chosen.
 
@@ -41,7 +41,7 @@ Chosen option: 4.
 ## Consequences
 
 - Good: UrbanMove writes no password, MFA or token-signing code, and stores no credentials.
-- Good: Identity, Profiles and Notifications are stateless (ADR-0004).
+- Good: Identity, Profiles and Notifications are stateless (ADR-0003).
 - Good: an erasure request touches Cognito and one curated table, not years of raw files.
 - Bad: dependence on AWS. Password hashes cannot be exported, so leaving Cognito means a migration trigger or a password reset for every user.
 - Bad: an access token already issued stays valid until it expires, which is why its lifetime is short.

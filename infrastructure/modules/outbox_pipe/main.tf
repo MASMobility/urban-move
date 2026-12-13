@@ -1,13 +1,8 @@
-# Transactional outbox: DynamoDB stream -> EventBridge Pipe -> bus.
-# The owning service writes the event it publishes into the same item, in the
-# same conditional write, as the `outbox` attribute:
-#   outbox = { detailType: "ReservationCancelled", detail: "<{metadata, data} as a JSON string>" }
-# If the write succeeds the event goes out; if it fails nothing is published.
-# The Pipe needs no code: it forwards only INSERT/MODIFY records that carry an
-# outbox, so TTL deletes and writes that REMOVE outbox publish nothing. Delivery
-# is at least once; consumers deduplicate on detail.metadata.eventId.
-
 locals {
+  dlq_retention_days    = 14
+  seconds_per_day       = 86400
+  outbox_detail_as_json = "<$.dynamodb.NewImage.outbox.M.detail.S>"
+
   filter = jsonencode({
     eventName = ["INSERT", "MODIFY"]
     dynamodb = {
@@ -20,7 +15,7 @@ locals {
 
 resource "aws_sqs_queue" "dlq" {
   name                      = "${var.name}-dlq"
-  message_retention_seconds = 1209600 # 14 days: the stream keeps only 24 h
+  message_retention_seconds = local.dlq_retention_days * local.seconds_per_day
   sqs_managed_sse_enabled   = true
   tags                      = var.tags
 }
@@ -105,8 +100,7 @@ resource "aws_pipes_pipe" "this" {
   }
 
   target_parameters {
-    # detail is stored as a JSON string; unquoted in the template it becomes the event's JSON detail.
-    input_template = "<$.dynamodb.NewImage.outbox.M.detail.S>"
+    input_template = local.outbox_detail_as_json
 
     eventbridge_event_bus_parameters {
       source      = var.event_source
@@ -117,7 +111,6 @@ resource "aws_pipes_pipe" "this" {
   depends_on = [aws_iam_role_policy.this]
 }
 
-# A record in the DLQ is an event that never reached the bus: alarm on the first one.
 resource "aws_cloudwatch_metric_alarm" "dlq" {
   alarm_name          = "${aws_sqs_queue.dlq.name}-not-empty"
   alarm_description   = "Outbox events of ${var.name} could not be published; inspect ${aws_sqs_queue.dlq.name}."

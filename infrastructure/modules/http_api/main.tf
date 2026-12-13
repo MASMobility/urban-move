@@ -1,7 +1,3 @@
-# The single HTTP API (API Gateway v2) every route attaches to (TF-04).
-# Routes are created by modules/http_lambda; this module owns the API, the
-# $default stage (throttling, access logs) and the authorizers.
-
 resource "aws_apigatewayv2_api" "this" {
   name          = var.name
   protocol_type = "HTTP"
@@ -37,8 +33,6 @@ resource "aws_apigatewayv2_stage" "default" {
     throttling_burst_limit = var.throttling.burst_limit
   }
 
-  # Per-route overrides, e.g. a tighter limit for device telemetry.
-  # The route must exist (created by http_lambda) before the stage applies it.
   dynamic "route_settings" {
     for_each = var.route_throttling
     content {
@@ -63,7 +57,6 @@ resource "aws_apigatewayv2_stage" "default" {
   }
 }
 
-# Users, staff and admins: Cognito-issued JWT, validated by API Gateway itself.
 resource "aws_apigatewayv2_authorizer" "jwt" {
   count = var.jwt == null ? 0 : 1
 
@@ -78,8 +71,6 @@ resource "aws_apigatewayv2_authorizer" "jwt" {
   }
 }
 
-# Vehicles: HTTP APIs have no API keys/usage plans, so the per-device key of
-# POST /telemetry/readings is checked by a Lambda REQUEST authorizer.
 resource "aws_apigatewayv2_authorizer" "device" {
   count = var.device_authorizer == null ? 0 : 1
 

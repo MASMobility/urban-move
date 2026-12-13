@@ -56,3 +56,12 @@ variable "input" {
   type        = string
   default     = null
 }
+
+variable "log_archive" {
+  description = "Firehose and role that copy the function's logs to the data lake (see modules/lambda_function); null keeps them in CloudWatch only."
+  type = object({
+    firehose_arn = string
+    role_arn     = string
+  })
+  default = null
+}

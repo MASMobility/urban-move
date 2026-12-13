@@ -1,26 +1,26 @@
-# ADR-0007: One HTTP API (API Gateway v2) instead of a REST API; device keys checked by a Lambda authorizer
+# ADR-0005: One HTTP API (API Gateway v2) instead of a REST API; device keys checked by a Lambda authorizer
 
 - **Status:** Accepted
 - **Date:** 2026-12-09
-- **Related:** [ADR-0004](0004-stateless-services-by-default.md), [ADR-0006](0006-cognito-for-authentication.md)
+- **Related:** [ADR-0003](0003-stateless-services-and-race-guards.md), [ADR-0004](0004-cognito-for-authentication.md)
 
 Every route sits behind a single API Gateway **HTTP API** (v2). User, staff and admin routes use its built-in Cognito JWT authorizer. The per-device key on `POST /telemetry/readings` is checked by a small Lambda REQUEST authorizer with a cached result, because HTTP APIs have no API keys or usage plans.
 
 ## Context and problem
 
-The API edge needs three things: Cognito JWTs validated before any Lambda runs (ADR-0006), throttling, and a per-device API key used only on `POST /telemetry/readings`. API Gateway offers two flavours that can do this:
+The API edge needs three things: Cognito JWTs validated before any Lambda runs (ADR-0004), throttling, and a per-device API key used only on `POST /telemetry/readings`. API Gateway offers two flavours that can do this:
 
 - **REST API (v1):** API keys and usage plans built in, Cognito user pool authorizer, per-method throttling, request validation, caching, WAF and service integrations for any AWS action.
 - **HTTP API (v2):** cheaper and simpler, built-in JWT authorizer, stage and per-route throttling, Lambda and first-class AWS integrations (Kinesis `PutRecord` among them), but **no API keys or usage plans**.
 
-The per-device key is the only requirement HTTP API does not cover natively. The choice also depends on the local test environment (ADR-0001: the same Terraform on a local emulator and on AWS, amended by ADR-0008). LocalStack's free Hobby plan does not include HTTP API, but the team runs AWS Emulator, which does.
+The per-device key is the only requirement HTTP API does not cover natively. The choice also depends on the local test environment (ADR-0001: the same Terraform on a local emulator and on AWS). LocalStack's free Hobby plan does not include HTTP API, but the team runs AWS Emulator, which does.
 
 ## Decision drivers
 
 - Every edge requirement is met: JWT before any Lambda, throttling, a key per device on telemetry.
 - The same Terraform runs locally and on AWS Academy, with the edge testable on a laptop.
 - Little Terraform to write and maintain for about 40 routes registered in `backend/functions.json`.
-- Low cost per request, since load tests (Gatling) send millions of requests.
+- Low cost per request, since load tests (Locust) send millions of requests.
 - One API to run, not two.
 
 ## Considered options
@@ -48,7 +48,7 @@ Both flavours were checked end to end on AWS Emulator 1.0.1168 (2026-12-09): rou
 - Good: cheaper per request and lower latency than a REST API.
 - Good: shorter Terraform. One module creates the API, its stage and both authorizers, and each route is one `http_lambda` module fed from `functions.json`.
 - Good: one API, one log group and one throttling configuration.
-- Bad: the device key is our code: a Lambda authorizer to write, test and register in `functions.json`, and a store of hashed device keys to choose (an SSM parameter per device, or an amendment to ADR-0004 if a table is needed).
+- Bad: the device key is our code: a Lambda authorizer to write, test and register in `functions.json`, and a store of hashed device keys to choose (an SSM parameter per device, or a change to ADR-0003 if a table is needed).
 - Bad: no per-device quota as REST usage plans give. Only per-route limits exist, so one noisy device shares the telemetry route's limit with the others.
 - Bad: a revoked key keeps working until its cache entry expires (up to 300 s).
 - Neutral: LocalStack Hobby cannot run this edge; the team tests on AWS Emulator or on AWS.
@@ -57,7 +57,7 @@ Both flavours were checked end to end on AWS Emulator 1.0.1168 (2026-12-09): rou
 ## Confirmation
 
 - Terraform has one `aws_apigatewayv2_api` and no `aws_api_gateway_rest_api`.
-- A request without a token, or with an invalid one, gets 401 from API Gateway, with no service Lambda invoked (ADR-0006).
+- A request without a token, or with an invalid one, gets 401 from API Gateway, with no service Lambda invoked (ADR-0004).
 - `POST /telemetry/readings` returns 401 without `x-api-key`, 403 with an unknown key, and 2xx with a valid one.
 - A burst above the route's limit gets 429.
 - The `Kinesis-PutRecord` integration is checked on AWS Emulator before the Telemetry service is built (not tested yet).
