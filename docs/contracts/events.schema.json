@@ -806,7 +806,7 @@
       },
       "x-producer": "Zones",
       "x-consumers": [
-        "Zone catalog builder (fast, writes curated/zones)",
+        "Zone catalog builder (fast, from the bus)",
         "Ingest Lambda (every bus event to S3 raw/, Glue partition registered)"
       ],
       "x-feeds-marts": [

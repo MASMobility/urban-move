@@ -53,9 +53,8 @@ workaround. If in doubt: would you defend it in the defense with one sentence? T
 
 ## Candidates for this project
 
-Decisions the statement forces and that will be defended. Most are already decided in the architecture
-repository (imported as ADR-0004 to ADR-0007, see `docs/adr/README.md`): check there first, and change them there
-before writing an ADR here. For the rest, ask the team before writing.
+Decisions the assignment (`docs/assignment.md`, which wins over any ADR) forces and that will be defended. Most are
+already decided: check `docs/adr/README.md` first. For the rest, ask the team before writing.
 
 | Topic | Typical alternatives | What it touches |
 |---|---|---|

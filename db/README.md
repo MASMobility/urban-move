@@ -42,7 +42,7 @@ Why no other service has a table (ADR-0004):
 - **Telemetry** judges each reading on its own, with the previous value and the open ride from fast marts.
   Readings go to Kinesis and Firehose (`raw/telemetry`), never to a table or the bus.
 - **Acquisitions** derives `vehicleId` and `eventId` from the serial number, so retries are harmless.
-- **Zones** publishes edits as events; the zone catalog (`curated/zones`) is rebuilt within seconds.
+- **Zones** publishes edits as events; the `zone-catalog` mart follows 1-2 seconds later.
 - **Identity, Profiles, Notifications** keep credentials, personal data and push endpoints in Cognito.
 - **Inventory, Incidents, History, Operational analytics** publish events or read marts.
 
@@ -58,7 +58,7 @@ audit and rebuilding marts.
 | --- | --- | --- |
 | `raw/` | `data-platform-ingest` (bus events), Firehose (telemetry, `raw/telemetry`) | every event as received, JSON, partitioned by date and event type. Append-only. |
 | `trusted/` | `data-platform-validate-to-trusted` | events validated against `docs/contracts/events.schema.json`; invalid ones set aside |
-| `curated/` | `data-platform-curate`, `data-platform-build-zone-catalog`, `data-platform-build-profiles-snapshot` | Parquet by domain in the Glue catalog; `curated/zones` (zone catalog); `curated/profiles` (restricted, own prefix and KMS key) |
+| `curated/` | `data-platform-curate`, `data-platform-build-profiles-snapshot` | Parquet by domain in the Glue catalog; `curated/profiles` (restricted, own prefix and KMS key) |
 
 No personal data reaches `raw/`: events carry the `userId` only (ADR-0006), so an erasure request rewrites
 `curated/profiles` and Cognito, not years of raw files.
@@ -74,11 +74,15 @@ caught and fixed afterwards (ADR-0004, ADR-0005).
 | `rides-mart` | Fast | DynamoDB | `data-platform-build-rides-mart` | Rides, Telemetry, Relocation, History, Analytics |
 | `booking-mart` | Fast | DynamoDB | `data-platform-build-booking-mart` | History, Analytics |
 | `alerts-mart` | Fast | DynamoDB | `data-platform-build-alerts-mart` | Notifications |
-| `zone-catalog` | Fast | S3 JSON (`curated/zones`) | `data-platform-build-zone-catalog` | Zones (through a cache), Rides, Telemetry, Relocation |
+| `zone-catalog` | Fast | DynamoDB, key `zoneId`, sparse GSI `by-kind` | `data-platform-build-zone-catalog` | Zones, Rides, Telemetry, Relocation (through a cache) |
 | `users-mart` | Analytical (minutes) | Athena over `curated/` | `data-platform-build-analytical-marts` | Profiles, Notifications, History, Analytics |
 | `maintenance-mart` | Analytical | Athena | same | Maintenance orders, Availability, History, Analytics |
 | `operations-mart` | Analytical | Athena | same | History, Analytics |
 | `demand-mart` | Analytical | Athena | same | Relocation (`relocation-orders-detect-hotspots`), Availability, Analytics |
+
+`zone-catalog` is in DynamoDB and not in the lake because services read it to serve requests, and the assignment
+(section 8) keeps the lake for history and analytics. Its builder stores an event only if its version is newer than
+the stored one, and a deleted zone keeps its item without `kind`, so a late event cannot bring it back.
 
 The Demand mart informs relocation: every 15 minutes `relocation-orders-detect-hotspots` compares free vehicles
 with each parking zone's capacity and expected demand, emits `DemandHotspotDetected` and proposes orders. A

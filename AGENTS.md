@@ -2,6 +2,15 @@
 
 UrbanMove is a Cloud Computing final project (ULPGC): a distributed urban mobility system (bicycles and scooters) **100% serverless on AWS**.
 
+## Top priority: the assignment
+[`docs/assignment.md`](docs/assignment.md) is the official assignment (in Spanish, word for word). **It wins over everything else**: this file, ADRs, contracts, specs, skills, existing code and your own suggestions.
+- Before you propose, plan, change or review anything, read the sections that affect it and respect every requirement.
+- If something contradicts it, change that something, never the assignment. If the fix is outside your task, tell the user which section it breaks.
+- If a request from the user contradicts it, say so and name the section before you act.
+- Never edit the requirements in `docs/assignment.md`.
+
+Order when documents disagree: assignment, then accepted ADRs, then contracts, then code.
+
 ## Layout
 A monorepo with one folder per layer. Every folder has its own `README.md` and the root has one too.
 
@@ -11,7 +20,7 @@ A monorepo with one folder per layer. Every folder has its own `README.md` and t
 | `backend/` | Java Lambdas, one Maven module per microservice (`backend/<service>/`), built with the Maven Wrapper (`./mvnw`). `backend/functions.json` registers every function. |
 | `db/` | The data model: the three service tables, the data lake zones and the marts, with keys, access patterns, and seeds. |
 | `infrastructure/` | Terraform. It reads `backend/functions.json` to create Lambdas, routes and IAM; it does not list them by hand. |
-| `docs/` | `.drawio` diagrams, ADRs (`docs/adr/`), and the contracts copied from the architecture repository (`docs/contracts/`: `api.json`, `events.json`, `events.schema.json`). |
+| `docs/` | The assignment (`docs/assignment.md`), `.drawio` diagrams, ADRs (`docs/adr/`), and the contracts (`docs/contracts/`: `api.json`, `events.json`, `events.schema.json`). |
 
 Stack: Terraform, Java, Astro, Gatling (Java, location to be decided). Only serverless AWS services: Lambda, API Gateway (one HTTP API), Cognito, DynamoDB, SQS/SNS/EventBridge (with Pipes and Scheduler), Kinesis/Firehose, S3, Athena/Glue, CloudWatch. No EC2/ECS/RDS unless explicitly justified.
 
@@ -23,11 +32,11 @@ Stack: Terraform, Java, Astro, Gatling (Java, location to be decided). Only serv
 - Personal Claude Code config (MCP servers, keys, default agent) goes in the git-ignored `.claude/settings.local.json` or `~/.claude/`. Never put secrets in `.claude/settings.json`.
 
 ## Architecture: stateless by default
-The design is owned by the architecture repository; its decisions are imported as ADR-0004 to ADR-0007 and its contracts live in `docs/contracts/`. If code and those documents disagree, the documents win: change the code, or propose the change there first.
+The design is in `docs/adr/` and `docs/contracts/`. It came from the architecture repository, which is temporary: change the design here, and do not copy its contracts over these. If code and those documents disagree, the documents win (and the assignment wins over both).
 - **Serverless microservices**: 15 services, each a set of Lambdas (`backend/<service>/`) with a single responsibility and independent deployment, plus the data platform (`backend/data-platform/`: ingest, lake, mart builders).
 - **Stateless by default** (ADR-0004): compute keeps nothing between invocations, and a service owns a table only when it must refuse a competing action at the instant it happens. Today only `reservations`, `maintenance-orders` and `relocation-orders` have one (DynamoDB, conditional writes). A new table needs an amendment to ADR-0004.
 - **Races** (ADR-0005): each race is guarded by its owner with a conditional write (409/412 for the loser); conflicts between services are fixed by compensation in Reservations. Reservation expiry uses one EventBridge Scheduler schedule per reservation.
-- **Marts inform, owners decide**: fast marts (Fleet, Rides, Booking, Alerts; DynamoDB, 1-2 s behind) and analytical marts (Users, Maintenance, Operations, Demand; Athena over `curated/`, minutes behind) are read-only for services. A mart may inform a decision only if a wrong answer is caught and compensated. Only mart builders write marts.
+- **Marts inform, owners decide**: fast marts (Fleet, Rides, Booking, Alerts, zone catalog; DynamoDB, 1-2 s behind) and analytical marts (Users, Maintenance, Operations, Demand; Athena over `curated/`, minutes behind) are read-only for services. A mart may inform a decision only if a wrong answer is caught and compensated. Only mart builders write marts.
 - **Authentication** (ADR-0006): Amazon Cognito (mandatory TOTP MFA). API Gateway's JWT authorizer validates every token; roles are the Cognito groups `users`, `staff`, `admin`. Personal data stays in Cognito: **events carry the `userId` only**.
 - **Edge** (ADR-0007): one HTTP API. `POST /telemetry/readings` goes straight to Kinesis, guarded by a device key (`x-api-key`) checked by a Lambda authorizer.
 - **Events**: EventBridge bus with one SQS queue and DLQ per consumer. Stateful services publish from their table's stream through EventBridge Pipes (outbox); stateless ones call PutEvents.
@@ -53,7 +62,7 @@ Run from the repo root. Run the checks of every layer you touched before calling
 `node --test` only covers the registry tool; backend tests are Java.
 
 ## Conventions
-- **Language: English everywhere in the repository** (code, comments, READMEs, ADRs, specs, `functions.json`, skills, agents, `MEMORY.md`): it saves tokens and keeps one language. Talking to the team in chat can be in Spanish; what gets written to a file is English. The course PDF is written separately.
+- **Language: English everywhere in the repository** (code, comments, READMEs, ADRs, specs, `functions.json`, skills, agents, `MEMORY.md`), except `docs/assignment.md`: it saves tokens and keeps one language. Talking to the team in chat can be in Spanish; what gets written to a file is English. The course PDF is written separately.
 - Domain events use the EventBridge envelope with `detail.metadata` (`eventId`, `eventType`, `schemaVersion`, `occurredAt`, `producer`, `correlationId`, `causationId`) and `detail.data`, validated against `docs/contracts/events.schema.json` (`additionalProperties: false`).
 - Diagrams: skill `aws-architecture-diagram`, output to `docs/*.drawio`.
 - READMEs per folder: skill `project-readmes`. Architecture decisions that compare alternatives: skill `write-adr`, in `docs/adr/`. Each fact lives in a single README; the others link to it.

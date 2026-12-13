@@ -29,6 +29,8 @@ How to write here (so merges do not clash):
 - 2026-12-09 (Sergio): device API key for POST /telemetry/readings is a Lambda REQUEST authorizer (`x-device-key`), because HTTP APIs have no API keys/usage plans; the alternative, a separate REST API only for telemetry, adds a second API to run.
 - 2026-12-09 (Sergio): the design lives in the architecture repository; when its api.json/events.json change, copy them to docs/contracts/ and regenerate functions.json in the same change. Roles are Cognito groups users/staff/admin; ADR-0008 replaces LocalStack with AWS Emulator and supersedes the LocalStack lines above.
 - 2026-12-10 (Sergio): outbox = attribute `outbox {detailType, detail as JSON string}` written in the same conditional write; the Pipe forwards it with no code. So event-producing changes are never deletes (reservation release sets status released + ttl). Chosen over an enrichment Lambda per table: no extra code or registry entries. Recorded as ADR-0009; format in db/README.md; propose it to the architecture repository.
+- 2026-12-12 (Alejandra): `docs/assignment.md` (official assignment) wins over everything else; the architecture repository is temporary, so ADRs and contracts are changed here.
+- 2026-12-13 (Alejandra): `zone-catalog` is a fast mart in DynamoDB, no longer `curated/zones` in the lake (assignment section 8); Zones stays stateless. Its table lands with the other marts in TF-10.
 
 ## Pitfalls and lessons
 - 2026-10-24 (Marcial): OpenCode silently skips markdown agents with invalid frontmatter; define agents in `opencode.jsonc`, not in `.opencode/agents/`.
