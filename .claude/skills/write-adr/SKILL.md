@@ -25,7 +25,7 @@ workaround. If in doubt: would you defend it in the defense with one sentence? T
 - Folder `docs/adr/`. File `NNNN-verb-phrase.md`, lowercase with hyphens:
   `0001-use-sqs-and-eventbridge-as-bus.md`. `NNNN` is the next free number (look in `docs/adr/`).
 - Index `docs/adr/README.md`: table `No. | Decision | Status | Date`. Create it with the first ADR and
-  update it in the same change as any new ADR or status change.
+  update it in the same change as any new ADR or change to one.
 - One ADR, one decision. If two come out, they are two files that link to each other.
 
 ## Process
@@ -45,8 +45,9 @@ workaround. If in doubt: would you defend it in the defense with one sentence? T
 
 ## Rules
 
-- **Once `Accepted`, it is not rewritten.** If the decision changes, create a new ADR, set the old one to
-  `Superseded by ADR-NNNN` and link both.
+- **An ADR is a living document.** If the decision changes, edit that ADR so it states the current decision,
+  move what was chosen before into its alternatives with why it was dropped, and set "last changed" in its date.
+  git keeps the history. Two ADRs on the same topic are merged into one.
 - Present tense and direct voice ("We use SQS in front of every consumer"), at most one page.
 - Date: today's, as `YYYY-MM-DD`. Authorship: who decided, by name.
 - No credentials, account IDs or real ARNs.
@@ -59,11 +60,11 @@ already decided: check `docs/adr/README.md` first. For the rest, ask the team be
 | Topic | Typical alternatives | What it touches |
 |---|---|---|
 | Event bus and queues | EventBridge + SQS per consumer, SNS + SQS, Kafka | `functions.json` (`consumes`), `infrastructure/` |
-| Where everything runs and is deployed | AWS Academy, real AWS, AWS Emulator (decided: ADR-0008) | everything; conditions IAM (`LabRole`) |
+| Where everything runs and is deployed | AWS Academy, real AWS, AWS Emulator (decided: ADR-0001) | everything; conditions IAM (`LabRole`) |
 | One Lambda per route or per service | one per handler, one per microservice | `functions.json`, packaging |
 | Java cold start | SnapStart, Micronaut/GraalVM, more memory | `backend/`, `memoryMb` |
-| Avoiding double reservation | conditional write, lock, FIFO queue (decided: conditional write, ADR-0005) | `reservations-create-reservation`, `db/` |
-| Data: table per service vs single table | DynamoDB per service, shared table (decided: stateless by default, ADR-0004) | `db/`, data ownership |
+| Avoiding double reservation | conditional write, lock, FIFO queue (decided: conditional write, ADR-0003) | `reservations-create-reservation`, `db/` |
+| Data: table per service vs single table | DynamoDB per service, shared table (decided: stateless by default, ADR-0003) | `db/`, data ownership |
 | Data marts: where they are served | DynamoDB, S3 + Athena (decided: fast in DynamoDB, analytical in Athena) | `data-platform-*`, `db/` |
 | Reprocessing failed events | DLQ + manual redrive, automatic retries | DLQs, `analytics-get-system-health` |
-| Authentication | own Lambda authorizer, Cognito (decided: Cognito, ADR-0006) | `identity-*`, API Gateway JWT authorizer |
+| Authentication | own Lambda authorizer, Cognito (decided: Cognito, ADR-0004) | `identity-*`, API Gateway JWT authorizer |

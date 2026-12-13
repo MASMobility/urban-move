@@ -36,7 +36,7 @@ variable "tags" {
 }
 
 variable "api_id" {
-  description = "HTTP API (API Gateway v2) id, from the api stack (TF-04)."
+  description = "HTTP API (API Gateway v2) id (http_api.api_id)."
   type        = string
 }
 
@@ -71,4 +71,13 @@ variable "allowed_roles" {
   description = "x-roles: roles (Cognito groups users/staff/admin) allowed on this route. Exposed to the handler as ALLOWED_ROLES; the handler rejects any other role. Empty means any authenticated caller."
   type        = list(string)
   default     = []
+}
+
+variable "log_archive" {
+  description = "Firehose and role that copy the function's logs to the data lake (see modules/lambda_function); null keeps them in CloudWatch only."
+  type = object({
+    firehose_arn = string
+    role_arn     = string
+  })
+  default = null
 }

@@ -1,5 +1,7 @@
-# One HTTP route = one Lambda (ADR-0003): function + API Gateway integration,
-# route and invoke permission.
+locals {
+  http_api_timeout_limit_seconds = 30
+  integration_timeout_ms         = (local.http_api_timeout_limit_seconds - 1) * 1000
+}
 
 module "function" {
   source = "../lambda_function"
@@ -15,6 +17,7 @@ module "function" {
   policy_statements    = var.function.policy_statements
   role_arn             = var.role_arn
   log_retention_days   = var.log_retention_days
+  log_archive          = var.log_archive
   tags                 = var.tags
 
   environment = merge(
@@ -28,7 +31,7 @@ resource "aws_apigatewayv2_integration" "this" {
   integration_type       = "AWS_PROXY"
   integration_uri        = module.function.invoke_arn
   payload_format_version = "2.0"
-  timeout_milliseconds   = 29000 # HTTP API hard limit is 30 s
+  timeout_milliseconds   = local.integration_timeout_ms
 }
 
 resource "aws_apigatewayv2_route" "this" {

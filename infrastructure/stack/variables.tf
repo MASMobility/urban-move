@@ -1,5 +1,5 @@
 variable "owner" {
-  description = "Short handle of the person deploying. Prefixes every resource name (ADR-0002)."
+  description = "Short handle of the person deploying. Prefixes every resource name (ADR-0001)."
   type        = string
 
   validation {

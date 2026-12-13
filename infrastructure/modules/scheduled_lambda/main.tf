@@ -1,8 +1,3 @@
-# Recurring job: EventBridge scheduled rule on the default bus -> Lambda.
-# Rules need no IAM role (only a resource permission on the function), which
-# keeps it working in AWS Academy. Per-reservation one-off schedules are
-# EventBridge Scheduler and belong to TF-12.
-
 module "function" {
   source = "../lambda_function"
 
@@ -18,6 +13,7 @@ module "function" {
   policy_statements    = var.function.policy_statements
   role_arn             = var.role_arn
   log_retention_days   = var.log_retention_days
+  log_archive          = var.log_archive
   tags                 = var.tags
 }
 

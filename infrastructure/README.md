@@ -5,20 +5,19 @@ Cognito JWT authorizer, Lambda for every service, an EventBridge bus with one SQ
 three DynamoDB tables (Reservations, Maintenance orders, Relocation orders) whose streams publish through
 EventBridge Pipes, EventBridge Scheduler for reservation expiry, Kinesis and Firehose for telemetry, and an S3
 data lake (`raw/`, `trusted/`, `curated/`) with fast marts in DynamoDB and analytical marts in Athena. The design
-is in the architecture repository (ADR-0004 to ADR-0007); the code so far covers TF-01, TF-02, TF-04, TF-05 and TF-06.
+is in the architecture repository (ADR-0003 to ADR-0005); the code so far covers TF-01, TF-02, TF-04, TF-05 and TF-06.
 
 ## Environment
 
 The same Terraform code is deployed to **AWS Emulator** (local development and tests) and to **AWS** (Academy or
 real) when needed: what changes is the target, not the resources
-([ADR-0001](../docs/adr/0001-define-infrastructure-with-terraform-on-localstack-and-aws.md), amended by
-[ADR-0008](../docs/adr/0008-aws-emulator-and-per-person-remote-state.md)). Each person keeps their own Terraform
-state in their own S3 bucket (ADR-0002, amended by ADR-0008).
+([ADR-0001](../docs/adr/0001-deploy-with-terraform-on-aws-emulator-and-aws.md)). Each person keeps their own
+Terraform state in their own S3 bucket (same ADR).
 
 Two things to keep in mind:
 
 - LocalStack is no longer the local target: its free Hobby plan has no API Gateway v2 (HTTP API), which
-  ADR-0007 requires. AWS Emulator runs it end to end (skill `aws-emulator`).
+  ADR-0005 requires. AWS Emulator runs it end to end (skill `aws-emulator`).
 - AWS Academy cannot create IAM roles and forces the use of `LabRole`.
 
 ## Layout and first deployment
@@ -36,8 +35,10 @@ and calls `stack` once with the values of that environment. Another environment 
 its own values; the wiring stays in `stack`.
 
 Nobody keeps UrbanMove deployed all the time: each person deploys to their own account or Academy session when
-they need it, and destroys it afterwards (ADR-0002). So each person has **their own** state bucket, with S3
-native locking (`use_lockfile`, Terraform >= 1.10, no DynamoDB table). Resource names carry
+they need it, and destroys it afterwards (ADR-0001). So each person has **their own** state bucket, with S3
+native locking (`use_lockfile`, Terraform >= 1.10, no DynamoDB table), named
+`urbanmove-tfstate-<owner>-<account id>` because bucket names are global across AWS. `bootstrap` keeps its own
+state in a local file: it creates that bucket, so it cannot store its state there. Resource names carry
 `urbanmove-<owner>-<env>` and every resource is tagged `Project`, `Owner`, `Environment`, `ManagedBy`.
 
 ```sh
@@ -76,19 +77,19 @@ Academy, or leave it null and the module creates a least-privilege role (logs + 
 
 | Module | What it creates | Registry trigger |
 | --- | --- | --- |
-| `lambda_function` | Lambda (Java 21, optional SnapStart) + log group with retention + optional role. Base of the others. | - |
+| `lambda_function` | Lambda (Java 21, optional SnapStart, JSON logs) + log group with retention + optional role. With `log_archive` set, a subscription filter copies every log line to a Firehose (the data lake, for audit). Base of the others. | - |
 | `http_lambda` | Lambda + API Gateway v2 integration (payload 2.0, 29 s) + route + invoke permission. `allowed_roles` (x-roles) reaches the handler as `ALLOWED_ROLES`. | `http` |
 | `event_bus` | The domain bus (`<prefix>-bus`) and an archive (7 days by default) to replay events into a fixed consumer. | - |
 | `event_consumer` | EventBridge rule (by `detail-type`) -> encrypted SQS queue + DLQ -> Lambda with partial batch failures. Visibility timeout = 6x the function timeout. CloudWatch alarm on the first DLQ message (`alarm_actions`). | `sqs` |
 | `scheduled_lambda` | Scheduled rule on the default bus -> Lambda. Rules need no IAM role, so it works in Academy. | `schedule` |
 | `http_api` | The single HTTP API: `$default` stage with auto-deploy, stage-wide and per-route throttling, JSON access logs, CORS, Cognito JWT authorizer and the device-key Lambda authorizer. | `authorizer` |
 | `dynamodb_table` | On-demand table, PITR, encryption, optional stream (outbox, TF-06) and TTL. | - |
-| `outbox_pipe` | EventBridge Pipe from a table's stream to the bus: forwards only records whose new image carries `outbox` (event type and detail, see `db/README.md`), with an encrypted DLQ, its alarm and a least-privilege role (or `LabRole`). | - |
+| `outbox_pipe` | EventBridge Pipe from a table's stream to the bus: forwards only records whose new image carries `outbox` (event type and detail, see `db/README.md`), with an encrypted DLQ (14 days, because the stream keeps a record only 24 h), its alarm and a least-privilege role (or `LabRole`). | - |
 | `mart_builder` | `dynamodb_table` (mart) + `event_consumer` whose Lambda may only write that mart (`MART_TABLE`). | `sqs` |
 
 **Device API key (TF-04).** HTTP APIs have no API keys or usage plans (those exist only in REST APIs), so the
 per-device key of `POST /telemetry/readings` is a Lambda REQUEST authorizer (`telemetry-authorize-device`)
-reading `x-api-key`, the header named in `docs/contracts/api.json` (cached 300 s, ADR-0007). That route is not
+reading `x-api-key`, the header named in `docs/contracts/api.json` (cached 300 s, ADR-0005). That route is not
 a Lambda: it is a `Kinesis-PutRecord` integration to the `telemetry` stream. It uses `authorization_type = "CUSTOM"` with `device_authorizer_id`. The tighter per-device
 limit is a `route_throttling` entry. User, staff and admin routes use the Cognito `JWT` authorizer
 (`jwt_authorizer_id`), which `stack` wires once TF-03 lands.
@@ -168,7 +169,7 @@ A section the statement requires (section 17). It is filled in at every real dep
 - **Terraform modules and variables**, with the real `init`, `plan` and `apply` commands, and what the outputs
   show.
 - **Check AWS Emulator** for each service before its module: EventBridge Pipes, Scheduler, Kinesis
-  (`Kinesis-PutRecord` integration), Firehose, Athena and Cognito triggers (ADR-0008).
+  (`Kinesis-PutRecord` integration), Firehose, Athena and Cognito triggers (ADR-0001).
 - **Observability:** log groups with retention, dashboard and alarms, and which metric each one watches.
 - **Scaling:** reserved concurrency and parallelism of the event functions.
 - **Conscious simplifications:** what would be done differently in production (for example one role per

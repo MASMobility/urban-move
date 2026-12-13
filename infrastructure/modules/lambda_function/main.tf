@@ -1,8 +1,6 @@
-# Base Lambda used by http_lambda, event_consumer and scheduled_lambda:
-# function + log group + (optionally) its own least-privilege role.
-# Stateless by design: anything to remember lives in DynamoDB/S3/SSM.
-
 locals {
+  all_log_events = ""
+
   create_role = var.role_arn == null
   role_arn    = local.create_role ? aws_iam_role.this[0].arn : var.role_arn
 }
@@ -74,6 +72,10 @@ resource "aws_lambda_function" "this" {
   publish                        = var.snap_start
   tags                           = var.tags
 
+  logging_config {
+    log_format = "JSON"
+  }
+
   dynamic "environment" {
     for_each = length(var.environment) > 0 ? [1] : []
 
@@ -91,4 +93,14 @@ resource "aws_lambda_function" "this" {
   }
 
   depends_on = [aws_cloudwatch_log_group.this, aws_iam_role_policy.this]
+}
+
+resource "aws_cloudwatch_log_subscription_filter" "archive" {
+  count = var.log_archive == null ? 0 : 1
+
+  name            = "${var.name}-archive"
+  log_group_name  = aws_cloudwatch_log_group.this.name
+  filter_pattern  = local.all_log_events
+  destination_arn = var.log_archive.firehose_arn
+  role_arn        = var.log_archive.role_arn
 }

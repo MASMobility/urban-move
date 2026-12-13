@@ -27,12 +27,12 @@ The whole team must have the same versions. Check with the commands in the last 
 | Tool | Version | What for | Install (Windows / macOS / Linux) | Check |
 |---|---|---|---|---|
 | Git | >= 2.40 | version control | `winget install Git.Git` / `brew install git` / `apt install git` | `git --version` |
-| JDK | 21 (Temurin) | Java Lambdas, Gatling | `winget install EclipseAdoptium.Temurin.21.JDK` / `brew install --cask temurin@21` / `apt install openjdk-21-jdk` | `java -version` |
+| JDK | 21 (Temurin) | Java Lambdas | `winget install EclipseAdoptium.Temurin.21.JDK` / `brew install --cask temurin@21` / `apt install openjdk-21-jdk` | `java -version` |
 | Maven | *do not install* | use the wrapper `./mvnw` (`mvnw.cmd` on Windows) committed in each module | n/a | `./mvnw -v` |
 | Terraform | >= 1.9 | infrastructure as code | `winget install Hashicorp.Terraform` / `brew install terraform` / see releases.hashicorp.com | `terraform -version` |
 | AWS CLI | v2 | credentials and manual tests | `winget install Amazon.AWSCLI` / `brew install awscli` | `aws --version` |
 | Node.js | >= 22.20 | frontend (Astro) and skills CLI | `winget install OpenJS.NodeJS.LTS` / `brew install node` | `node -v` |
-| Python | >= 3.10 | diagram skill | `winget install Python.Python.3.12` / `brew install python` | `python --version` |
+| Python | >= 3.10 | diagram skill, Locust load tests | `winget install Python.Python.3.12` / `brew install python` | `python --version` |
 | Claude Code | latest | AI agents (team uses Claude Pro) | see [code.claude.com](https://code.claude.com/docs) | `claude --version` |
 
 Python: `python -m pip install -r requirements.txt` (on Windows `python` instead of `python3`).

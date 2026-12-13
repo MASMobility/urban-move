@@ -44,7 +44,7 @@ output "consumer_queues" {
 }
 
 output "service_tables" {
-  description = "Service table names, by owner (ADR-0004)."
+  description = "Service table names, by owner (ADR-0003)."
   value       = module.urbanmove.service_tables
 }
 

@@ -1,8 +1,8 @@
 # db — the data model
 
-UrbanMove is **stateless by default** (ADR-0004): only three services own a DynamoDB table, and only because
+UrbanMove is **stateless by default** (ADR-0003): only three services own a DynamoDB table, and only because
 each must refuse a competing action at the instant it happens. Everything else is either in Amazon Cognito
-(users, ADR-0006) or derived from events: the S3 data lake holds the complete history, and the data marts are
+(users, ADR-0004) or derived from events: the S3 data lake holds the complete history, and the data marts are
 views of it that can always be rebuilt. This README holds the why of each choice. For now `db/` only contains
 this README: seeds will be added as each service is written (see "Pending").
 
@@ -19,7 +19,7 @@ All three are DynamoDB on-demand, with point-in-time recovery and encryption. Ea
 events through EventBridge Pipes (a transactional outbox: if the write succeeds, the event goes out). Nobody
 else reads or writes them.
 
-**Outbox attribute** ([ADR-0009](../docs/adr/0009-outbox-event-carried-in-the-item.md)). A write that publishes an event puts it in the same item, in the same conditional write:
+**Outbox attribute** ([ADR-0006](../docs/adr/0006-outbox-event-carried-in-the-item.md)). A write that publishes an event puts it in the same item, in the same conditional write:
 `outbox = { detailType: "<event type>", detail: "<the {metadata, data} object as a JSON string>" }`. The Pipe
 (`infrastructure/modules/outbox_pipe`) forwards only inserts and updates that carry `outbox`, with source
 `urbanmove.<table>`; a write that publishes nothing must `REMOVE outbox`, and deletes never publish. So an
@@ -34,7 +34,7 @@ item and deletes the lock item in the same transaction.
 | `maintenance-orders` | maintenance-orders | `orderId`, plus lock items `VEHICLE#<id>` | type, reason, status, assignedTo, notes, version, outbox. GSI `by-status` on status (sparse: lock items have none). | Open: one transaction writes the order and the vehicle lock, only if the lock does not exist. Update: only if the version matches (If-Match). Close: update the order and delete the lock in one transaction. |
 | `relocation-orders` | relocation-orders | `orderId` | zones, vehicleIds, status, source, assignedCrew, version, outbox | Accept, start, complete: only if the version matches (If-Match). |
 
-Why no other service has a table (ADR-0004):
+Why no other service has a table (ADR-0003):
 
 - **Availability** locks nothing; it reads the Fleet mart. Staff withdrawals are events.
 - **Rides** derives `rideId` from `reservationId`, so a repeated start is the same ride and consumers keep the
@@ -46,7 +46,7 @@ Why no other service has a table (ADR-0004):
 - **Identity, Profiles, Notifications** keep credentials, personal data and push endpoints in Cognito.
 - **Inventory, Incidents, History, Operational analytics** publish events or read marts.
 
-Reservation expiry is one EventBridge Scheduler schedule per reservation (ADR-0005); TTL is only a cleanup safety
+Reservation expiry is one EventBridge Scheduler schedule per reservation (ADR-0003); TTL is only a cleanup safety
 net.
 
 ## Data lake
@@ -60,13 +60,13 @@ audit and rebuilding marts.
 | `trusted/` | `data-platform-validate-to-trusted` | events validated against `docs/contracts/events.schema.json`; invalid ones set aside |
 | `curated/` | `data-platform-curate`, `data-platform-build-profiles-snapshot` | Parquet by domain in the Glue catalog; `curated/profiles` (restricted, own prefix and KMS key) |
 
-No personal data reaches `raw/`: events carry the `userId` only (ADR-0006), so an erasure request rewrites
+No personal data reaches `raw/`: events carry the `userId` only (ADR-0004), so an erasure request rewrites
 `curated/profiles` and Cognito, not years of raw files.
 
 ## Data marts
 
 Only mart builders write marts. Services read them, and a mart may inform a decision only if a wrong answer is
-caught and fixed afterwards (ADR-0004, ADR-0005).
+caught and fixed afterwards (ADR-0003).
 
 | Mart | Kind | Technology | Built by | Read by |
 | --- | --- | --- | --- | --- |

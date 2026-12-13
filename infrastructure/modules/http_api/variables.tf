@@ -48,7 +48,7 @@ variable "route_throttling" {
 }
 
 variable "jwt" {
-  description = "Cognito JWT authorizer: issuer (https://cognito-idp.<region>.amazonaws.com/<pool id>) and audience (app client ids), from TF-03. Null skips it."
+  description = "Cognito JWT authorizer: issuer (https://cognito-idp.<region>.amazonaws.com/<pool id>) and audience (app client ids). Null skips it."
   type = object({
     issuer   = string
     audience = list(string)

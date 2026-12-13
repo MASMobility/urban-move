@@ -1,6 +1,3 @@
-# Service-owned table: on-demand capacity, PITR, server-side encryption,
-# optional stream and TTL. Only its owning service reads or writes it.
-
 resource "aws_dynamodb_table" "this" {
   name                        = var.name
   billing_mode                = "PAY_PER_REQUEST"

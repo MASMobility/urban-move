@@ -1,5 +1,5 @@
 variable "owner" {
-  description = "Short handle of the person deploying. Goes into every resource name so people do not collide in a shared account (ADR-0002)."
+  description = "Short handle of the person deploying. Goes into every resource name so people do not collide in a shared account (ADR-0001)."
   type        = string
 
   validation {
@@ -15,7 +15,7 @@ variable "region" {
 }
 
 variable "target" {
-  description = "Where to deploy: aws (Academy or real) or emulator (AWS Emulator, ADR-0008)."
+  description = "Where to deploy: aws (Academy or real) or emulator (AWS Emulator, ADR-0001)."
   type        = string
   default     = "aws"
 

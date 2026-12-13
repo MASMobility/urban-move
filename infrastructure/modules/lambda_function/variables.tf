@@ -75,3 +75,12 @@ variable "tags" {
   type        = map(string)
   default     = {}
 }
+
+variable "log_archive" {
+  description = "Firehose that copies every log line of the function to the data lake for audit (firehose_arn), and the role CloudWatch Logs assumes to write to it (role_arn). Null keeps the logs in CloudWatch only."
+  type = object({
+    firehose_arn = string
+    role_arn     = string
+  })
+  default = null
+}

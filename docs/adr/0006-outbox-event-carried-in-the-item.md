@@ -1,13 +1,13 @@
-# ADR-0009: The outbox event travels in the item; the Pipe forwards it without code
+# ADR-0006: The outbox event travels in the item; the Pipe forwards it without code
 
 - **Status:** Accepted
 - **Date:** 2026-12-10
 - **Decided by:** Ángel Sergio Reyes Guedes
-- **Related:** [ADR-0004](0004-stateless-services-by-default.md) (tables and their Pipes), [ADR-0005](0005-race-guards-and-compensation.md) (conditional writes), [db/README.md](../../db/README.md) ("Outbox attribute"). To be proposed to the architecture repository.
+- **Related:** [ADR-0003](0003-stateless-services-and-race-guards.md) (tables, their Pipes and conditional writes), [db/README.md](../../db/README.md) ("Outbox attribute"). To be proposed to the architecture repository.
 
 ## Problem
 
-ADR-0004 says each service table publishes its events through its DynamoDB stream and EventBridge Pipes, so an
+ADR-0003 says each service table publishes its events through its DynamoDB stream and EventBridge Pipes, so an
 event goes out if and only if its write succeeds. It does not say how a stream record (an item image) becomes a
 domain event with the envelope of `docs/contracts/events.schema.json`. A Pipe without code cannot infer the event
 type from a state change, and a delete record does not say why the item was deleted (cancel, expiry or
@@ -32,7 +32,7 @@ The Pipe calls a Lambda (one per table) that compares the old and new images and
 
 ### C. Do nothing: handlers call PutEvents after writing
 - **Pros:** simplest code.
-- **Cons:** breaks ADR-0004: a failure between the write and PutEvents loses the event or publishes one for a
+- **Cons:** breaks ADR-0003: a failure between the write and PutEvents loses the event or publishes one for a
   write that did not happen.
 
 ## Decision
