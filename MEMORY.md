@@ -34,6 +34,10 @@ How to write here (so merges do not clash):
 - 2026-12-13 (Alejandra): Terraform has three levels: `modules/` (bricks), `stack/` (what UrbanMove is: the wiring, no provider) and `envs/<env>/` (provider, state backend, per-person inputs and that environment's values). A new environment is a sibling of `envs/dev` that calls `stack` with its own values, so the wiring is never copied. Shared state for a future prod changes ADR-0001 (state is per person).
 - 2026-12-13 (Alejandra): ADRs are living documents: when a decision changes, its ADR is edited (git keeps the history), not amended by a new one. Old 0001, 0002 and 0008 were merged into 0001, old 0004 and 0005 into 0003, and the rest renumbered: 0003→0002, 0006→0004, 0007→0005, 0009→0006. Lines above this one use the old numbers.
 - 2026-12-13 (Alejandra): load tests use Locust instead of Gatling, because assignment §15 values "Pruebas de carga con Locust sobre reservas o viajes" by name. Where they live is still to be decided; Locust goes into requirements.txt when the first test is written.
+- 2026-12-13 (Alejandra): outbox events are now one item each, written in the same transaction as the change (ADR-0006), because some changes publish two events; a reservation is released with a delete again.
+- 2026-12-13 (Alejandra): contracts now cover assignment §5 and §3.1: vehicle states `low_battery` and `ready_for_service`, maintenance order status `ready`, and `endZoneId` when finishing a ride. Every transition is in `docs/vehicle-states.md`.
+- 2026-12-13 (Alejandra): function names have at most 32 characters (the registry check enforces it): with the `urbanmove-<owner>-<env>-` prefix, longer ones pass AWS's limit of 64. 25 planned functions were renamed.
+- 2026-12-13 (Alejandra): SnapStart works now: every Lambda is published behind the alias `live` and every trigger calls the alias. On for `target = "aws"`, off on the emulator.
 
 ## Pitfalls and lessons
 - 2026-10-24 (Marcial): OpenCode silently skips markdown agents with invalid frontmatter; define agents in `opencode.jsonc`, not in `.opencode/agents/`.
@@ -55,6 +59,7 @@ How to write here (so merges do not clash):
 - 2026-12-09 (Sergio): after TF-03, set `jwt` in envs/dev from module.cognito; register the device-key authorizer Lambda in functions.json and set `device_authorizer`.
 - 2026-12-09 (Sergio): docs/terraform-base-environment.drawio has no Kinesis/Firehose, Scheduler or Pipes yet; add them (and label "Service tables" as the 3 tables of ADR-0004) as their TF cards land.
 - 2026-12-10 (Sergio): TF-10 wires the `data-platform-build-*` consumers with `mart_builder`; IAM from `uses` for consumers lands with TF-06/07/10.
+- 2026-12-13 (Alejandra): known fixes left on purpose for later, with their reasons, are in `docs/terraform-cleanup.md` ("Fixes that do change behaviour"); the two that block the first Java service are wiring the HTTP routes in `stack` and accepting or changing ADR-0002.
 
 ## Deferred (not done on purpose: implement when we know more about AWS and Terraform)
 The agent harness (skills, SDD agents, registry check, memory, CI file) is enough for now. Everything below waits.

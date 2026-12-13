@@ -955,6 +955,23 @@
         }
       ]
     },
+    "onVehicleBatteryLow_FleetMartBuilder": {
+      "action": "receive",
+      "channel": {
+        "$ref": "#/channels/vehicleBatteryLow"
+      },
+      "summary": "Fleet mart builder (fast, from the bus) (available -> low_battery) consumes VehicleBatteryLow",
+      "messages": [
+        {
+          "$ref": "#/channels/vehicleBatteryLow/messages/VehicleBatteryLow"
+        }
+      ],
+      "tags": [
+        {
+          "name": "Fleet mart builder"
+        }
+      ]
+    },
     "onVehicleBatteryLow_MaintenanceDetectionLambda": {
       "action": "receive",
       "channel": {
@@ -1640,7 +1657,7 @@
       "channel": {
         "$ref": "#/channels/vehicleWithdrawnForMaintenance"
       },
-      "summary": "Fleet mart builder (fast, from the bus) (status charging, in_repair or maintenance) consumes VehicleWithdrawnForMaintenance",
+      "summary": "Fleet mart builder (fast, from the bus) (low_battery if the reason is battery_low; if not, charging, in_repair or maintenance) consumes VehicleWithdrawnForMaintenance",
       "messages": [
         {
           "$ref": "#/channels/vehicleWithdrawnForMaintenance/messages/VehicleWithdrawnForMaintenance"
@@ -1742,7 +1759,7 @@
       "channel": {
         "$ref": "#/channels/maintenanceOrderUpdated"
       },
-      "summary": "Fleet mart builder (fast, from the bus) (cancelled -> available again) consumes MaintenanceOrderUpdated",
+      "summary": "Fleet mart builder (fast, from the bus) (in_progress -> charging, in_repair or maintenance; ready -> ready_for_service; cancelled -> available again) consumes MaintenanceOrderUpdated",
       "messages": [
         {
           "$ref": "#/channels/maintenanceOrderUpdated/messages/MaintenanceOrderUpdated"
@@ -2246,14 +2263,16 @@
           "available",
           "reserved",
           "in_use",
+          "low_battery",
           "charging",
           "in_repair",
           "maintenance",
+          "ready_for_service",
           "relocating",
           "removed",
           "retired"
         ],
-        "description": "Operational status, derived by the Fleet mart from events. charging, in_repair and maintenance come from the open maintenance order's task type. removed = taken off the street by staff with no task. retired = permanently out of the fleet."
+        "description": "Operational status, derived by the Fleet mart from events; every transition, its event and the service that validates it are in docs/vehicle-states.md. low_battery waits to be withdrawn for recharging and cannot be reserved. charging, in_repair and maintenance follow the task type of the open maintenance order. ready_for_service has its work finished and waits to go back on the street. removed was taken off the street by staff with no task. retired is permanent."
       },
       "ZoneKind": {
         "type": "string",
@@ -2292,7 +2311,7 @@
           "recharge",
           "maintenance"
         ],
-        "description": "Sets the vehicle status while the order is open: repair -> in_repair, recharge -> charging, maintenance -> maintenance."
+        "description": "Sets the vehicle status while the vehicle is off the street: repair -> in_repair, recharge -> charging, maintenance -> maintenance. With reason battery_low the vehicle stays in low_battery until the work starts."
       },
       "MaintenanceReason": {
         "type": "string",
@@ -3491,11 +3510,13 @@
         },
         "x-producer": "Telemetry rules Lambda",
         "x-consumers": [
+          "Fleet mart builder (fast, from the bus) (available -> low_battery)",
           "Maintenance detection Lambda (Maintenance orders) (opens a recharge order)",
           "Notifications (staff alert)",
           "Ingest Lambda (every bus event to S3 raw/, Glue partition registered)"
         ],
         "x-feeds-marts": [
+          "Fleet",
           "Maintenance"
         ],
         "x-channel": "EventBridge bus urbanmove-bus"
@@ -4592,7 +4613,7 @@
         },
         "x-producer": "Maintenance orders",
         "x-consumers": [
-          "Fleet mart builder (fast, from the bus) (status charging, in_repair or maintenance)",
+          "Fleet mart builder (fast, from the bus) (low_battery if the reason is battery_low; if not, charging, in_repair or maintenance)",
           "Reservations (compensation: cancels affected reservations)",
           "Notifications (staff)",
           "Ingest Lambda (every bus event to S3 raw/, Glue partition registered)"
@@ -4631,6 +4652,7 @@
             "enum": [
               "open",
               "in_progress",
+              "ready",
               "cancelled"
             ]
           },
@@ -4651,11 +4673,11 @@
           "changedFields",
           "status"
         ],
-        "description": "Cambio en una orden abierta: asignación, inicio, notas (p. ej. esperando piezas) o cancelación. Así el historial completo queda en el lake."
+        "description": "Cambio en una orden abierta: asignación, inicio, notas (p. ej. esperando piezas), trabajo terminado (ready) o cancelación. Así el historial completo queda en el lake."
       },
       "MaintenanceOrderUpdated": {
         "title": "MaintenanceOrderUpdated",
-        "description": "Cambio en una orden abierta: asignación, inicio, notas (p. ej. esperando piezas) o cancelación. Así el historial completo queda en el lake.",
+        "description": "Cambio en una orden abierta: asignación, inicio, notas (p. ej. esperando piezas), trabajo terminado (ready) o cancelación. Así el historial completo queda en el lake.",
         "type": "object",
         "required": [
           "version",
@@ -4726,7 +4748,7 @@
         "x-producer": "Maintenance orders",
         "x-consumers": [
           "Notifications (tells the assigned mechanic)",
-          "Fleet mart builder (fast, from the bus) (cancelled -> available again)",
+          "Fleet mart builder (fast, from the bus) (in_progress -> charging, in_repair or maintenance; ready -> ready_for_service; cancelled -> available again)",
           "Ingest Lambda (every bus event to S3 raw/, Glue partition registered)"
         ],
         "x-feeds-marts": [
@@ -6444,7 +6466,7 @@
       "MaintenanceOrderUpdated": {
         "name": "MaintenanceOrderUpdated",
         "title": "MaintenanceOrderUpdated",
-        "summary": "Cambio en una orden abierta: asignación, inicio, notas (p. ej. esperando piezas) o cancelación. Así el historial completo queda en el lake.",
+        "summary": "Cambio en una orden abierta: asignación, inicio, notas (p. ej. esperando piezas), trabajo terminado (ready) o cancelación. Así el historial completo queda en el lake.",
         "contentType": "application/json",
         "payload": {
           "$ref": "#/components/schemas/MaintenanceOrderUpdated"

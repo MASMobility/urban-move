@@ -1103,7 +1103,7 @@
             "name": "condition",
             "in": "query",
             "required": false,
-            "description": "Health flag, independent of status: an available vehicle can also have low battery.",
+            "description": "Health flag, kept next to the status: a reserved or ridden vehicle can also have low battery.",
             "schema": {
               "$ref": "#/components/schemas/VehicleCondition"
             }
@@ -1775,7 +1775,7 @@
         ],
         "operationId": "finishRide",
         "summary": "Finish a ride",
-        "description": "Reads the ride's start from the Rides mart and the vehicle's latest position from the Fleet mart, falling back to endLocation (sent by the phone) when telemetry is stale, with a small GPS tolerance. The ride can end anywhere inside a parking zone except an active no_parking restriction; the server works out the end zone. Rejected with 400 otherwise, and the ride stays open. Calculates duration, distance and preliminary cost and publishes RideFinished; Reservations releases the vehicle. Finishing twice produces the same rideId, and consumers keep the first; if the ride is already finished, the finished ride is returned.",
+        "description": "Reads the ride's start from the Rides mart and the vehicle's latest position from the Fleet mart, falling back to endLocation (sent by the phone) when telemetry is stale, with a small GPS tolerance. The user states the destination zone (endZoneId) and the server checks that the position is inside it: the ride can end anywhere inside a parking zone except an active no_parking restriction. Rejected with 400 otherwise, and the ride stays open. Calculates duration, distance and preliminary cost and publishes RideFinished; Reservations releases the vehicle. Finishing twice produces the same rideId, and consumers keep the first; if the ride is already finished, the finished ride is returned.",
         "x-roles": [
           "users"
         ],
@@ -2602,7 +2602,7 @@
           "Maintenance orders"
         ],
         "operationId": "listActiveMaintenanceOrders",
-        "summary": "Maintenance orders open or in progress",
+        "summary": "Maintenance orders open, in progress or ready",
         "description": "Current state, read from the service's own table. Each order includes its version, needed to update it. All orders are in /history/maintenance.",
         "x-roles": [
           "staff",
@@ -2619,7 +2619,8 @@
               "type": "string",
               "enum": [
                 "open",
-                "in_progress"
+                "in_progress",
+                "ready"
               ]
             }
           },
@@ -2681,7 +2682,7 @@
         ],
         "operationId": "createMaintenanceOrder",
         "summary": "Register a repair, recharge or maintenance task and withdraw the vehicle",
-        "description": "Opens the task and withdraws the vehicle in one transaction: the order plus a lock item for the vehicle, so a vehicle never has two open orders (409). The vehicle status follows the task type (repair -> in_repair, recharge -> charging, maintenance -> maintenance). Returns 409 too when the Fleet mart shows the vehicle in use; a reservation on it is cancelled by Reservations. Orders are also opened by the Maintenance detection Lambda, on VehicleBatteryLow, VehicleAnomalyDetected (fault_code) or IncidentReported, and by its scheduled check once a vehicle has travelled a configured number of kilometres (N) since its last completed order of type maintenance (from the Fleet and Maintenance marts; a vehicle never maintained counts from 0 km).",
+        "description": "Opens the task and withdraws the vehicle in one transaction: the order plus a lock item for the vehicle, so a vehicle never has two open orders (409). The vehicle status follows the task type (repair -> in_repair, recharge -> charging, maintenance -> maintenance); with reason battery_low it stays in low_battery until the work starts. Returns 409 too when the Fleet mart shows the vehicle in use; a reservation on it is cancelled by Reservations. Orders are also opened by the Maintenance detection Lambda, on VehicleBatteryLow, VehicleAnomalyDetected (fault_code) or IncidentReported, and by its scheduled check once a vehicle has travelled a configured number of kilometres (N) since its last completed order of type maintenance (from the Fleet and Maintenance marts; a vehicle never maintained counts from 0 km).",
         "x-roles": [
           "staff",
           "admin"
@@ -2745,8 +2746,8 @@
           "Maintenance orders"
         ],
         "operationId": "updateMaintenanceOrder",
-        "summary": "Assign, start or complete an order",
-        "description": "Assign, start, add notes or complete, as a conditional write on the order's version (If-Match, from /maintenance/active): if two mechanics take the same order at once, the second gets 412. Every change publishes MaintenanceOrderUpdated, so the full history is in the lake. Completing returns the vehicle to service (VehicleReturnedToService); completing one of type maintenance records the odometer, restarting the kilometre count.",
+        "summary": "Assign, start, finish or complete an order",
+        "description": "Assign, start, add notes, mark the work as finished (ready) or complete, as a conditional write on the order's version (If-Match, from /maintenance/active): if two mechanics take the same order at once, the second gets 412. Starting puts a low_battery vehicle in charging, and ready puts the vehicle in ready_for_service. Completing is only allowed from ready (409 otherwise), needs the zoneId where the vehicle is left, and makes it available again (VehicleReturnedToService); completing one of type maintenance records the odometer, restarting the kilometre count. Every other change publishes MaintenanceOrderUpdated, so the full history is in the lake.",
         "x-roles": [
           "staff",
           "admin"
@@ -4363,14 +4364,16 @@
       },
       "VehicleStatus": {
         "type": "string",
-        "description": "Derived by the Fleet mart from events. charging, in_repair and maintenance follow the open maintenance order's type; removed is a temporary withdrawal by staff with no task; retired is permanent.",
+        "description": "Operational status, derived by the Fleet mart from events; every transition, its event and the service that validates it are in docs/vehicle-states.md. low_battery waits to be withdrawn for recharging and cannot be reserved. charging, in_repair and maintenance follow the task type of the open maintenance order. ready_for_service has its work finished and waits to go back on the street. removed was taken off the street by staff with no task. retired is permanent.",
         "enum": [
           "available",
           "reserved",
           "in_use",
+          "low_battery",
           "charging",
           "in_repair",
           "maintenance",
+          "ready_for_service",
           "relocating",
           "removed",
           "retired"
@@ -4378,7 +4381,7 @@
       },
       "VehicleCondition": {
         "type": "string",
-        "description": "Health flag from telemetry rules, independent of status. anomalous_use: movement without an open ride, leaving the operating area, an unusually long ride or a sudden battery drop.",
+        "description": "Health flag from telemetry rules, kept next to the status: a vehicle being ridden can already have low battery, and goes to status low_battery instead of available when the ride ends. anomalous_use: movement without an open ride, leaving the operating area, an unusually long ride or a sudden battery drop.",
         "enum": [
           "low_battery",
           "broken",
@@ -4794,9 +4797,14 @@
       "RideFinish": {
         "type": "object",
         "required": [
+          "endZoneId",
           "endLocation"
         ],
         "properties": {
+          "endZoneId": {
+            "type": "string",
+            "description": "Destination parking zone, chosen by the user."
+          },
           "endLocation": {
             "$ref": "#/components/schemas/GeoPoint",
             "description": "Phone position, used when the vehicle's telemetry is stale."
@@ -5021,9 +5029,11 @@
       },
       "MaintenanceOrderStatus": {
         "type": "string",
+        "description": "ready: the work is finished and the vehicle waits to go back on the street (vehicle status ready_for_service). completed: the vehicle is back on the street.",
         "enum": [
           "open",
           "in_progress",
+          "ready",
           "completed",
           "cancelled"
         ]
@@ -5035,7 +5045,7 @@
           "recharge",
           "maintenance"
         ],
-        "description": "Sets the vehicle status while the order is open: repair -> in_repair, recharge -> charging, maintenance -> maintenance."
+        "description": "Sets the vehicle status while the vehicle is off the street: repair -> in_repair, recharge -> charging, maintenance -> maintenance. With reason battery_low the vehicle stays in low_battery until the work starts."
       },
       "MaintenanceOrderCreate": {
         "type": "object",
@@ -5142,6 +5152,10 @@
           },
           "notes": {
             "type": "string"
+          },
+          "zoneId": {
+            "type": "string",
+            "description": "Parking zone where the vehicle goes back on the street. Required when status is completed."
           }
         }
       },

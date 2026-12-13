@@ -48,6 +48,25 @@ run "uses_lab_role_when_given" {
   }
 }
 
+run "snap_start_on_a_published_version_behind_the_alias" {
+  command = apply
+
+  variables {
+    role_arn   = "arn:aws:iam::000000000000:role/LabRole"
+    snap_start = true
+  }
+
+  assert {
+    condition     = aws_lambda_function.this.publish && aws_lambda_function.this.snap_start[0].apply_on == "PublishedVersions"
+    error_message = "SnapStart needs published versions."
+  }
+
+  assert {
+    condition     = aws_lambda_alias.live.function_version == aws_lambda_function.this.version && output.invoke_arn == aws_lambda_alias.live.invoke_arn
+    error_message = "Callers must go through the alias of the published version."
+  }
+}
+
 run "logs_in_json_and_kept_in_cloudwatch_by_default" {
   command = plan
 

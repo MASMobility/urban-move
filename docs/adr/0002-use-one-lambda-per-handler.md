@@ -27,8 +27,8 @@ The assignment shapes the choice:
 - §9 values *"Contenedores desplegados en ECS, App Runner, Kubernetes, Docker Compose o alternativa
   justificada"*, and §15 values *"Despliegue de contenedores en ECS y publicación de imágenes en ECR"*.
 
-Java Lambdas also start slowly (cold start), once per new concurrent copy. SnapStart, the usual fix, has no effect
-in the current Terraform: it only applies to a published version called through an alias.
+Java Lambdas also start slowly (cold start), once per new concurrent copy. SnapStart, the usual fix, is on for every
+Lambda on AWS: Terraform publishes a version and every trigger calls it through the alias `live`.
 
 ## Alternatives
 
@@ -37,7 +37,8 @@ in the current Terraform: it only applies to a published version called through 
   one registry and one deployment pattern.
 - **Cons:** no Docker image for any service: it passes §14 with artifacts, but §10 asks for images and §9 and §15
   value containers, so the choice must be justified.
-  Java cold starts on every user route, and a flow through several functions can pay them several times.
+  Java cold starts on user routes, which SnapStart shortens but does not remove; a flow through several functions can
+  pay them several times.
 
 ### B. One Lambda per microservice, with an internal router
 - **Pros:** far fewer Lambdas and cold starts.
@@ -46,7 +47,8 @@ in the current Terraform: it only applies to a published version called through 
 
 ### C. Lambda container images (each function packaged as a Docker image in ECR)
 - **Pros:** Docker images and ECR, with Lambda's scaling and pricing.
-- **Cons:** SnapStart does not support images, so cold starts get worse; still no health checks or restarts.
+- **Cons:** still no health checks or restarts, and no credit for ECS. SnapStart works with images built on the AWS
+  Java base image (checked in the AWS documentation on 2026-12-13).
 
 ### D. Every microservice in containers; Lambda only for §4.3 and event consumers
 - **Pros:** the closest to the assignment's picture of microservices plus Lambdas; no cold starts on any route.

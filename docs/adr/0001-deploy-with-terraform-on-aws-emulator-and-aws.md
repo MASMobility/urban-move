@@ -61,8 +61,8 @@ each deployment's state lives.
 ## Decision
 
 Terraform is the only definition of the infrastructure, and the same code deploys to **AWS Emulator**
-(`target = "emulator"`) and to **AWS** (`target = "aws"`): only the provider configuration changes. Each person
-deploys their own copy on demand, with their handle in every resource name, and destroys it afterwards. Its state
+(`target = "emulator"`) and to **AWS** (`target = "aws"`): only the provider configuration and SnapStart (on only on
+AWS) change. Each person deploys their own copy on demand, with their handle in every resource name, and destroys it afterwards. Its state
 lives in that person's own **S3 bucket with native locking**, created once by `infrastructure/bootstrap`. State is
 never shared between people and never committed.
 

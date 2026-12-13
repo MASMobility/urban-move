@@ -31,6 +31,11 @@ run "wires_route_with_authorizer_and_roles" {
     condition     = aws_lambda_permission.api.source_arn == "arn:aws:execute-api:us-east-1:000000000000:abc123/*/*"
     error_message = "Invoke permission must be scoped to the API."
   }
+
+  assert {
+    condition     = aws_lambda_permission.api.qualifier == "live"
+    error_message = "Invoke permission must be on the alias that the route calls."
+  }
 }
 
 run "public_route_drops_authorizer" {

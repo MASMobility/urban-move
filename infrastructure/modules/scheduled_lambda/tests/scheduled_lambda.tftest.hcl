@@ -22,6 +22,11 @@ run "enabled_schedule" {
     condition     = aws_cloudwatch_event_rule.this.schedule_expression == "rate(1 minute)" && aws_cloudwatch_event_rule.this.state == "ENABLED"
     error_message = "Schedule must be enabled with the given expression."
   }
+
+  assert {
+    condition     = aws_lambda_permission.events.qualifier == "live"
+    error_message = "Invoke permission must be on the alias that the rule calls."
+  }
 }
 
 run "can_be_disabled" {

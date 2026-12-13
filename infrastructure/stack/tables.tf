@@ -4,19 +4,16 @@ locals {
       hash_key   = "vehicleId"
       attributes = { vehicleId = "S", userId = "S" }
       indexes    = [{ name = "by-user", hash_key = "userId" }]
-      ttl        = "ttl"
     }
     maintenance-orders = {
       hash_key   = "orderId"
       attributes = { orderId = "S", status = "S" }
       indexes    = [{ name = "by-status", hash_key = "status" }]
-      ttl        = null
     }
     relocation-orders = {
       hash_key   = "orderId"
-      attributes = { orderId = "S" }
-      indexes    = []
-      ttl        = null
+      attributes = { orderId = "S", status = "S" }
+      indexes    = [{ name = "by-status", hash_key = "status" }]
     }
   }
 }
@@ -29,7 +26,7 @@ module "table" {
   hash_key                 = each.value.hash_key
   attributes               = each.value.attributes
   global_secondary_indexes = each.value.indexes
-  ttl_attribute            = each.value.ttl
+  ttl_attribute            = "ttl"
   stream_view_type         = "NEW_IMAGE"
   tags                     = var.tags
 }

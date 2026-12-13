@@ -5,7 +5,7 @@ Cognito JWT authorizer, Lambda for every service, an EventBridge bus with one SQ
 three DynamoDB tables (Reservations, Maintenance orders, Relocation orders) whose streams publish through
 EventBridge Pipes, EventBridge Scheduler for reservation expiry, Kinesis and Firehose for telemetry, and an S3
 data lake (`raw/`, `trusted/`, `curated/`) with fast marts in DynamoDB and analytical marts in Athena. The design
-is in the architecture repository (ADR-0003 to ADR-0005); the code so far covers TF-01, TF-02, TF-04, TF-05 and TF-06.
+is in [docs/adr/](../docs/adr/README.md) (ADR-0003 to ADR-0006); the code so far covers TF-01, TF-02, TF-04, TF-05 and TF-06.
 
 ## Environment
 
@@ -77,14 +77,14 @@ Academy, or leave it null and the module creates a least-privilege role (logs + 
 
 | Module | What it creates | Registry trigger |
 | --- | --- | --- |
-| `lambda_function` | Lambda (Java 21, optional SnapStart, JSON logs) + log group with retention + optional role. With `log_archive` set, a subscription filter copies every log line to a Firehose (the data lake, for audit). Base of the others. | - |
+| `lambda_function` | Lambda (Java 21, optional SnapStart, JSON logs), published as a version behind the alias `live` + log group with retention + optional role. With `log_archive` set, a subscription filter copies every log line to a Firehose (the data lake, for audit). Base of the others. | - |
 | `http_lambda` | Lambda + API Gateway v2 integration (payload 2.0, 29 s) + route + invoke permission. `allowed_roles` (x-roles) reaches the handler as `ALLOWED_ROLES`. | `http` |
 | `event_bus` | The domain bus (`<prefix>-bus`) and an archive (7 days by default) to replay events into a fixed consumer. | - |
 | `event_consumer` | EventBridge rule (by `detail-type`) -> encrypted SQS queue + DLQ -> Lambda with partial batch failures. Visibility timeout = 6x the function timeout. CloudWatch alarm on the first DLQ message (`alarm_actions`). | `sqs` |
 | `scheduled_lambda` | Scheduled rule on the default bus -> Lambda. Rules need no IAM role, so it works in Academy. | `schedule` |
 | `http_api` | The single HTTP API: `$default` stage with auto-deploy, stage-wide and per-route throttling, JSON access logs, CORS, Cognito JWT authorizer and the device-key Lambda authorizer. | `authorizer` |
 | `dynamodb_table` | On-demand table, PITR, encryption, optional stream (outbox, TF-06) and TTL. | - |
-| `outbox_pipe` | EventBridge Pipe from a table's stream to the bus: forwards only records whose new image carries `outbox` (event type and detail, see `db/README.md`), with an encrypted DLQ (14 days, because the stream keeps a record only 24 h), its alarm and a least-privilege role (or `LabRole`). | - |
+| `outbox_pipe` | EventBridge Pipe from a table's stream to the bus: forwards only the event items, those that carry `outbox` (see `db/README.md`), with an encrypted DLQ (14 days, because the stream keeps a record only 24 h), its alarm and a least-privilege role (or `LabRole`). | - |
 | `mart_builder` | `dynamodb_table` (mart) + `event_consumer` whose Lambda may only write that mart (`MART_TABLE`). | `sqs` |
 
 **Device API key (TF-04).** HTTP APIs have no API keys or usage plans (those exist only in REST APIs), so the
@@ -101,9 +101,19 @@ when it `publishes`, jar at `backend/<service>/target/<service>.jar`. Mart build
 are left to TF-10 because they need their mart table (`mart_builder`); IAM from `uses` comes with the resources
 it points to (service tables since TF-06; marts, buckets and Athena with TF-07/10).
 
-**Service tables (TF-06).** `stack` creates `reservations` (GSI `by-user`, TTL `ttl`), `maintenance-orders`
-(GSI `by-status`) and `relocation-orders`, each with a `NEW_IMAGE` stream and its `outbox_pipe` to the bus.
+**Service tables (TF-06).** `stack` creates `reservations` (GSI `by-user`), `maintenance-orders`
+(GSI `by-status`) and `relocation-orders` (GSI `by-status`), each with TTL on `ttl` for its event items, a
+`NEW_IMAGE` stream and its `outbox_pipe` to the bus.
 Consumers that `use` one of them get its table name (`TABLE_<NAME>`) and the IAM actions of their access level.
+
+**SnapStart.** Java starts slowly, and SnapStart only works on published versions. So `lambda_function` publishes a
+version on every deployment, the alias `live` points to it, and every trigger and permission uses the alias, never the
+bare function. `snap_start` is on when `target = "aws"` and off on AWS Emulator, where it has not been checked. It has
+no extra cost for Java. A new trigger must use `alias_arn` (or `invoke_arn`) and, in its permission, `alias_name`.
+
+**Only queue consumers are wired today.** `stack` ignores an `implemented` function with any other trigger, and the
+mart builders: the modules exist, but nothing calls them from `stack` yet. Wire its trigger before marking the first
+HTTP function as `implemented`.
 
 Not covered yet, on purpose: the `s3` trigger (TF-07), the `kinesis` trigger and the `Kinesis-PutRecord`
 route (TF-09/TF-10), the `cognito` trigger (TF-03), the `scheduler` trigger (one schedule per reservation, created
@@ -116,7 +126,8 @@ Check them without AWS: `terraform -chdir=infrastructure/modules/<module> init -
 
 Lambdas, their routes and their permissions are **not written by hand**: Terraform walks
 `backend/functions.json`, the same file used by packaging and by the tables of `backend/README.md`. Adding a
-function is adding an entry there; the Lambda, its route and its permission appear together. Only functions
+function is adding an entry there; the Lambda, its trigger and its permission appear together, once `stack` wires that
+type of trigger (today only `sqs`, see above). Only functions
 with status `implemented` are deployed: `planned` ones have no code to upload yet. A sketch of how the registry
 is read is in `.claude/skills/functions-registry/references/terraform.md`.
 

@@ -29,6 +29,11 @@ variable "log_retention_days" {
   type        = number
 }
 
+variable "snap_start" {
+  description = "Enable SnapStart on every Lambda to cut Java cold starts."
+  type        = bool
+}
+
 variable "secrets" {
   description = "Secrets stored as SSM SecureString under /urbanmove/<owner>/<env>/<name>. Values also end up in the (private) state bucket."
   type        = map(string)

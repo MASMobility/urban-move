@@ -9,9 +9,9 @@ For now `frontend/` only contains this README: the application is still to be cr
 
 | Application | Who uses it (role) | What for |
 | --- | --- | --- |
-| Users | `user` | register, see available resources by zone, reserve, start and finish rides, check their history |
-| Maintenance and operations | `maintenance`, `admin` | see resources with low battery or breakdown, withdraw and reinstate them, record tasks and purchases, manage relocation orders |
-| Operational dashboard | `maintenance`, `admin` | fleet state, reservations and rides per time slot, zones with deficit or excess, orders and system health |
+| Users | `users` | register, see available resources by zone, reserve, start and finish rides, check their history |
+| Maintenance and operations | `staff`, `admin` | see resources with low battery or breakdown, withdraw and reinstate them, record tasks and purchases, manage relocation orders |
+| Operational dashboard | `staff`, `admin` | fleet state, reservations and rides per time slot, zones with deficit or excess, orders and system health |
 
 ## Which routes each one uses
 

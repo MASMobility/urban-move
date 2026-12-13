@@ -59,7 +59,7 @@ variable "policy_statements" {
 }
 
 variable "snap_start" {
-  description = "Enable SnapStart to cut Java cold starts (only on published versions; not available on every emulator)."
+  description = "Enable SnapStart to cut Java cold starts. Turn it off where it is not available."
   type        = bool
   default     = false
 }

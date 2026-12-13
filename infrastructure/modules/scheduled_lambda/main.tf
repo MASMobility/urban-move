@@ -26,7 +26,7 @@ resource "aws_cloudwatch_event_rule" "this" {
 
 resource "aws_cloudwatch_event_target" "this" {
   rule  = aws_cloudwatch_event_rule.this.name
-  arn   = module.function.function_arn
+  arn   = module.function.alias_arn
   input = var.input
 }
 
@@ -34,6 +34,7 @@ resource "aws_lambda_permission" "events" {
   statement_id  = "AllowEventBridgeSchedule"
   action        = "lambda:InvokeFunction"
   function_name = module.function.function_name
+  qualifier     = module.function.alias_name
   principal     = "events.amazonaws.com"
   source_arn    = aws_cloudwatch_event_rule.this.arn
 }

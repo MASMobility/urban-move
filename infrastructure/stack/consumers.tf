@@ -37,6 +37,7 @@ module "consumer" {
     memory_mb            = try(each.value.memoryMb, 512)
     timeout_seconds      = try(each.value.timeoutSeconds, 15)
     reserved_concurrency = try(each.value.reservedConcurrency, -1)
+    snap_start           = var.snap_start
     environment = merge(
       { EVENT_BUS_NAME = module.bus.name },
       { for u in try(each.value.uses, []) : "TABLE_${upper(replace(u.name, "-", "_"))}" => module.table[u.name].name if u.kind == "dynamodb" && contains(keys(local.service_tables), u.name) }

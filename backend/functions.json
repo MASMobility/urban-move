@@ -605,7 +605,7 @@
       ]
     },
     {
-      "name": "availability-get-vehicle-availability",
+      "name": "availability-get-vehicle",
       "service": "availability",
       "status": "planned",
       "description": "Get a vehicle's current state.",
@@ -630,7 +630,7 @@
       ]
     },
     {
-      "name": "availability-change-vehicle-status",
+      "name": "availability-change-status",
       "service": "availability",
       "status": "planned",
       "description": "Take a vehicle off the street without a task, or put it back.",
@@ -657,7 +657,7 @@
       ]
     },
     {
-      "name": "availability-list-zone-availability",
+      "name": "availability-list-zones",
       "service": "availability",
       "status": "planned",
       "description": "Free vehicles per parking zone.",
@@ -682,7 +682,7 @@
       ]
     },
     {
-      "name": "availability-search-available-vehicles",
+      "name": "availability-search-vehicles",
       "service": "availability",
       "status": "planned",
       "description": "Find free vehicles within a radius of a point.",
@@ -797,7 +797,7 @@
       ]
     },
     {
-      "name": "reservations-get-active-reservations",
+      "name": "reservations-get-active",
       "service": "reservations",
       "status": "planned",
       "description": "My reservations in progress.",
@@ -1024,7 +1024,7 @@
       ]
     },
     {
-      "name": "history-get-my-reservation-history",
+      "name": "history-get-my-reservations",
       "service": "history",
       "status": "planned",
       "description": "My reservations, current and past.",
@@ -1071,7 +1071,7 @@
       ]
     },
     {
-      "name": "history-get-user-reservation-history",
+      "name": "history-get-user-reservations",
       "service": "history",
       "status": "planned",
       "description": "Reservations of a specific user.",
@@ -1335,7 +1335,7 @@
       ]
     },
     {
-      "name": "maintenance-orders-list-active-maintenance-orders",
+      "name": "maintenance-orders-list-active",
       "service": "maintenance-orders",
       "status": "planned",
       "description": "Maintenance orders open or in progress.",
@@ -1359,7 +1359,7 @@
       ]
     },
     {
-      "name": "maintenance-orders-create-maintenance-order",
+      "name": "maintenance-orders-create",
       "service": "maintenance-orders",
       "status": "planned",
       "description": "Register a repair, recharge or maintenance task and withdraw the vehicle.",
@@ -1396,7 +1396,7 @@
       ]
     },
     {
-      "name": "maintenance-orders-update-maintenance-order",
+      "name": "maintenance-orders-update",
       "service": "maintenance-orders",
       "status": "planned",
       "description": "Assign, start or complete an order.",
@@ -1424,7 +1424,7 @@
       ]
     },
     {
-      "name": "relocation-orders-list-active-relocation-orders",
+      "name": "relocation-orders-list-active",
       "service": "relocation-orders",
       "status": "planned",
       "description": "Relocation orders pending, assigned or in progress.",
@@ -1448,7 +1448,7 @@
       ]
     },
     {
-      "name": "relocation-orders-create-relocation-order",
+      "name": "relocation-orders-create",
       "service": "relocation-orders",
       "status": "planned",
       "description": "Create a relocation order manually.",
@@ -1490,7 +1490,7 @@
       ]
     },
     {
-      "name": "relocation-orders-update-relocation-order",
+      "name": "relocation-orders-update",
       "service": "relocation-orders",
       "status": "planned",
       "description": "Assign a crew, start or complete an order.",
@@ -1518,7 +1518,7 @@
       ]
     },
     {
-      "name": "acquisitions-register-acquisition",
+      "name": "acquisitions-register",
       "service": "acquisitions",
       "status": "planned",
       "description": "Register purchased or otherwise incorporated vehicles.",
@@ -1577,7 +1577,7 @@
       ]
     },
     {
-      "name": "notifications-register-push-device",
+      "name": "notifications-register-device",
       "service": "notifications",
       "status": "planned",
       "description": "Register this phone for push notifications.",
@@ -1607,7 +1607,7 @@
       ]
     },
     {
-      "name": "notifications-list-my-availability-alerts",
+      "name": "notifications-list-my-alerts",
       "service": "notifications",
       "status": "planned",
       "description": "List my availability alerts.",
@@ -1630,7 +1630,7 @@
       ]
     },
     {
-      "name": "notifications-create-availability-alert",
+      "name": "notifications-create-alert",
       "service": "notifications",
       "status": "planned",
       "description": "Notify me when a vehicle becomes available in a parking zone.",
@@ -1649,7 +1649,7 @@
       ]
     },
     {
-      "name": "notifications-delete-availability-alert",
+      "name": "notifications-delete-alert",
       "service": "notifications",
       "status": "planned",
       "description": "Delete an availability alert.",
@@ -1921,7 +1921,7 @@
       ]
     },
     {
-      "name": "identity-on-registration-confirmed",
+      "name": "identity-on-confirmation",
       "service": "identity",
       "status": "planned",
       "description": "Cognito PostConfirmation trigger: adds the user to the users group and emits UserRegistered (userId only).",
@@ -2171,7 +2171,7 @@
       ]
     },
     {
-      "name": "maintenance-orders-detect-mileage",
+      "name": "maintenance-orders-check-mileage",
       "service": "maintenance-orders",
       "status": "planned",
       "description": "Opens scheduled-maintenance orders for vehicles past the kilometre threshold since their last maintenance.",
@@ -2203,7 +2203,7 @@
       ]
     },
     {
-      "name": "relocation-orders-detect-hotspots",
+      "name": "relocation-orders-find-hotspots",
       "service": "relocation-orders",
       "status": "planned",
       "description": "Compares free vehicles with each parking zone's capacity and expected demand; emits DemandHotspotDetected and proposes orders.",
@@ -2346,7 +2346,7 @@
       ]
     },
     {
-      "name": "data-platform-validate-to-trusted",
+      "name": "data-platform-validate",
       "service": "data-platform",
       "status": "planned",
       "description": "Validates new raw/ objects against events.schema.json; valid events go to trusted/, invalid ones are set aside.",
@@ -2386,7 +2386,7 @@
       ]
     },
     {
-      "name": "data-platform-build-analytical-marts",
+      "name": "data-platform-build-analytics",
       "service": "data-platform",
       "status": "planned",
       "description": "Refreshes the Users, Maintenance, Operations and Demand marts with Athena queries over curated/.",
@@ -2446,6 +2446,7 @@
         "VehiclePurchased",
         "VehicleRetired",
         "VehicleStatusChanged",
+        "VehicleBatteryLow",
         "VehicleReserved",
         "ReservationCancelled",
         "ReservationExpired",
@@ -2459,7 +2460,7 @@
       ]
     },
     {
-      "name": "data-platform-build-fleet-mart-telemetry",
+      "name": "data-platform-build-telemetry",
       "service": "data-platform",
       "status": "planned",
       "description": "Keeps the latest location, battery and odometer of each vehicle in the Fleet mart.",
@@ -2574,7 +2575,7 @@
       ]
     },
     {
-      "name": "data-platform-build-profiles-snapshot",
+      "name": "data-platform-build-profiles",
       "service": "data-platform",
       "status": "planned",
       "description": "Rewrites the restricted curated/profiles table from Cognito (own prefix and KMS key).",

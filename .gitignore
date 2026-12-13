@@ -43,3 +43,6 @@ crash.log
 
 # Per-person Terraform backend config (bucket name contains the account id)
 backend.hcl
+
+# IDE settings, personal
+.idea/

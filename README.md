@@ -15,7 +15,7 @@ frontend/         Astro + Tailwind client apps: users, maintenance/operations an
 backend/          Java Lambdas, one Maven module per microservice, and the registry functions.json.
 db/               The data model: the three service tables, the data lake and the data marts.
 infrastructure/   Terraform. It walks backend/functions.json to create Lambdas, routes and IAM.
-docs/             The assignment (docs/assignment.md), architecture decision records (docs/adr/), diagrams and contracts (docs/contracts/).
+docs/             The assignment (docs/assignment.md), architecture decision records (docs/adr/), diagrams, vehicle states (docs/vehicle-states.md) and contracts (docs/contracts/).
 ```
 
 Every folder has its own README so it can be shown on its own.
@@ -29,7 +29,7 @@ The whole team must have the same versions. Check with the commands in the last 
 | Git | >= 2.40 | version control | `winget install Git.Git` / `brew install git` / `apt install git` | `git --version` |
 | JDK | 21 (Temurin) | Java Lambdas | `winget install EclipseAdoptium.Temurin.21.JDK` / `brew install --cask temurin@21` / `apt install openjdk-21-jdk` | `java -version` |
 | Maven | *do not install* | use the wrapper `./mvnw` (`mvnw.cmd` on Windows) committed in each module | n/a | `./mvnw -v` |
-| Terraform | >= 1.9 | infrastructure as code | `winget install Hashicorp.Terraform` / `brew install terraform` / see releases.hashicorp.com | `terraform -version` |
+| Terraform | >= 1.10 | infrastructure as code | `winget install Hashicorp.Terraform` / `brew install terraform` / see releases.hashicorp.com | `terraform -version` |
 | AWS CLI | v2 | credentials and manual tests | `winget install Amazon.AWSCLI` / `brew install awscli` | `aws --version` |
 | Node.js | >= 22.20 | frontend (Astro) and skills CLI | `winget install OpenJS.NodeJS.LTS` / `brew install node` | `node -v` |
 | Python | >= 3.10 | diagram skill, Locust load tests | `winget install Python.Python.3.12` / `brew install python` | `python --version` |

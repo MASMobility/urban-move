@@ -20,7 +20,7 @@ A monorepo with one folder per layer. Every folder has its own `README.md` and t
 | `backend/` | Java Lambdas, one Maven module per microservice (`backend/<service>/`), built with the Maven Wrapper (`./mvnw`). `backend/functions.json` registers every function. |
 | `db/` | The data model: the three service tables, the data lake zones and the marts, with keys, access patterns, and seeds. |
 | `infrastructure/` | Terraform. It reads `backend/functions.json` to create Lambdas, routes and IAM; it does not list them by hand. |
-| `docs/` | The assignment (`docs/assignment.md`), `.drawio` diagrams, ADRs (`docs/adr/`), and the contracts (`docs/contracts/`: `api.json`, `events.json`, `events.schema.json`). |
+| `docs/` | The assignment (`docs/assignment.md`), `.drawio` diagrams, ADRs (`docs/adr/`), the vehicle states (`docs/vehicle-states.md`: which event and service control each change), and the contracts (`docs/contracts/`: `api.json`, `events.json`, `events.schema.json`). |
 
 Stack: Terraform, Java, Astro, Locust (Python load tests, named in assignment §15; location to be decided). Only serverless AWS services: Lambda, API Gateway (one HTTP API), Cognito, DynamoDB, SQS/SNS/EventBridge (with Pipes and Scheduler), Kinesis/Firehose, S3, Athena/Glue, CloudWatch. No EC2/ECS/RDS unless explicitly justified.
 
@@ -39,7 +39,7 @@ The design is in `docs/adr/` and `docs/contracts/`. It came from the architectur
 - **Marts inform, owners decide**: fast marts (Fleet, Rides, Booking, Alerts, zone catalog; DynamoDB, 1-2 s behind) and analytical marts (Users, Maintenance, Operations, Demand; Athena over `curated/`, minutes behind) are read-only for services. A mart may inform a decision only if a wrong answer is caught and compensated. Only mart builders write marts.
 - **Authentication** (ADR-0004): Amazon Cognito (mandatory TOTP MFA). API Gateway's JWT authorizer validates every token; roles are the Cognito groups `users`, `staff`, `admin`. Personal data stays in Cognito: **events carry the `userId` only**.
 - **Edge** (ADR-0005): one HTTP API. `POST /telemetry/readings` goes straight to Kinesis, guarded by a device key (`x-api-key`) checked by a Lambda authorizer.
-- **Events**: EventBridge bus with one SQS queue and DLQ per consumer. Stateful services publish from their table's stream through EventBridge Pipes (outbox); stateless ones call PutEvents.
+- **Events**: EventBridge bus with one SQS queue and DLQ per consumer. Stateful services write each event as its own item in the same transaction as the change, and their table's stream publishes it through EventBridge Pipes (outbox, ADR-0006); stateless ones call PutEvents.
 - **Idempotent handlers**: events are delivered at least once. Consumers deduplicate on `eventId`; ids are deterministic where a retry must produce the same event (UUIDv5: `rideId` from `reservationId`, `vehicleId` from the serial number).
 - **Data lake**: S3 `raw/` -> `trusted/` -> `curated/`, the complete history; every mart can be rebuilt from it.
 
@@ -71,7 +71,7 @@ Run from the repo root. Run the checks of every layer you touched before calling
 ## Known pitfalls
 - **Target environment** (ADR-0001): the same Terraform runs on AWS Emulator (local development, `target = "emulator"`) and on AWS (Academy or real). AWS Academy cannot create IAM roles: use `LabRole`. LocalStack Hobby has no HTTP API, so it is not used.
 - **Terraform state** (ADR-0001) lives in each person's own S3 bucket (`infrastructure/bootstrap`); never commit it.
-- **Lambdas** (ADR-0002): one per handler. A handler is the Java class/method Lambda runs; not every handler is an HTTP endpoint.
+- **Lambdas** (ADR-0002): one per handler. Names have at most 32 characters (AWS allows 64 with the prefix). Triggers call the alias `live`, never the bare function, or SnapStart has no effect. A handler is the Java class/method Lambda runs; not every handler is an HTTP endpoint.
 - **API Gateway** HTTP APIs time out after 30 s; long jobs must be asynchronous.
 
 ## Workflow

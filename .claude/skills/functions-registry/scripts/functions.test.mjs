@@ -81,6 +81,14 @@ test('detects duplicates, typos and a handler that does not match entry', async 
   await rm(root, { recursive: true })
 })
 
+test('a name that would not fit in AWS with its prefix is an error', async () => {
+  const root = await repo([create])
+  const named = (length) => validate({ functions: [{ ...create, name: 'reservations-'.padEnd(length, 'x') }] }, { backendDir: join(root, 'backend') }).errors
+  assert.deepEqual(named(32), [])
+  assert.match(named(33).join('\n'), /at most 32 characters/)
+  await rm(root, { recursive: true })
+})
+
 test('requires auth for HTTP, consumes for SQS and a service that matches the module', async () => {
   const root = await repo([create, record])
   const { errors } = validate(

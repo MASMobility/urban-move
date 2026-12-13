@@ -67,7 +67,7 @@ There are two kinds of mart:
 | History | No | Marts | Read-only. |
 | Operational analytics | No | Marts and CloudWatch | Read-only. |
 
-The three tables use **DynamoDB in on-demand mode**: conditional writes and transactions are built in, there is no VPC or connection pool to manage from Lambda (unlike RDS or Aurora, which would need RDS Proxy), and an idle table costs almost nothing. Point-in-time recovery is on, and each table's change stream publishes its events through EventBridge Pipes, so an event goes out whenever its write succeeds. TTL is only a cleanup safety net; EventBridge Scheduler handles reservation expiry on time.
+The three tables use **DynamoDB in on-demand mode**: conditional writes and transactions are built in, there is no VPC or connection pool to manage from Lambda (unlike RDS or Aurora, which would need RDS Proxy), and an idle table costs almost nothing. Point-in-time recovery is on, and each table's change stream publishes its events through EventBridge Pipes, so an event goes out whenever its write succeeds. TTL only cleans up published event items (ADR-0006); EventBridge Scheduler handles reservation expiry on time.
 
 ### How each race is guarded
 

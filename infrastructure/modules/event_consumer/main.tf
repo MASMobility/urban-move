@@ -96,7 +96,7 @@ module "function" {
 
 resource "aws_lambda_event_source_mapping" "this" {
   event_source_arn                   = aws_sqs_queue.this.arn
-  function_name                      = module.function.function_arn
+  function_name                      = module.function.alias_arn
   batch_size                         = var.batch_size
   maximum_batching_window_in_seconds = var.max_batching_window_seconds
   function_response_types            = ["ReportBatchItemFailures"]

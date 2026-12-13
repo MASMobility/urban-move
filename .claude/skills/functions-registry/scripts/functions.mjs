@@ -42,6 +42,9 @@ const TRIGGER_KEYS = {
   s3: ['type', 'bucket', 'prefix'],
 }
 
+// A Lambda and its IAM role allow 64 characters, and Terraform prefixes the name with
+// "urbanmove-<owner, up to 16>-<env, up to 4>-" (32 characters).
+const MAX_NAME = 32
 const KEBAB = /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/
 const EVENT = /^[A-Z][A-Za-z0-9]+$/
 const HANDLER = /^([a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)*)\.([A-Z][A-Za-z0-9_]*)::([a-zA-Z_][A-Za-z0-9_]*)$/
@@ -79,8 +82,8 @@ export function validate(registry, { backendDir, handlerFiles = [] }) {
     }
 
     // Identity
-    if (typeof fn.name !== 'string' || !KEBAB.test(fn.name) || fn.name.length > 64) {
-      bad('"name" must be kebab-case and at most 64 characters.')
+    if (typeof fn.name !== 'string' || !KEBAB.test(fn.name) || fn.name.length > MAX_NAME) {
+      bad(`"name" must be kebab-case and at most ${MAX_NAME} characters (AWS allows 64, prefix included).`)
     } else if (names.has(fn.name)) {
       bad(`duplicate name (also at #${names.get(fn.name)}).`)
     } else {

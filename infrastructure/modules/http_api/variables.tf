@@ -57,9 +57,10 @@ variable "jwt" {
 }
 
 variable "device_authorizer" {
-  description = "Lambda REQUEST authorizer that checks the per-device key (x-api-key, as in api.json) on telemetry routes. Null skips it."
+  description = "Lambda REQUEST authorizer that checks the per-device key (x-api-key, as in api.json) on telemetry routes: function_name, alias_name and invoke_arn are outputs of its lambda_function. Null skips it."
   type = object({
     function_name     = string
+    alias_name        = string
     invoke_arn        = string
     header            = optional(string, "x-api-key")
     cache_ttl_seconds = optional(number, 300)

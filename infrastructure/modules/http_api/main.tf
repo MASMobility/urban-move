@@ -90,6 +90,7 @@ resource "aws_lambda_permission" "device_authorizer" {
   statement_id  = "AllowApiGatewayAuthorizer"
   action        = "lambda:InvokeFunction"
   function_name = var.device_authorizer.function_name
+  qualifier     = var.device_authorizer.alias_name
   principal     = "apigateway.amazonaws.com"
   source_arn    = "${aws_apigatewayv2_api.this.execution_arn}/authorizers/${aws_apigatewayv2_authorizer.device[0].id}"
 }
