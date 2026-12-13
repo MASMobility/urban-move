@@ -1,5 +1,5 @@
 variable "name" {
-  description = "Full Pipe name, already prefixed (e.g. urbanmove-sergio-dev-reservations-outbox). The DLQ is <name>-dlq."
+  description = "Full Pipe name, already prefixed (e.g. urbanmove-<owner>-dev-reservations-outbox). The DLQ is <name>-dlq."
   type        = string
 }
 

@@ -26,9 +26,14 @@ Two things to keep in mind:
 ```text
 infrastructure/
 ├── bootstrap/   # per-person S3 bucket for Terraform state (its own state stays local)
-├── envs/dev/    # root that wires Cognito, API, bus, tables, lake and Lambdas
+├── envs/dev/    # where and how to deploy: provider, state backend, per-person inputs, the dev values of the stack
+├── stack/       # what UrbanMove is: wires Cognito, API, bus, tables, lake and Lambdas from the modules
 └── modules/     # reusable building blocks (below), each with tests/ run by `terraform test`
 ```
+
+`envs/dev` is the folder you run Terraform from. It builds the tags (its provider applies them as `default_tags`)
+and calls `stack` once with the values of that environment. Another environment is a sibling of `envs/dev` with
+its own values; the wiring stays in `stack`.
 
 Nobody keeps UrbanMove deployed all the time: each person deploys to their own account or Academy session when
 they need it, and destroys it afterwards (ADR-0002). So each person has **their own** state bucket, with S3
@@ -86,16 +91,16 @@ per-device key of `POST /telemetry/readings` is a Lambda REQUEST authorizer (`te
 reading `x-api-key`, the header named in `docs/contracts/api.json` (cached 300 s, ADR-0007). That route is not
 a Lambda: it is a `Kinesis-PutRecord` integration to the `telemetry` stream. It uses `authorization_type = "CUSTOM"` with `device_authorizer_id`. The tighter per-device
 limit is a `route_throttling` entry. User, staff and admin routes use the Cognito `JWT` authorizer
-(`jwt_authorizer_id`), which `envs/dev` wires once TF-03 lands.
+(`jwt_authorizer_id`), which `stack` wires once TF-03 lands.
 
-**Bus and consumers (TF-05).** `envs/dev` creates the bus, an SNS topic `<prefix>-alarms` (optional email
+**Bus and consumers (TF-05).** `stack` creates the bus, an SNS topic `<prefix>-alarms` (optional email
 subscription, `alarm_email`) that every DLQ alarm notifies, and one `event_consumer` per `implemented` `sqs`
 function of the registry: queue `<prefix>-<trigger.queue>`, rule on its `consumes`, `events:PutEvents` on the bus
 when it `publishes`, jar at `backend/<service>/target/<service>.jar`. Mart builders (`data-platform-build-*`)
 are left to TF-10 because they need their mart table (`mart_builder`); IAM from `uses` comes with the resources
 it points to (service tables since TF-06; marts, buckets and Athena with TF-07/10).
 
-**Service tables (TF-06).** `envs/dev` creates `reservations` (GSI `by-user`, TTL `ttl`), `maintenance-orders`
+**Service tables (TF-06).** `stack` creates `reservations` (GSI `by-user`, TTL `ttl`), `maintenance-orders`
 (GSI `by-status`) and `relocation-orders`, each with a `NEW_IMAGE` stream and its `outbox_pipe` to the bus.
 Consumers that `use` one of them get its table name (`TABLE_<NAME>`) and the IAM actions of their access level.
 

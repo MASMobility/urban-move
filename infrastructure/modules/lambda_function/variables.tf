@@ -1,5 +1,5 @@
 variable "name" {
-  description = "Full function name, already prefixed (e.g. urbanmove-sergio-dev-reservations-create)."
+  description = "Full function name, already prefixed (e.g. urbanmove-<owner>-dev-reservations-create)."
   type        = string
 }
 
