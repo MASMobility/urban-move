@@ -11,6 +11,7 @@ How to write here (so merges do not clash):
 - 2026-10-24 (Marcial): `backend/functions.json` designs 66 functions in 16 services, all `planned` (no Java code yet). Folders `frontend/`, `backend/`, `db/`, `infrastructure/` exist; only `backend/README.md` has content.
 - 2026-10-24 (Marcial): the agent harness is set up: skills in `.claude/skills/`, SDD agents for OpenCode (`opencode.jsonc`) and Claude Code (`.claude/agents/`), check with `python scripts/check_harness.py`.
 - 2026-12-08 (Sergio): added skill `aws-emulator` (AWS Agent Toolkit, recommended by aws/aws-emulator) to .claude/skills/; it covers AWS Emulator, an alternative to LocalStack for ADR-0001. See its PROVENANCE.md.
+- 2026-12-08 (Marcial): OpenCode removed (the whole team uses Claude Pro): `opencode.jsonc` and `.opencode/` deleted, each SDD agent prompt now lives in its `.claude/agents/*.md`; earlier OpenCode lines and `scripts/check_harness.py` are gone.
 - 2026-12-08 (Sergio): TF-01 done (fmt + validate pass, no apply yet): `infrastructure/bootstrap` (per-person S3 state bucket, native lockfile) and `infrastructure/envs/dev` (provider, owner prefix, tags, LabRole lookup, SSM secrets). ADR-0002 means each person deploys on demand; per-person remote state fits it.
 - 2026-12-08 (Sergio): `docs/terraform-base-environment.drawio` shows TF-01 (state bucket, SSM, LabRole) solid and TF-03..TF-07 dashed; update it as each TF card lands. The skill's `drawio_url.py --open` fails on Windows: open the printed URL by hand.
 - 2026-12-08 (Sergio): TF-02 done on branch feature/reusable_modules_TF-02: `infrastructure/modules/` lambda_function (base), http_lambda, event_consumer, scheduled_lambda, dynamodb_table, mart_builder; 14 `terraform test` runs pass with a mock provider. Not applied (no jars yet). Authorizer, s3 and Kinesis triggers left to TF-04/07/09.
@@ -19,7 +20,9 @@ How to write here (so merges do not clash):
 - 2026-12-10 (Sergio): TF-05 done on branch feature/event_bus_TF-05 (fmt, validate, all module tests pass; no apply): module `event_bus` (bus + 7-day archive), DLQ alarm in `event_consumer`, `envs/dev` wires bus, `<prefix>-alarms` SNS topic and one consumer per implemented sqs function of the registry (none yet: all planned).
 - 2026-12-10 (Sergio): TF-06 done on branch feature/event_bus_TF-05: three service tables + module `outbox_pipe` (stream -> Pipe -> bus, DLQ + alarm); applied and tested end to end on AWS Emulator (outbox event reaches the bus, conditional writes and lock transaction reject the loser, GSIs work).
 
+
 ## Decisions (and why)
+- 2026-12-08 (Marcial): OpenCode removed (the whole team uses Claude Pro): `opencode.jsonc` and `.opencode/` deleted, each SDD agent prompt now lives in its `.claude/agents/*.md`; earlier OpenCode lines and `scripts/check_harness.py` are gone.
 - 2026-10-24 (Marcial): architecture is stateless serverless microservices (see AGENTS.md). Every Lambda is registered in `backend/functions.json`; the registry may run ahead of the code with `status: planned`.
 - 2026-10-24 (Marcial): everything in the repository is written in English (code, READMEs, ADRs, specs, registry, skills, agents) to save tokens and keep one language; chat with the team can be Spanish.
 - 2026-10-24 (Marcial): ADR-0001 same Terraform on LocalStack (local) and AWS (Academy/real); ADR-0002 Terraform state local per person; ADR-0003 one Lambda per handler (a handler is the Java entry point, not an endpoint). See docs/adr/.
