@@ -1,4 +1,3 @@
-# Python dependencies for the diagram skill (aws-architecture-diagram) and scripts/check_harness.py
+# Python dependencies for the diagram skill (aws-architecture-diagram)
 # Install: python -m pip install -r requirements.txt   (on Windows: py -m pip ...)
 defusedxml>=0.7.1
-PyYAML>=6.0
