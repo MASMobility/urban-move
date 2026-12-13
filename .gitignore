@@ -27,6 +27,8 @@ replay_pid*
 .terraform/
 *.tfstate
 *.tfstate.*
+# Reusable modules do not pin providers; only stacks (bootstrap, envs/*) commit their lock file
+infrastructure/modules/**/.terraform.lock.hcl
 *.tfvars
 !*.tfvars.example
 crash.log
@@ -37,3 +39,6 @@ crash.log
 .env
 .env.*
 !.env.example
+
+# Per-person Terraform backend config (bucket name contains the account id)
+backend.hcl

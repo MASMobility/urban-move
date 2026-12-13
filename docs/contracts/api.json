@@ -1,0 +1,5867 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "UrbanMove API",
+    "version": "1.0.0",
+    "summary": "Public HTTP contract of the 15 UrbanMove microservices behind one API Gateway.",
+    "description": "Event-driven, serverless architecture on AWS: every service runs on Lambda behind one API Gateway. Services publish domain events to EventBridge (telemetry travels on Kinesis). The Ingest Lambda lands every event in the S3 data lake (raw -> trusted -> curated), which holds the complete history. Fast marts (Fleet, Rides, Booking, Alerts) are built straight from the bus and lag events by 1-2 seconds; analytical marts (Users, Maintenance, Operations, Demand) are built from the lake's curated zone and lag by minutes. Only Reservations, Maintenance orders and Relocation orders own a table, because each must refuse a competing action at once (a conditional write). Every other service is stateless: it reads marts, the lake or Cognito, and writes events. A mart may inform a decision only when a wrong answer is caught and fixed afterwards (compensation). Each operation documents its contract with three extensions: x-roles (Cognito groups allowed), x-reads-marts (marts the operation queries) and x-emits-events (domain events it publishes). Writes that only publish an event answer 202 Accepted, because the read side updates asynchronously."
+  },
+  "servers": [
+    {
+      "url": "https://{apiId}.execute-api.{region}.amazonaws.com",
+      "description": "API Gateway HTTP API",
+      "variables": {
+        "apiId": {
+          "default": "abc123"
+        },
+        "region": {
+          "default": "us-east-1"
+        }
+      }
+    }
+  ],
+  "security": [
+    {
+      "cognitoJwt": []
+    }
+  ],
+  "tags": [
+    {
+      "name": "Identity",
+      "description": "Thin Lambda over Cognito: registration, login with MFA, sessions and roles.",
+      "x-runtime": "Lambda + Cognito",
+      "x-storage": "None: credentials, sessions and roles live in Cognito."
+    },
+    {
+      "name": "Profiles",
+      "description": "User data, preferences, validation and logical deletion. Issues no tokens and controls no sessions.",
+      "x-runtime": "Lambda + API Gateway",
+      "x-storage": "None: profile attributes live in Cognito; the restricted curated/profiles table in the lake is rebuilt from Cognito for analytics."
+    },
+    {
+      "name": "Zones",
+      "description": "Catalog of operating areas and parking zones, with the parking and riding restrictions inside them.",
+      "x-runtime": "Lambda + API Gateway",
+      "x-storage": "None: admin edits are ZoneChanged events; the Zone catalog builder writes the current catalog to curated/zones in S3, read through a cache."
+    },
+    {
+      "name": "Inventory",
+      "description": "Vehicles as assets: identifier, type, model, purchase date and administrative status. Handles retirement.",
+      "x-runtime": "Lambda + API Gateway",
+      "x-storage": "None: asset records come from VehiclePurchased into the Fleet mart."
+    },
+    {
+      "name": "Availability",
+      "description": "Which vehicles can be reserved right now, and where. Reads the Fleet mart; it locks nothing. Staff can take a vehicle off the street without a task.",
+      "x-runtime": "Lambda + API Gateway",
+      "x-storage": "None: reads the Fleet mart (fast, 1-2 s behind)."
+    },
+    {
+      "name": "Telemetry",
+      "description": "Vehicle readings: ingestion, latest values, and detection of low battery, faults and anomalous use.",
+      "x-runtime": "Lambda + Kinesis",
+      "x-storage": "None: readings go Kinesis -> Firehose -> S3; latest values flow to the Fleet mart. Rules read the previous reading and the open ride from the Fleet and Rides marts."
+    },
+    {
+      "name": "Reservations",
+      "description": "Creates, confirms, cancels and expires reservations, and guarantees a vehicle is never reserved twice.",
+      "x-runtime": "Lambda + API Gateway",
+      "x-storage": "DynamoDB: one item per vehicle that is reserved or being ridden. A conditional write refuses a second reservation; the item stays until the ride finishes."
+    },
+    {
+      "name": "Rides",
+      "description": "Starts and finishes rides; calculates duration, start and end zone and preliminary cost. Every ride starts from a reservation.",
+      "x-runtime": "Lambda + API Gateway",
+      "x-storage": "None: rideId derives from reservationId, so repeats are the same ride; the ride start is read from the Rides mart; consumers keep the first RideFinished per rideId."
+    },
+    {
+      "name": "Incidents",
+      "description": "Breakdowns, vandalism, blocked or missing vehicles and other incidents reported by users and staff.",
+      "x-runtime": "Lambda + API Gateway",
+      "x-storage": "None: each report is an event."
+    },
+    {
+      "name": "Maintenance orders",
+      "description": "Withdrawal, recharge, repair, scheduled maintenance, assignment and return to service.",
+      "x-runtime": "Lambda + API Gateway",
+      "x-storage": "DynamoDB: open orders plus one lock item per vehicle, so a vehicle never has two open orders and two mechanics never take the same order."
+    },
+    {
+      "name": "Relocation orders",
+      "description": "Moves vehicles between zones, from manual orders or the demand rule.",
+      "x-runtime": "Lambda + API Gateway",
+      "x-storage": "DynamoDB: open orders; accepting is a conditional write so two crews never take the same order."
+    },
+    {
+      "name": "Acquisitions",
+      "description": "Registers purchased, leased or donated vehicles and publishes them for Inventory and analytics.",
+      "x-runtime": "Lambda + API Gateway",
+      "x-storage": "None: vehicleId and eventId derive from the serial number, so a retry produces the same event."
+    },
+    {
+      "name": "History",
+      "description": "Independent read-only history of reservations, rides, incidents, maintenance and operations.",
+      "x-runtime": "Lambda + API Gateway",
+      "x-storage": "None: queries marts."
+    },
+    {
+      "name": "Notifications",
+      "description": "Tells users, maintenance and operations about reservations, incidents, orders and recoverable errors. Mostly event-driven.",
+      "x-runtime": "Lambda + SES/SNS",
+      "x-storage": "None: addresses and the push endpoint live in Cognito; availability alerts are events, read back from the Alerts mart."
+    },
+    {
+      "name": "Operational analytics",
+      "description": "Aggregated demand, occupancy, availability and operational performance from the data marts, for the dashboard.",
+      "x-runtime": "Lambda + API Gateway",
+      "x-storage": "None: query layer over marts and CloudWatch."
+    }
+  ],
+  "paths": {
+    "/identity/register": {
+      "post": {
+        "tags": [
+          "Identity"
+        ],
+        "operationId": "registerUser",
+        "summary": "Register a new user",
+        "description": "Cognito SignUp. The account stays unconfirmed until the emailed code is sent to /identity/register/confirm. Name, email and phone are stored as Cognito user attributes.",
+        "security": [],
+        "x-roles": [
+          "public"
+        ],
+        "x-reads-marts": [],
+        "x-emits-events": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Account created, pending confirmation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegisterResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      }
+    },
+    "/identity/register/confirm": {
+      "post": {
+        "tags": [
+          "Identity"
+        ],
+        "operationId": "confirmRegistration",
+        "summary": "Confirm a new account with the emailed code",
+        "security": [],
+        "x-roles": [
+          "public"
+        ],
+        "x-reads-marts": [],
+        "x-emits-events": [
+          "UserRegistered"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterConfirm"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Account confirmed"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          }
+        },
+        "description": "Confirms the account. Cognito's post-confirmation trigger publishes UserRegistered with the userId and role only; no personal data travels in events."
+      }
+    },
+    "/identity/login": {
+      "post": {
+        "tags": [
+          "Identity"
+        ],
+        "operationId": "login",
+        "summary": "Log in with email and password (first step)",
+        "description": "MFA is required for every account, so this never returns tokens. It returns a challenge: SOFTWARE_TOKEN_MFA (send a code to /identity/login/mfa) or, until an authenticator app is enrolled, MFA_SETUP (continue at /identity/mfa/setup).",
+        "security": [],
+        "x-roles": [
+          "public"
+        ],
+        "x-reads-marts": [],
+        "x-emits-events": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "MFA challenge",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthChallenge"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      }
+    },
+    "/identity/login/mfa": {
+      "post": {
+        "tags": [
+          "Identity"
+        ],
+        "operationId": "completeMfaLogin",
+        "summary": "Log in, second step: send the authenticator code",
+        "security": [],
+        "x-roles": [
+          "public"
+        ],
+        "x-reads-marts": [],
+        "x-emits-events": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MfaCode"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Cognito tokens",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthTokens"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      }
+    },
+    "/identity/mfa/setup": {
+      "post": {
+        "tags": [
+          "Identity"
+        ],
+        "operationId": "startMfaSetup",
+        "summary": "Get the secret to enrol an authenticator app",
+        "description": "Needs the session from an MFA_SETUP challenge. The app shows otpauthUri as a QR code or link.",
+        "security": [],
+        "x-roles": [
+          "public"
+        ],
+        "x-reads-marts": [],
+        "x-emits-events": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MfaSetupRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Enrolment secret",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MfaSetup"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      }
+    },
+    "/identity/mfa/setup/verify": {
+      "post": {
+        "tags": [
+          "Identity"
+        ],
+        "operationId": "verifyMfaSetup",
+        "summary": "Confirm the enrolment with a first code and finish logging in",
+        "description": "Send the session returned by /identity/mfa/setup.",
+        "security": [],
+        "x-roles": [
+          "public"
+        ],
+        "x-reads-marts": [],
+        "x-emits-events": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MfaCode"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Cognito tokens",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthTokens"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      }
+    },
+    "/identity/refresh": {
+      "post": {
+        "tags": [
+          "Identity"
+        ],
+        "operationId": "refreshSession",
+        "summary": "Get new tokens from a refresh token",
+        "security": [],
+        "x-roles": [
+          "public"
+        ],
+        "x-reads-marts": [],
+        "x-emits-events": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefreshRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "New tokens",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthTokens"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      }
+    },
+    "/identity/logout": {
+      "post": {
+        "tags": [
+          "Identity"
+        ],
+        "operationId": "logout",
+        "summary": "Log out and revoke the session",
+        "description": "Cognito GlobalSignOut: revokes the refresh token on every device. An access token already issued still passes the API Gateway JWT check until it expires, so keep its lifetime short and discard it on the client.",
+        "x-roles": [
+          "users",
+          "staff",
+          "admin"
+        ],
+        "x-reads-marts": [],
+        "x-emits-events": [],
+        "responses": {
+          "204": {
+            "description": "Logged out"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      }
+    },
+    "/identity/me": {
+      "get": {
+        "tags": [
+          "Identity"
+        ],
+        "operationId": "getCurrentUser",
+        "summary": "Current user's id and roles",
+        "x-roles": [
+          "users",
+          "staff",
+          "admin"
+        ],
+        "x-reads-marts": [],
+        "x-emits-events": [],
+        "responses": {
+          "200": {
+            "description": "Current user",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Me"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      }
+    },
+    "/identity/users/{userId}/role": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/UserId"
+        }
+      ],
+      "put": {
+        "tags": [
+          "Identity"
+        ],
+        "operationId": "setUserRole",
+        "summary": "Put a user in a Cognito group",
+        "x-roles": [
+          "admin"
+        ],
+        "x-reads-marts": [],
+        "x-emits-events": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoleChange"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Role updated"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/profiles/me": {
+      "get": {
+        "tags": [
+          "Profiles"
+        ],
+        "operationId": "getMyProfile",
+        "summary": "Get my profile",
+        "x-roles": [
+          "users",
+          "staff",
+          "admin"
+        ],
+        "x-reads-marts": [
+          "Users"
+        ],
+        "x-emits-events": [],
+        "responses": {
+          "200": {
+            "description": "Profile",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Profile"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        },
+        "description": "Profile attributes come from Cognito, so they are always current; totalRides comes from the Users mart."
+      },
+      "patch": {
+        "tags": [
+          "Profiles"
+        ],
+        "operationId": "updateMyProfile",
+        "summary": "Update my profile",
+        "description": "Validates and writes the attributes to Cognito, then publishes ProfileUpdated with the names of the changed fields only. The profile snapshot in the lake is rebuilt from Cognito.",
+        "x-roles": [
+          "users",
+          "staff",
+          "admin"
+        ],
+        "x-reads-marts": [],
+        "x-emits-events": [
+          "ProfileUpdated"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProfileUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated profile",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Profile"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Profiles"
+        ],
+        "operationId": "deactivateMyProfile",
+        "summary": "Deactivate my account (logical delete)",
+        "description": "Logical deletion: marks the profile as deactivated without erasing its history, and publishes ProfileDeactivated. Identity disables the login and revokes every session; Reservations cancels any active reservation.",
+        "x-roles": [
+          "users",
+          "staff",
+          "admin"
+        ],
+        "x-reads-marts": [],
+        "x-emits-events": [
+          "ProfileDeactivated"
+        ],
+        "responses": {
+          "202": {
+            "$ref": "#/components/responses/Accepted"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      }
+    },
+    "/profiles/{userId}": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/UserId"
+        }
+      ],
+      "get": {
+        "tags": [
+          "Profiles"
+        ],
+        "operationId": "getProfile",
+        "summary": "Get any user's profile",
+        "x-roles": [
+          "admin"
+        ],
+        "x-reads-marts": [
+          "Users"
+        ],
+        "x-emits-events": [],
+        "responses": {
+          "200": {
+            "description": "Profile",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Profile"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        },
+        "description": "Profile attributes come from Cognito; totalRides from the Users mart."
+      },
+      "delete": {
+        "tags": [
+          "Profiles"
+        ],
+        "operationId": "deactivateProfile",
+        "summary": "Deactivate any user's account (logical delete)",
+        "description": "Logical deletion: marks the profile as deactivated without erasing its history, and publishes ProfileDeactivated. Identity disables the login and revokes every session; Reservations cancels any active reservation.",
+        "x-roles": [
+          "admin"
+        ],
+        "x-reads-marts": [
+          "Users"
+        ],
+        "x-emits-events": [
+          "ProfileDeactivated"
+        ],
+        "responses": {
+          "202": {
+            "$ref": "#/components/responses/Accepted"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/zones": {
+      "get": {
+        "tags": [
+          "Zones"
+        ],
+        "operationId": "listZones",
+        "summary": "List operating areas and parking zones, with their restrictions",
+        "security": [],
+        "x-roles": [
+          "public"
+        ],
+        "x-reads-marts": [],
+        "x-emits-events": [],
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/ZoneKind"
+            }
+          },
+          {
+            "name": "parentZoneId",
+            "in": "query",
+            "required": false,
+            "description": "Parking zones inside this operating area.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Zones",
+            "headers": {
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Zone"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "description": "Read from the zone catalog in curated/zones (S3) through a cache."
+      }
+    },
+    "/zones/lookup": {
+      "get": {
+        "tags": [
+          "Zones"
+        ],
+        "operationId": "lookupPosition",
+        "summary": "Which zone a point is in, and whether a ride can end there",
+        "description": "Point-in-polygon over the cached catalog. Used by the app before finishing a ride, and by Rides and Telemetry.",
+        "security": [],
+        "x-roles": [
+          "public"
+        ],
+        "x-reads-marts": [],
+        "x-emits-events": [],
+        "parameters": [
+          {
+            "name": "lat",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "number",
+              "minimum": -90,
+              "maximum": 90
+            }
+          },
+          {
+            "name": "lng",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "number",
+              "minimum": -180,
+              "maximum": 180
+            }
+          },
+          {
+            "name": "at",
+            "in": "query",
+            "required": false,
+            "description": "Time to evaluate scheduled restrictions; default now.",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Zones and active restrictions at that point",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ZoneLookup"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          }
+        }
+      }
+    },
+    "/zones/{zoneId}": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/ZoneId"
+        }
+      ],
+      "get": {
+        "tags": [
+          "Zones"
+        ],
+        "operationId": "getZone",
+        "summary": "Get a zone",
+        "security": [],
+        "x-roles": [
+          "public"
+        ],
+        "x-reads-marts": [],
+        "x-emits-events": [],
+        "responses": {
+          "200": {
+            "description": "Zone",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Zone"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        },
+        "description": "Read from the zone catalog through a cache."
+      },
+      "put": {
+        "tags": [
+          "Zones"
+        ],
+        "operationId": "upsertZone",
+        "summary": "Create or replace a zone and its restrictions",
+        "description": "Validates the geometry (a parking zone inside its operating area, restrictions inside their zone) and publishes ZoneChanged. The Zone catalog builder writes the new version to curated/zones within seconds. If-Match is checked against the catalog's current version; zones change rarely, so a simultaneous edit by two admins is last-write-wins.",
+        "x-roles": [
+          "admin"
+        ],
+        "x-reads-marts": [],
+        "x-emits-events": [
+          "ZoneChanged"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IfMatch"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ZoneUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "$ref": "#/components/responses/Accepted"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "412": {
+            "$ref": "#/components/responses/PreconditionFailed"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Zones"
+        ],
+        "operationId": "deleteZone",
+        "summary": "Delete a zone",
+        "description": "Publishes ZoneChanged with changeType deleted. Vehicles parked there keep their position until relocated.",
+        "x-roles": [
+          "admin"
+        ],
+        "x-reads-marts": [],
+        "x-emits-events": [
+          "ZoneChanged"
+        ],
+        "responses": {
+          "202": {
+            "$ref": "#/components/responses/Accepted"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/inventory/vehicles": {
+      "get": {
+        "tags": [
+          "Inventory"
+        ],
+        "operationId": "listVehicles",
+        "summary": "List fleet assets",
+        "description": "Asset records only. For operational status, battery or location use /availability/fleet.",
+        "x-roles": [
+          "staff",
+          "admin"
+        ],
+        "x-reads-marts": [
+          "Fleet"
+        ],
+        "x-emits-events": [],
+        "parameters": [
+          {
+            "name": "adminStatus",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/AdminStatus"
+            }
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/VehicleType"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          },
+          {
+            "$ref": "#/components/parameters/NextToken"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Assets",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssetList"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        }
+      }
+    },
+    "/inventory/vehicles/{vehicleId}": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/VehicleId"
+        }
+      ],
+      "get": {
+        "tags": [
+          "Inventory"
+        ],
+        "operationId": "getVehicle",
+        "summary": "Get a vehicle asset",
+        "x-roles": [
+          "staff",
+          "admin"
+        ],
+        "x-reads-marts": [
+          "Fleet"
+        ],
+        "x-emits-events": [],
+        "responses": {
+          "200": {
+            "description": "Asset",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Asset"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/inventory/vehicles/{vehicleId}/retire": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/VehicleId"
+        }
+      ],
+      "post": {
+        "tags": [
+          "Inventory"
+        ],
+        "operationId": "retireVehicle",
+        "summary": "Retire a vehicle from the fleet",
+        "x-roles": [
+          "admin"
+        ],
+        "x-reads-marts": [
+          "Fleet"
+        ],
+        "x-emits-events": [
+          "VehicleRetired"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RetireRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "$ref": "#/components/responses/Accepted"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        },
+        "description": "Publishes VehicleRetired. Returns 409 when the Fleet mart shows the vehicle already retired or in use. A duplicate that slips through is harmless: retiring is idempotent. Reservations cancels any active reservation on the vehicle."
+      }
+    },
+    "/availability/fleet": {
+      "get": {
+        "tags": [
+          "Availability"
+        ],
+        "operationId": "listFleetState",
+        "summary": "Search the fleet by operational status or condition",
+        "x-roles": [
+          "staff",
+          "admin"
+        ],
+        "x-reads-marts": [
+          "Fleet",
+          "Maintenance"
+        ],
+        "x-emits-events": [],
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/VehicleStatus"
+            }
+          },
+          {
+            "name": "condition",
+            "in": "query",
+            "required": false,
+            "description": "Health flag, independent of status: an available vehicle can also have low battery.",
+            "schema": {
+              "$ref": "#/components/schemas/VehicleCondition"
+            }
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/VehicleType"
+            }
+          },
+          {
+            "name": "zoneId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          },
+          {
+            "$ref": "#/components/parameters/NextToken"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Vehicles",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VehicleList"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        }
+      }
+    },
+    "/availability/fleet/{vehicleId}": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/VehicleId"
+        }
+      ],
+      "get": {
+        "tags": [
+          "Availability"
+        ],
+        "operationId": "getVehicleAvailability",
+        "summary": "Get a vehicle's current state",
+        "description": "Read from the Fleet mart, 1-2 seconds behind events.",
+        "x-roles": [
+          "users",
+          "staff",
+          "admin"
+        ],
+        "x-reads-marts": [],
+        "x-emits-events": [],
+        "responses": {
+          "200": {
+            "description": "Vehicle state",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VehicleState"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/availability/fleet/{vehicleId}/status": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/VehicleId"
+        }
+      ],
+      "put": {
+        "tags": [
+          "Availability"
+        ],
+        "operationId": "changeVehicleStatus",
+        "summary": "Take a vehicle off the street without a task, or put it back",
+        "description": "Staff only. newStatus removed takes an available vehicle off the street (e.g. works on the pavement); available puts a removed vehicle back. Other statuses follow reservations, rides and orders and cannot be set here. Returns 409 when the Fleet mart shows the vehicle in another status. Publishes VehicleStatusChanged; Reservations cancels any reservation the change catches.",
+        "x-roles": [
+          "staff",
+          "admin"
+        ],
+        "x-reads-marts": [],
+        "x-emits-events": [
+          "VehicleStatusChanged"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StatusChange"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "$ref": "#/components/responses/Accepted"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      }
+    },
+    "/availability/zones": {
+      "get": {
+        "tags": [
+          "Availability"
+        ],
+        "operationId": "listZoneAvailability",
+        "summary": "Free vehicles per parking zone",
+        "description": "One entry per parking zone with its free-vehicle counts, for the map. Filtering by a parking zone returns that zone with its free vehicles; filtering by an operating area returns every parking zone inside it. The client centres the map with center and bbox and draws the zone polygons from /zones.",
+        "x-roles": [
+          "users",
+          "staff",
+          "admin"
+        ],
+        "x-reads-marts": [
+          "Fleet"
+        ],
+        "x-emits-events": [],
+        "parameters": [
+          {
+            "name": "zoneId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Drop-off points",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ZoneAvailability"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/availability/position": {
+      "get": {
+        "tags": [
+          "Availability"
+        ],
+        "operationId": "searchAvailableVehicles",
+        "summary": "Find free vehicles within a radius of a point",
+        "description": "Spatial query on the Fleet mart. To browse by zone use /availability/zones.",
+        "x-roles": [
+          "users",
+          "staff",
+          "admin"
+        ],
+        "x-reads-marts": [
+          "Fleet",
+          "Demand"
+        ],
+        "x-emits-events": [],
+        "parameters": [
+          {
+            "name": "lat",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "number",
+              "minimum": -90,
+              "maximum": 90
+            }
+          },
+          {
+            "name": "lng",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "number",
+              "minimum": -180,
+              "maximum": 180
+            }
+          },
+          {
+            "name": "radiusM",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 50,
+              "maximum": 5000,
+              "default": 500
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Free vehicles, closest first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Vehicle"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      }
+    },
+    "/telemetry/readings": {
+      "post": {
+        "tags": [
+          "Telemetry"
+        ],
+        "operationId": "ingestTelemetry",
+        "summary": "Send a batch of vehicle readings",
+        "description": "API Gateway puts the batch on the Kinesis stream (TelemetryReported records). Firehose stores every reading in the lake and the Fleet mart keeps the latest. The Telemetry rules Lambda checks each reading against the previous one and the open ride (read from the Fleet and Rides marts) and publishes VehicleBatteryLow or VehicleAnomalyDetected. Called by vehicle devices.",
+        "security": [
+          {
+            "deviceApiKey": []
+          }
+        ],
+        "x-roles": [
+          "device"
+        ],
+        "x-reads-marts": [],
+        "x-emits-events": [
+          "TelemetryReported",
+          "VehicleBatteryLow",
+          "VehicleAnomalyDetected"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TelemetryBatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "$ref": "#/components/responses/Accepted"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      }
+    },
+    "/telemetry/vehicles/{vehicleId}": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/VehicleId"
+        }
+      ],
+      "get": {
+        "tags": [
+          "Telemetry"
+        ],
+        "operationId": "getVehicleTelemetry",
+        "summary": "Latest battery, location and kilometres of a vehicle",
+        "x-roles": [
+          "staff",
+          "admin"
+        ],
+        "x-reads-marts": [
+          "Fleet"
+        ],
+        "x-emits-events": [],
+        "responses": {
+          "200": {
+            "description": "Latest readings",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VehicleTelemetry"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        },
+        "description": "Latest reading, from the Fleet mart."
+      }
+    },
+    "/telemetry/vehicles/{vehicleId}/battery": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/VehicleId"
+        }
+      ],
+      "get": {
+        "tags": [
+          "Telemetry"
+        ],
+        "operationId": "getVehicleBattery",
+        "summary": "Latest battery level of a vehicle",
+        "description": "Latest reading, from the Fleet mart. Does not expose location.",
+        "x-roles": [
+          "users",
+          "staff",
+          "admin"
+        ],
+        "x-reads-marts": [
+          "Fleet"
+        ],
+        "x-emits-events": [],
+        "responses": {
+          "200": {
+            "description": "Battery level",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BatteryStatus"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/reservations": {
+      "post": {
+        "tags": [
+          "Reservations"
+        ],
+        "operationId": "createReservation",
+        "summary": "Reserve a vehicle",
+        "description": "Checks in the Fleet mart that the vehicle is available, then writes the reservation with a conditional write keyed by vehicleId: if two users reserve the same vehicle at once, the second gets 409. The reservation starts as pending and must be confirmed within 2 minutes; an EventBridge Scheduler schedule per reservation triggers the Reservation expiry Lambda, which emits ReservationExpired. If the vehicle is later withdrawn for maintenance, relocated, removed or retired before the ride starts, Reservations cancels the reservation and, when a similar vehicle is free nearby, reserves it instead (compensation).",
+        "x-roles": [
+          "users"
+        ],
+        "x-reads-marts": [
+          "Fleet"
+        ],
+        "x-emits-events": [
+          "VehicleReserved"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReservationCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Reservation created",
+            "headers": {
+              "Location": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "URL of the new reservation under /history/reservations"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Reservation"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      }
+    },
+    "/reservations/active": {
+      "get": {
+        "tags": [
+          "Reservations"
+        ],
+        "operationId": "getActiveReservations",
+        "summary": "My reservations in progress",
+        "description": "Pending, active and converted (riding) reservations, from the service's own table, so they are current at once. The user is taken from the token. Empty list if there are none. Past reservations are in /history/reservations.",
+        "x-roles": [
+          "users"
+        ],
+        "x-reads-marts": [],
+        "x-emits-events": [],
+        "responses": {
+          "200": {
+            "description": "Current reservations",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Reservation"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      }
+    },
+    "/reservations/{reservationId}/confirm": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/ReservationId"
+        }
+      ],
+      "post": {
+        "tags": [
+          "Reservations"
+        ],
+        "operationId": "confirmReservation",
+        "summary": "Confirm a pending reservation",
+        "description": "Moves the reservation from pending to active with a conditional write and extends expiresAt to 15 minutes from confirmation, replacing its Scheduler schedule. 409 if it is not pending or has already expired.",
+        "x-roles": [
+          "users"
+        ],
+        "x-reads-marts": [],
+        "x-emits-events": [
+          "ReservationConfirmed"
+        ],
+        "responses": {
+          "200": {
+            "description": "Confirmed reservation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Reservation"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      }
+    },
+    "/reservations/{reservationId}/cancel": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/ReservationId"
+        }
+      ],
+      "post": {
+        "tags": [
+          "Reservations"
+        ],
+        "operationId": "cancelReservation",
+        "summary": "Cancel a reservation",
+        "x-roles": [
+          "users"
+        ],
+        "x-reads-marts": [],
+        "x-emits-events": [
+          "ReservationCancelled"
+        ],
+        "responses": {
+          "200": {
+            "description": "Cancelled reservation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Reservation"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        },
+        "description": "Conditional delete of the reservation's item; deletes its Scheduler schedule. 409 if a ride already started from it."
+      }
+    },
+    "/rides": {
+      "post": {
+        "tags": [
+          "Rides"
+        ],
+        "operationId": "startRide",
+        "summary": "Start a ride from a reservation",
+        "description": "Send reservationId to ride your own confirmed reservation, or vehicleId to ride an available vehicle at once: Rides then asks Reservations to reserve, confirm and convert in one step, so the same lock applies. Reservations marks the reservation converted and keeps the vehicle locked until the ride finishes. rideId is derived from reservationId, so a repeated request returns the same ride.",
+        "x-roles": [
+          "users"
+        ],
+        "x-reads-marts": [
+          "Fleet"
+        ],
+        "x-emits-events": [
+          "RideStarted"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RideStart"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Ride started",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ride"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      }
+    },
+    "/rides/active": {
+      "get": {
+        "tags": [
+          "Rides"
+        ],
+        "operationId": "getActiveRides",
+        "summary": "My rides in progress",
+        "description": "Rides in progress, from the Rides mart (1-2 seconds behind). The user is taken from the token. A user may have several open rides at once (e.g. a parent and a child); each is finished separately. Empty list if there are none.",
+        "x-roles": [
+          "users"
+        ],
+        "x-reads-marts": [
+          "Rides"
+        ],
+        "x-emits-events": [],
+        "responses": {
+          "200": {
+            "description": "Open rides",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Ride"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      }
+    },
+    "/rides/{rideId}/finish": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/RideId"
+        }
+      ],
+      "post": {
+        "tags": [
+          "Rides"
+        ],
+        "operationId": "finishRide",
+        "summary": "Finish a ride",
+        "description": "Reads the ride's start from the Rides mart and the vehicle's latest position from the Fleet mart, falling back to endLocation (sent by the phone) when telemetry is stale, with a small GPS tolerance. The ride can end anywhere inside a parking zone except an active no_parking restriction; the server works out the end zone. Rejected with 400 otherwise, and the ride stays open. Calculates duration, distance and preliminary cost and publishes RideFinished; Reservations releases the vehicle. Finishing twice produces the same rideId, and consumers keep the first; if the ride is already finished, the finished ride is returned.",
+        "x-roles": [
+          "users"
+        ],
+        "x-reads-marts": [
+          "Rides",
+          "Fleet"
+        ],
+        "x-emits-events": [
+          "RideFinished"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RideFinish"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Finished ride with price",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ride"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      }
+    },
+    "/history/rides": {
+      "get": {
+        "tags": [
+          "History"
+        ],
+        "operationId": "getMyRideHistory",
+        "summary": "My rides, open and finished",
+        "description": "All rides unless filtered; status=open finds the ride in progress. The mart updates asynchronously, so a change can take a few seconds to appear.",
+        "x-roles": [
+          "users"
+        ],
+        "x-reads-marts": [
+          "Rides",
+          "Users"
+        ],
+        "x-emits-events": [],
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "open",
+                "finished"
+              ]
+            }
+          },
+          {
+            "$ref": "#/components/parameters/From"
+          },
+          {
+            "$ref": "#/components/parameters/To"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          },
+          {
+            "$ref": "#/components/parameters/NextToken"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Rides",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RideList"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      }
+    },
+    "/history/rides/{rideId}": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/RideId"
+        }
+      ],
+      "get": {
+        "tags": [
+          "History"
+        ],
+        "operationId": "getRide",
+        "summary": "Get an open or finished ride",
+        "description": "Read from the Rides mart, which updates asynchronously. Users only see their own rides (404 otherwise); admins see any.",
+        "x-roles": [
+          "users",
+          "admin"
+        ],
+        "x-reads-marts": [
+          "Rides"
+        ],
+        "x-emits-events": [],
+        "responses": {
+          "200": {
+            "description": "Ride",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ride"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/history/reservations": {
+      "get": {
+        "tags": [
+          "History"
+        ],
+        "operationId": "getMyReservationHistory",
+        "summary": "My reservations, current and past",
+        "description": "All statuses unless filtered; the user is taken from the token. The mart updates asynchronously, so a change can take a few seconds to appear.",
+        "x-roles": [
+          "users"
+        ],
+        "x-reads-marts": [
+          "Booking"
+        ],
+        "x-emits-events": [],
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/ReservationStatus"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/From"
+          },
+          {
+            "$ref": "#/components/parameters/To"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          },
+          {
+            "$ref": "#/components/parameters/NextToken"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Reservations",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReservationList"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      }
+    },
+    "/history/reservations/{reservationId}": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/ReservationId"
+        }
+      ],
+      "get": {
+        "tags": [
+          "History"
+        ],
+        "operationId": "getReservation",
+        "summary": "Get a reservation",
+        "description": "Users only see their own (404 otherwise); admins see any.",
+        "x-roles": [
+          "users",
+          "admin"
+        ],
+        "x-reads-marts": [
+          "Booking"
+        ],
+        "x-emits-events": [],
+        "responses": {
+          "200": {
+            "description": "Reservation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Reservation"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/history/users/{userId}/reservations": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/UserId"
+        }
+      ],
+      "get": {
+        "tags": [
+          "History"
+        ],
+        "operationId": "getUserReservationHistory",
+        "summary": "Reservations of a specific user",
+        "x-roles": [
+          "admin"
+        ],
+        "x-reads-marts": [
+          "Booking"
+        ],
+        "x-emits-events": [],
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/ReservationStatus"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/From"
+          },
+          {
+            "$ref": "#/components/parameters/To"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          },
+          {
+            "$ref": "#/components/parameters/NextToken"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Reservations",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReservationList"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/history/users/{userId}/rides": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/UserId"
+        }
+      ],
+      "get": {
+        "tags": [
+          "History"
+        ],
+        "operationId": "getUserRideHistory",
+        "summary": "Rides of a specific user, open and finished",
+        "x-roles": [
+          "admin"
+        ],
+        "x-reads-marts": [
+          "Rides",
+          "Users"
+        ],
+        "x-emits-events": [],
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "open",
+                "finished"
+              ]
+            }
+          },
+          {
+            "$ref": "#/components/parameters/From"
+          },
+          {
+            "$ref": "#/components/parameters/To"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          },
+          {
+            "$ref": "#/components/parameters/NextToken"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Rides",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RideList"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/history/vehicles/{vehicleId}": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/VehicleId"
+        }
+      ],
+      "get": {
+        "tags": [
+          "History"
+        ],
+        "operationId": "getVehicleHistory",
+        "summary": "Maintenance and operations timeline of a vehicle",
+        "x-roles": [
+          "staff",
+          "admin"
+        ],
+        "x-reads-marts": [
+          "Maintenance",
+          "Operations",
+          "Rides"
+        ],
+        "x-emits-events": [],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/From"
+          },
+          {
+            "$ref": "#/components/parameters/To"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Timeline, newest first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TimelineEntry"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/history/maintenance": {
+      "get": {
+        "tags": [
+          "History"
+        ],
+        "operationId": "listMaintenanceOrders",
+        "summary": "All maintenance orders, current and past",
+        "x-roles": [
+          "staff",
+          "admin"
+        ],
+        "x-reads-marts": [
+          "Maintenance"
+        ],
+        "x-emits-events": [],
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/MaintenanceOrderStatus"
+            }
+          },
+          {
+            "name": "assignedTo",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/MaintenanceTaskType"
+            }
+          },
+          {
+            "name": "vehicleId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/From"
+          },
+          {
+            "$ref": "#/components/parameters/To"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          },
+          {
+            "$ref": "#/components/parameters/NextToken"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Orders",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MaintenanceOrderList"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        }
+      }
+    },
+    "/history/maintenance/{orderId}": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/OrderId"
+        }
+      ],
+      "get": {
+        "tags": [
+          "History"
+        ],
+        "operationId": "getMaintenanceOrder",
+        "summary": "Get a maintenance order",
+        "x-roles": [
+          "staff",
+          "admin"
+        ],
+        "x-reads-marts": [
+          "Maintenance"
+        ],
+        "x-emits-events": [],
+        "responses": {
+          "200": {
+            "description": "Order",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MaintenanceOrder"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/history/relocation": {
+      "get": {
+        "tags": [
+          "History"
+        ],
+        "operationId": "listRelocationOrders",
+        "summary": "All relocation orders, current and past",
+        "x-roles": [
+          "staff",
+          "admin"
+        ],
+        "x-reads-marts": [
+          "Operations",
+          "Demand"
+        ],
+        "x-emits-events": [],
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/RelocationOrderStatus"
+            }
+          },
+          {
+            "name": "zoneId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "source",
+            "in": "query",
+            "required": false,
+            "description": "demand_rule lists the orders generated by the system.",
+            "schema": {
+              "$ref": "#/components/schemas/RelocationOrderSource"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/From"
+          },
+          {
+            "$ref": "#/components/parameters/To"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          },
+          {
+            "$ref": "#/components/parameters/NextToken"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Orders",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RelocationOrderList"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        }
+      }
+    },
+    "/history/relocation/{orderId}": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/OrderId"
+        }
+      ],
+      "get": {
+        "tags": [
+          "History"
+        ],
+        "operationId": "getRelocationOrder",
+        "summary": "Get a relocation order",
+        "x-roles": [
+          "staff",
+          "admin"
+        ],
+        "x-reads-marts": [
+          "Operations"
+        ],
+        "x-emits-events": [],
+        "responses": {
+          "200": {
+            "description": "Order",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RelocationOrder"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/history/incidents": {
+      "get": {
+        "tags": [
+          "History"
+        ],
+        "operationId": "getIncidentHistory",
+        "summary": "History of reported incidents",
+        "x-roles": [
+          "staff",
+          "admin"
+        ],
+        "x-reads-marts": [
+          "Maintenance",
+          "Fleet"
+        ],
+        "x-emits-events": [],
+        "parameters": [
+          {
+            "name": "vehicleId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "category",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/IncidentCategory"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/From"
+          },
+          {
+            "$ref": "#/components/parameters/To"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          },
+          {
+            "$ref": "#/components/parameters/NextToken"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Incidents",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IncidentList"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        }
+      }
+    },
+    "/history/incidents/{incidentId}": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/IncidentId"
+        }
+      ],
+      "get": {
+        "tags": [
+          "History"
+        ],
+        "operationId": "getIncident",
+        "summary": "Get a reported incident",
+        "x-roles": [
+          "staff",
+          "admin"
+        ],
+        "x-reads-marts": [
+          "Maintenance",
+          "Fleet"
+        ],
+        "x-emits-events": [],
+        "responses": {
+          "200": {
+            "description": "Incident",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Incident"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/incidents": {
+      "post": {
+        "tags": [
+          "Incidents"
+        ],
+        "operationId": "reportIncident",
+        "summary": "Report an incident with a vehicle",
+        "x-roles": [
+          "users",
+          "staff"
+        ],
+        "x-reads-marts": [],
+        "x-emits-events": [
+          "IncidentReported"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IncidentCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "$ref": "#/components/responses/Accepted"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      }
+    },
+    "/maintenance/active": {
+      "get": {
+        "tags": [
+          "Maintenance orders"
+        ],
+        "operationId": "listActiveMaintenanceOrders",
+        "summary": "Maintenance orders open or in progress",
+        "description": "Current state, read from the service's own table. Each order includes its version, needed to update it. All orders are in /history/maintenance.",
+        "x-roles": [
+          "staff",
+          "admin"
+        ],
+        "x-reads-marts": [],
+        "x-emits-events": [],
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "open",
+                "in_progress"
+              ]
+            }
+          },
+          {
+            "name": "assignedTo",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/MaintenanceTaskType"
+            }
+          },
+          {
+            "name": "vehicleId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          },
+          {
+            "$ref": "#/components/parameters/NextToken"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Orders",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MaintenanceOrderList"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        }
+      }
+    },
+    "/maintenance": {
+      "post": {
+        "tags": [
+          "Maintenance orders"
+        ],
+        "operationId": "createMaintenanceOrder",
+        "summary": "Register a repair, recharge or maintenance task and withdraw the vehicle",
+        "description": "Opens the task and withdraws the vehicle in one transaction: the order plus a lock item for the vehicle, so a vehicle never has two open orders (409). The vehicle status follows the task type (repair -> in_repair, recharge -> charging, maintenance -> maintenance). Returns 409 too when the Fleet mart shows the vehicle in use; a reservation on it is cancelled by Reservations. Orders are also opened by the Maintenance detection Lambda, on VehicleBatteryLow, VehicleAnomalyDetected (fault_code) or IncidentReported, and by its scheduled check once a vehicle has travelled a configured number of kilometres (N) since its last completed order of type maintenance (from the Fleet and Maintenance marts; a vehicle never maintained counts from 0 km).",
+        "x-roles": [
+          "staff",
+          "admin"
+        ],
+        "x-reads-marts": [
+          "Fleet",
+          "Maintenance"
+        ],
+        "x-emits-events": [
+          "VehicleWithdrawnForMaintenance"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MaintenanceOrderCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Order created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MaintenanceOrder"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      }
+    },
+    "/maintenance/{orderId}": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/OrderId"
+        }
+      ],
+      "patch": {
+        "tags": [
+          "Maintenance orders"
+        ],
+        "operationId": "updateMaintenanceOrder",
+        "summary": "Assign, start or complete an order",
+        "description": "Assign, start, add notes or complete, as a conditional write on the order's version (If-Match, from /maintenance/active): if two mechanics take the same order at once, the second gets 412. Every change publishes MaintenanceOrderUpdated, so the full history is in the lake. Completing returns the vehicle to service (VehicleReturnedToService); completing one of type maintenance records the odometer, restarting the kilometre count.",
+        "x-roles": [
+          "staff",
+          "admin"
+        ],
+        "x-reads-marts": [],
+        "x-emits-events": [
+          "MaintenanceOrderUpdated",
+          "VehicleReturnedToService"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IfMatch"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MaintenanceOrderUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated order",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MaintenanceOrder"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "412": {
+            "$ref": "#/components/responses/PreconditionFailed"
+          }
+        }
+      }
+    },
+    "/relocation/active": {
+      "get": {
+        "tags": [
+          "Relocation orders"
+        ],
+        "operationId": "listActiveRelocationOrders",
+        "summary": "Relocation orders pending, assigned or in progress",
+        "description": "Current state, read from the service's own table. Each order includes its version, needed to update it. All orders are in /history/relocation.",
+        "x-roles": [
+          "staff",
+          "admin"
+        ],
+        "x-reads-marts": [],
+        "x-emits-events": [],
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "pending",
+                "assigned",
+                "in_progress"
+              ]
+            }
+          },
+          {
+            "name": "zoneId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "source",
+            "in": "query",
+            "required": false,
+            "description": "demand_rule lists the orders generated by the system.",
+            "schema": {
+              "$ref": "#/components/schemas/RelocationOrderSource"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          },
+          {
+            "$ref": "#/components/parameters/NextToken"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Orders",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RelocationOrderList"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        }
+      }
+    },
+    "/relocation": {
+      "post": {
+        "tags": [
+          "Relocation orders"
+        ],
+        "operationId": "createRelocationOrder",
+        "summary": "Create a relocation order manually",
+        "description": "Orders are also proposed by the Relocation Lambda, which runs on a schedule over the Demand mart, compares free vehicles with each parking zone's capacity and expected demand, and publishes DemandHotspotDetected. Vehicles stay available until a crew starts the order.",
+        "x-roles": [
+          "staff",
+          "admin"
+        ],
+        "x-reads-marts": [
+          "Demand",
+          "Rides",
+          "Fleet"
+        ],
+        "x-emits-events": [
+          "RelocationOrderCreated"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RelocationOrderCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Order created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RelocationOrder"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        }
+      }
+    },
+    "/relocation/{orderId}": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/OrderId"
+        }
+      ],
+      "patch": {
+        "tags": [
+          "Relocation orders"
+        ],
+        "operationId": "updateRelocationOrder",
+        "summary": "Assign a crew, start or complete an order",
+        "description": "Assign a crew, start, cancel or complete, as a conditional write on the order's version (If-Match, from /relocation/active): if two crews accept the same order at once, the second gets 412. Starting moves the vehicles to relocating, and Reservations cancels any reservation on them.",
+        "x-roles": [
+          "staff",
+          "admin"
+        ],
+        "x-reads-marts": [],
+        "x-emits-events": [
+          "RelocationOrderUpdated",
+          "RelocationOrderCompleted"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IfMatch"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RelocationOrderUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated order",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RelocationOrder"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "412": {
+            "$ref": "#/components/responses/PreconditionFailed"
+          }
+        }
+      }
+    },
+    "/acquisitions": {
+      "post": {
+        "tags": [
+          "Acquisitions"
+        ],
+        "operationId": "registerAcquisition",
+        "summary": "Register purchased or otherwise incorporated vehicles",
+        "description": "The only way to add vehicles to the fleet. Publishes one VehiclePurchased per vehicle, carrying its source (purchase, lease or donation). vehicleId and eventId are derived from the serial number, so retrying the same request produces the same events and nothing is duplicated; no Idempotency-Key is needed. The Fleet mart registers the asset, which Inventory reads.",
+        "x-roles": [
+          "admin"
+        ],
+        "x-reads-marts": [
+          "Fleet"
+        ],
+        "x-emits-events": [
+          "VehiclePurchased"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AcquisitionCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "$ref": "#/components/responses/Accepted"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        }
+      }
+    },
+    "/notifications": {
+      "post": {
+        "tags": [
+          "Notifications"
+        ],
+        "operationId": "sendNotification",
+        "summary": "Send a manual notification to users",
+        "description": "Most notifications are triggered by events, not by this endpoint: to users about reservations and rides (VehicleReserved, ReservationExpired, RideFinished...), and to maintenance and operations staff about incidents, orders and recoverable errors. Email addresses and push endpoints are read from Cognito.",
+        "x-roles": [
+          "admin"
+        ],
+        "x-reads-marts": [
+          "Users"
+        ],
+        "x-emits-events": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NotificationRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "$ref": "#/components/responses/Accepted"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        }
+      }
+    },
+    "/notifications/devices": {
+      "post": {
+        "tags": [
+          "Notifications"
+        ],
+        "operationId": "registerPushDevice",
+        "summary": "Register this phone for push notifications",
+        "description": "Creates or updates the SNS platform endpoint for the device token and stores the endpoint in the user's Cognito attributes. The token never goes to events or the lake.",
+        "x-roles": [
+          "users",
+          "staff",
+          "admin"
+        ],
+        "x-reads-marts": [],
+        "x-emits-events": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PushDevice"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Device registered"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      }
+    },
+    "/notifications/subscriptions": {
+      "get": {
+        "tags": [
+          "Notifications"
+        ],
+        "operationId": "listMyAvailabilityAlerts",
+        "summary": "List my availability alerts",
+        "x-roles": [
+          "users"
+        ],
+        "x-reads-marts": [
+          "Alerts"
+        ],
+        "x-emits-events": [],
+        "responses": {
+          "200": {
+            "description": "Alerts",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AvailabilityAlert"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        },
+        "description": "Open alerts, from the Alerts mart (1-2 seconds behind)."
+      },
+      "post": {
+        "tags": [
+          "Notifications"
+        ],
+        "operationId": "createAvailabilityAlert",
+        "summary": "Notify me when a vehicle becomes available in a parking zone",
+        "description": "Publishes AvailabilityAlertCreated; the Alerts mart stores it. When a vehicle becomes available in the zone between from and to (RideFinished, VehicleReturnedToService, RelocationOrderCompleted, ReservationCancelled, ReservationExpired, VehicleStatusChanged), Notifications sends one push through the endpoint in Cognito and publishes AvailabilityAlertClosed. It does not reserve the vehicle.",
+        "x-roles": [
+          "users"
+        ],
+        "x-reads-marts": [],
+        "x-emits-events": [
+          "AvailabilityAlertCreated"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AvailabilityAlertCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "$ref": "#/components/responses/Accepted"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      }
+    },
+    "/notifications/subscriptions/{subscriptionId}": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/SubscriptionId"
+        }
+      ],
+      "delete": {
+        "tags": [
+          "Notifications"
+        ],
+        "operationId": "deleteAvailabilityAlert",
+        "summary": "Delete an availability alert",
+        "x-roles": [
+          "users"
+        ],
+        "x-reads-marts": [
+          "Alerts"
+        ],
+        "x-emits-events": [
+          "AvailabilityAlertClosed"
+        ],
+        "responses": {
+          "202": {
+            "$ref": "#/components/responses/Accepted"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        },
+        "description": "Publishes AvailabilityAlertClosed with reason deleted_by_user."
+      }
+    },
+    "/analytics/kpis": {
+      "get": {
+        "tags": [
+          "Operational analytics"
+        ],
+        "operationId": "getKpis",
+        "summary": "Headline KPIs for a period",
+        "x-roles": [
+          "staff",
+          "admin"
+        ],
+        "x-reads-marts": [
+          "Users",
+          "Booking",
+          "Rides",
+          "Fleet",
+          "Maintenance",
+          "Operations",
+          "Demand"
+        ],
+        "x-emits-events": [],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/From"
+          },
+          {
+            "$ref": "#/components/parameters/To"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "KPIs",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Kpis"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        }
+      }
+    },
+    "/analytics/demand": {
+      "get": {
+        "tags": [
+          "Operational analytics"
+        ],
+        "operationId": "getDemand",
+        "summary": "Reservations, trips and supply per zone, hour and vehicle type",
+        "x-roles": [
+          "staff",
+          "admin"
+        ],
+        "x-reads-marts": [
+          "Demand"
+        ],
+        "x-emits-events": [],
+        "parameters": [
+          {
+            "name": "zoneId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "vehicleType",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/VehicleType"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/From"
+          },
+          {
+            "$ref": "#/components/parameters/To"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Hourly buckets",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DemandBucket"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        }
+      }
+    },
+    "/analytics/fleet-health": {
+      "get": {
+        "tags": [
+          "Operational analytics"
+        ],
+        "operationId": "getFleetHealth",
+        "summary": "Fleet status breakdown",
+        "x-roles": [
+          "staff",
+          "admin"
+        ],
+        "x-reads-marts": [
+          "Fleet",
+          "Maintenance"
+        ],
+        "x-emits-events": [],
+        "responses": {
+          "200": {
+            "description": "Fleet health",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FleetHealth"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        }
+      }
+    },
+    "/analytics/zone-flows": {
+      "get": {
+        "tags": [
+          "Operational analytics"
+        ],
+        "operationId": "getZoneFlows",
+        "summary": "Busiest zone-to-zone flows",
+        "description": "Athena query on the Rides mart, grouped by start and end parking zone.",
+        "x-roles": [
+          "staff",
+          "admin"
+        ],
+        "x-reads-marts": [
+          "Rides"
+        ],
+        "x-emits-events": [],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/From"
+          },
+          {
+            "$ref": "#/components/parameters/To"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Flows, busiest first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ZoneFlow"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        }
+      }
+    },
+    "/analytics/zone-balance": {
+      "get": {
+        "tags": [
+          "Operational analytics"
+        ],
+        "operationId": "getZoneBalance",
+        "summary": "Zones with surplus or shortage of vehicles right now",
+        "description": "Compares free vehicles per zone with expected demand. Act on it with POST /relocation.",
+        "x-roles": [
+          "staff",
+          "admin"
+        ],
+        "x-reads-marts": [
+          "Fleet",
+          "Demand"
+        ],
+        "x-emits-events": [],
+        "parameters": [
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/BalanceState"
+            }
+          },
+          {
+            "name": "vehicleType",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/VehicleType"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Balance per zone, largest imbalance first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ZoneBalance"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        }
+      }
+    },
+    "/analytics/orders": {
+      "get": {
+        "tags": [
+          "Operational analytics"
+        ],
+        "operationId": "getOrderSummary",
+        "summary": "Maintenance and relocation orders counted by status",
+        "x-roles": [
+          "staff",
+          "admin"
+        ],
+        "x-reads-marts": [
+          "Maintenance",
+          "Operations"
+        ],
+        "x-emits-events": [],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/From"
+          },
+          {
+            "$ref": "#/components/parameters/To"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Order counts",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderSummary"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        }
+      }
+    },
+    "/analytics/system-health": {
+      "get": {
+        "tags": [
+          "Operational analytics"
+        ],
+        "operationId": "getSystemHealth",
+        "summary": "Status, recent failures and failed events per microservice",
+        "description": "Built from CloudWatch metrics and alarms, plus the depth of each dead-letter queue. Not read from a data mart because these are live infrastructure signals rather than domain data.",
+        "x-roles": [
+          "admin"
+        ],
+        "x-reads-marts": [],
+        "x-emits-events": [],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/From"
+          },
+          {
+            "$ref": "#/components/parameters/To"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "System health",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SystemHealth"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        }
+      }
+    },
+    "/analytics/vandalism": {
+      "get": {
+        "tags": [
+          "Operational analytics"
+        ],
+        "operationId": "getVandalismByZone",
+        "summary": "Vandalism per zone",
+        "description": "Counts incidents of category vandalism and retirements for theft, by parking zone. Adjust a zone or add a no_parking restriction with PUT /zones/{zoneId}.",
+        "x-roles": [
+          "staff",
+          "admin"
+        ],
+        "x-reads-marts": [
+          "Maintenance",
+          "Fleet"
+        ],
+        "x-emits-events": [],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/From"
+          },
+          {
+            "$ref": "#/components/parameters/To"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Zones, most affected first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ZoneVandalism"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "cognitoJwt": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "description": "Cognito ID/access token, checked by the API Gateway JWT authorizer. Roles are Cognito groups (users, staff, admin), listed per operation in x-roles."
+      },
+      "deviceApiKey": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "x-api-key",
+        "description": "Per-device key for telemetry ingestion."
+      }
+    },
+    "parameters": {
+      "UserId": {
+        "name": "userId",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string"
+        }
+      },
+      "ZoneId": {
+        "name": "zoneId",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string"
+        }
+      },
+      "VehicleId": {
+        "name": "vehicleId",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string"
+        }
+      },
+      "ReservationId": {
+        "name": "reservationId",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string"
+        }
+      },
+      "RideId": {
+        "name": "rideId",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string"
+        }
+      },
+      "OrderId": {
+        "name": "orderId",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string"
+        }
+      },
+      "IncidentId": {
+        "name": "incidentId",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string"
+        }
+      },
+      "SubscriptionId": {
+        "name": "subscriptionId",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string"
+        }
+      },
+      "Limit": {
+        "name": "limit",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100,
+          "default": 20
+        }
+      },
+      "NextToken": {
+        "name": "nextToken",
+        "in": "query",
+        "required": false,
+        "description": "Opaque cursor from the previous page.",
+        "schema": {
+          "type": "string"
+        }
+      },
+      "From": {
+        "name": "from",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "To": {
+        "name": "to",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "IfMatch": {
+        "name": "If-Match",
+        "in": "header",
+        "required": true,
+        "description": "Current version of the resource (its ETag or version field); the write fails with 412 if the resource changed.",
+        "schema": {
+          "type": "string"
+        }
+      },
+      "IdempotencyKey": {
+        "name": "Idempotency-Key",
+        "in": "header",
+        "required": false,
+        "description": "Client-generated UUID; retries with the same key return the original result.",
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        }
+      }
+    },
+    "headers": {
+      "ETag": {
+        "description": "Version of the resource, for If-Match.",
+        "schema": {
+          "type": "string"
+        }
+      }
+    },
+    "responses": {
+      "Accepted": {
+        "description": "Event published; the read side updates asynchronously.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Accepted"
+            }
+          }
+        }
+      },
+      "BadRequest": {
+        "description": "Invalid input",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Unauthorized": {
+        "description": "Missing or invalid token",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Forbidden": {
+        "description": "Role not allowed",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "NotFound": {
+        "description": "Not found",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Conflict": {
+        "description": "State conflict, e.g. vehicle already reserved, an open order already exists, or an illegal status change",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "PreconditionFailed": {
+        "description": "If-Match did not match the current version",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "required": [
+          "code",
+          "message"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "examples": [
+              "VEHICLE_ALREADY_RESERVED"
+            ]
+          },
+          "message": {
+            "type": "string"
+          },
+          "requestId": {
+            "type": "string"
+          }
+        }
+      },
+      "Accepted": {
+        "type": "object",
+        "required": [
+          "eventId",
+          "eventType"
+        ],
+        "properties": {
+          "eventId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "eventType": {
+            "type": "string",
+            "examples": [
+              "IncidentReported"
+            ]
+          },
+          "resourceId": {
+            "type": "string"
+          }
+        }
+      },
+      "GeoPoint": {
+        "type": "object",
+        "required": [
+          "lat",
+          "lng"
+        ],
+        "properties": {
+          "lat": {
+            "type": "number",
+            "minimum": -90,
+            "maximum": 90
+          },
+          "lng": {
+            "type": "number",
+            "minimum": -180,
+            "maximum": 180
+          }
+        }
+      },
+      "RegisterRequest": {
+        "type": "object",
+        "required": [
+          "email",
+          "password",
+          "name"
+        ],
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "password": {
+            "type": "string",
+            "format": "password",
+            "minLength": 8
+          },
+          "name": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          }
+        }
+      },
+      "RegisterResult": {
+        "type": "object",
+        "required": [
+          "userId"
+        ],
+        "properties": {
+          "userId": {
+            "type": "string"
+          }
+        }
+      },
+      "RegisterConfirm": {
+        "type": "object",
+        "required": [
+          "email",
+          "code"
+        ],
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "code": {
+            "type": "string"
+          }
+        }
+      },
+      "LoginRequest": {
+        "type": "object",
+        "required": [
+          "email",
+          "password"
+        ],
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "password": {
+            "type": "string",
+            "format": "password"
+          }
+        }
+      },
+      "AuthChallenge": {
+        "type": "object",
+        "required": [
+          "challenge",
+          "session"
+        ],
+        "properties": {
+          "challenge": {
+            "type": "string",
+            "enum": [
+              "SOFTWARE_TOKEN_MFA",
+              "MFA_SETUP"
+            ]
+          },
+          "session": {
+            "type": "string",
+            "description": "Short-lived Cognito session for the next step."
+          }
+        }
+      },
+      "MfaSetupRequest": {
+        "type": "object",
+        "required": [
+          "session"
+        ],
+        "properties": {
+          "session": {
+            "type": "string"
+          }
+        }
+      },
+      "MfaSetup": {
+        "type": "object",
+        "required": [
+          "secretCode",
+          "otpauthUri",
+          "session"
+        ],
+        "properties": {
+          "secretCode": {
+            "type": "string"
+          },
+          "otpauthUri": {
+            "type": "string"
+          },
+          "session": {
+            "type": "string"
+          }
+        }
+      },
+      "MfaCode": {
+        "type": "object",
+        "required": [
+          "email",
+          "session",
+          "code"
+        ],
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "session": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string",
+            "pattern": "^[0-9]{6}$"
+          }
+        }
+      },
+      "RefreshRequest": {
+        "type": "object",
+        "required": [
+          "refreshToken"
+        ],
+        "properties": {
+          "refreshToken": {
+            "type": "string"
+          }
+        }
+      },
+      "AuthTokens": {
+        "type": "object",
+        "required": [
+          "accessToken",
+          "idToken",
+          "expiresIn"
+        ],
+        "properties": {
+          "accessToken": {
+            "type": "string"
+          },
+          "idToken": {
+            "type": "string"
+          },
+          "refreshToken": {
+            "type": "string",
+            "description": "Returned when the MFA step completes, not on refresh."
+          },
+          "expiresIn": {
+            "type": "integer",
+            "description": "Seconds."
+          }
+        }
+      },
+      "Role": {
+        "type": "string",
+        "enum": [
+          "users",
+          "staff",
+          "admin"
+        ]
+      },
+      "Me": {
+        "type": "object",
+        "required": [
+          "userId",
+          "roles"
+        ],
+        "properties": {
+          "userId": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "roles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Role"
+            }
+          }
+        }
+      },
+      "RoleChange": {
+        "type": "object",
+        "required": [
+          "role"
+        ],
+        "properties": {
+          "role": {
+            "$ref": "#/components/schemas/Role"
+          }
+        }
+      },
+      "Profile": {
+        "type": "object",
+        "required": [
+          "userId",
+          "name",
+          "email"
+        ],
+        "properties": {
+          "userId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "preferredLanguage": {
+            "type": "string",
+            "examples": [
+              "es",
+              "en"
+            ]
+          },
+          "notificationsEnabled": {
+            "type": "boolean"
+          },
+          "totalRides": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "registeredAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "deactivated"
+            ]
+          }
+        }
+      },
+      "ProfileUpdate": {
+        "type": "object",
+        "minProperties": 1,
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "preferredLanguage": {
+            "type": "string"
+          },
+          "notificationsEnabled": {
+            "type": "boolean"
+          }
+        }
+      },
+      "Zone": {
+        "type": "object",
+        "required": [
+          "zoneId",
+          "name",
+          "kind",
+          "geometry",
+          "restrictions",
+          "version"
+        ],
+        "description": "An area, never a single point. Rides end anywhere inside a parking zone except inside an active no_parking restriction.",
+        "properties": {
+          "zoneId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ZoneKind"
+          },
+          "parentZoneId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Operating area that contains a parking zone; null for operating areas."
+          },
+          "geometry": {
+            "$ref": "#/components/schemas/GeoJsonPolygon"
+          },
+          "capacity": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Target number of vehicles for a parking zone; the relocation rule uses it to find surplus and deficit."
+          },
+          "restrictions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ZoneRestriction"
+            }
+          },
+          "center": {
+            "$ref": "#/components/schemas/GeoPoint",
+            "description": "Computed from geometry, to centre the map."
+          },
+          "bbox": {
+            "type": "array",
+            "description": "Computed from geometry: [minLng, minLat, maxLng, maxLat].",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 4,
+            "maxItems": 4
+          },
+          "version": {
+            "type": "integer"
+          }
+        }
+      },
+      "ZoneAvailability": {
+        "type": "object",
+        "required": [
+          "zoneId",
+          "name",
+          "center",
+          "availableVehicles"
+        ],
+        "properties": {
+          "zoneId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "center": {
+            "$ref": "#/components/schemas/GeoPoint"
+          },
+          "bbox": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 4,
+            "maxItems": 4
+          },
+          "availableVehicles": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "byType": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer"
+            }
+          },
+          "vehicles": {
+            "type": "array",
+            "description": "Free vehicles in the zone; only sent when filtering by a parking zone.",
+            "items": {
+              "$ref": "#/components/schemas/Vehicle"
+            }
+          },
+          "capacity": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "ZoneUpdate": {
+        "type": "object",
+        "required": [
+          "name",
+          "kind",
+          "geometry"
+        ],
+        "description": "Replaces the whole zone, restrictions included.",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ZoneKind"
+          },
+          "parentZoneId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Operating area that contains a parking zone; null for operating areas."
+          },
+          "geometry": {
+            "$ref": "#/components/schemas/GeoJsonPolygon"
+          },
+          "capacity": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Target number of vehicles for a parking zone; the relocation rule uses it to find surplus and deficit."
+          },
+          "restrictions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ZoneRestriction"
+            }
+          }
+        }
+      },
+      "GeoJsonPolygon": {
+        "type": "object",
+        "required": [
+          "type",
+          "coordinates"
+        ],
+        "properties": {
+          "type": {
+            "const": "Polygon"
+          },
+          "coordinates": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "minItems": 2,
+                "maxItems": 2
+              },
+              "minItems": 4
+            }
+          }
+        }
+      },
+      "VehicleType": {
+        "type": "string",
+        "enum": [
+          "scooter",
+          "bike",
+          "ebike"
+        ]
+      },
+      "VehicleStatus": {
+        "type": "string",
+        "description": "Derived by the Fleet mart from events. charging, in_repair and maintenance follow the open maintenance order's type; removed is a temporary withdrawal by staff with no task; retired is permanent.",
+        "enum": [
+          "available",
+          "reserved",
+          "in_use",
+          "charging",
+          "in_repair",
+          "maintenance",
+          "relocating",
+          "removed",
+          "retired"
+        ]
+      },
+      "VehicleCondition": {
+        "type": "string",
+        "description": "Health flag from telemetry rules, independent of status. anomalous_use: movement without an open ride, leaving the operating area, an unusually long ride or a sudden battery drop.",
+        "enum": [
+          "low_battery",
+          "broken",
+          "anomalous_use"
+        ]
+      },
+      "Vehicle": {
+        "type": "object",
+        "required": [
+          "vehicleId",
+          "type",
+          "status"
+        ],
+        "properties": {
+          "vehicleId": {
+            "type": "string"
+          },
+          "type": {
+            "$ref": "#/components/schemas/VehicleType"
+          },
+          "model": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/VehicleStatus"
+          },
+          "conditions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VehicleCondition"
+            }
+          },
+          "batteryLevel": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "location": {
+            "$ref": "#/components/schemas/GeoPoint"
+          },
+          "zoneId": {
+            "type": "string",
+            "description": "Parking zone the vehicle is in."
+          },
+          "distanceM": {
+            "type": "number",
+            "description": "Only in nearby search results."
+          },
+          "odometerKm": {
+            "type": "number",
+            "minimum": 0
+          }
+        }
+      },
+      "AdminStatus": {
+        "type": "string",
+        "enum": [
+          "active",
+          "retired"
+        ]
+      },
+      "Asset": {
+        "type": "object",
+        "required": [
+          "vehicleId",
+          "type",
+          "model",
+          "purchasedAt",
+          "adminStatus"
+        ],
+        "properties": {
+          "vehicleId": {
+            "type": "string"
+          },
+          "type": {
+            "$ref": "#/components/schemas/VehicleType"
+          },
+          "model": {
+            "type": "string"
+          },
+          "serialNumber": {
+            "type": "string"
+          },
+          "purchasedAt": {
+            "type": "string",
+            "format": "date"
+          },
+          "source": {
+            "$ref": "#/components/schemas/AcquisitionSource"
+          },
+          "adminStatus": {
+            "$ref": "#/components/schemas/AdminStatus"
+          }
+        }
+      },
+      "AssetList": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Asset"
+            }
+          },
+          "nextToken": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "VehicleList": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Vehicle"
+            }
+          },
+          "nextToken": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "VehicleState": {
+        "type": "object",
+        "required": [
+          "vehicleId",
+          "status",
+          "updatedAt"
+        ],
+        "properties": {
+          "vehicleId": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/VehicleStatus"
+          },
+          "zoneId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Parking zone the vehicle is in."
+          },
+          "reason": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "StatusChange": {
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "removed",
+              "available"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500
+          }
+        }
+      },
+      "RetireRequest": {
+        "type": "object",
+        "required": [
+          "reason"
+        ],
+        "properties": {
+          "reason": {
+            "type": "string",
+            "enum": [
+              "end_of_life",
+              "irreparable",
+              "stolen",
+              "sold"
+            ]
+          }
+        }
+      },
+      "TelemetryReading": {
+        "type": "object",
+        "required": [
+          "vehicleId",
+          "timestamp",
+          "location",
+          "batteryLevel"
+        ],
+        "properties": {
+          "vehicleId": {
+            "type": "string"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "location": {
+            "$ref": "#/components/schemas/GeoPoint"
+          },
+          "batteryLevel": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "speedKmh": {
+            "type": "number",
+            "minimum": 0
+          },
+          "odometerKm": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Total distance travelled by the vehicle."
+          },
+          "faultCodes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "TelemetryBatch": {
+        "type": "object",
+        "required": [
+          "readings"
+        ],
+        "properties": {
+          "readings": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 500,
+            "items": {
+              "$ref": "#/components/schemas/TelemetryReading"
+            }
+          }
+        }
+      },
+      "BatteryStatus": {
+        "type": "object",
+        "required": [
+          "vehicleId",
+          "batteryLevel",
+          "updatedAt"
+        ],
+        "properties": {
+          "vehicleId": {
+            "type": "string"
+          },
+          "batteryLevel": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "VehicleTelemetry": {
+        "type": "object",
+        "required": [
+          "vehicleId",
+          "batteryLevel",
+          "location",
+          "updatedAt"
+        ],
+        "properties": {
+          "vehicleId": {
+            "type": "string"
+          },
+          "batteryLevel": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "location": {
+            "$ref": "#/components/schemas/GeoPoint"
+          },
+          "odometerKm": {
+            "type": "number",
+            "minimum": 0
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ReservationStatus": {
+        "type": "string",
+        "enum": [
+          "pending",
+          "active",
+          "cancelled",
+          "expired",
+          "converted"
+        ]
+      },
+      "ReservationCreate": {
+        "type": "object",
+        "required": [
+          "vehicleId"
+        ],
+        "properties": {
+          "vehicleId": {
+            "type": "string"
+          }
+        }
+      },
+      "Reservation": {
+        "type": "object",
+        "required": [
+          "reservationId",
+          "userId",
+          "vehicleId",
+          "status",
+          "createdAt",
+          "expiresAt"
+        ],
+        "properties": {
+          "reservationId": {
+            "type": "string"
+          },
+          "userId": {
+            "type": "string"
+          },
+          "vehicleId": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ReservationStatus"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ReservationList": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Reservation"
+            }
+          },
+          "nextToken": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "RideStart": {
+        "type": "object",
+        "oneOf": [
+          {
+            "required": [
+              "reservationId"
+            ]
+          },
+          {
+            "required": [
+              "vehicleId"
+            ]
+          }
+        ],
+        "properties": {
+          "reservationId": {
+            "type": "string",
+            "description": "Your confirmed reservation."
+          },
+          "vehicleId": {
+            "type": "string",
+            "description": "An available vehicle to ride at once."
+          },
+          "startLocation": {
+            "$ref": "#/components/schemas/GeoPoint"
+          }
+        }
+      },
+      "RideFinish": {
+        "type": "object",
+        "required": [
+          "endLocation"
+        ],
+        "properties": {
+          "endLocation": {
+            "$ref": "#/components/schemas/GeoPoint",
+            "description": "Phone position, used when the vehicle's telemetry is stale."
+          }
+        }
+      },
+      "Ride": {
+        "type": "object",
+        "required": [
+          "rideId",
+          "reservationId",
+          "userId",
+          "vehicleId",
+          "status",
+          "startedAt"
+        ],
+        "properties": {
+          "rideId": {
+            "type": "string",
+            "description": "Derived from reservationId."
+          },
+          "userId": {
+            "type": "string"
+          },
+          "vehicleId": {
+            "type": "string"
+          },
+          "reservationId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "open",
+              "finished"
+            ]
+          },
+          "startedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "finishedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "startZoneId": {
+            "type": "string"
+          },
+          "endZoneId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "distanceKm": {
+            "type": "number"
+          },
+          "durationMin": {
+            "type": "number"
+          },
+          "price": {
+            "$ref": "#/components/schemas/Money",
+            "description": "Preliminary cost."
+          }
+        }
+      },
+      "RideList": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Ride"
+            }
+          },
+          "nextToken": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "Money": {
+        "type": "object",
+        "required": [
+          "amount",
+          "currency"
+        ],
+        "properties": {
+          "amount": {
+            "type": "number"
+          },
+          "currency": {
+            "type": "string",
+            "examples": [
+              "EUR"
+            ]
+          }
+        }
+      },
+      "TimelineEntry": {
+        "type": "object",
+        "required": [
+          "eventType",
+          "occurredAt"
+        ],
+        "properties": {
+          "eventType": {
+            "type": "string",
+            "examples": [
+              "VehicleWithdrawnForMaintenance",
+              "RelocationOrderCompleted"
+            ]
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "orderId": {
+            "type": "string"
+          },
+          "details": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        }
+      },
+      "IncidentCategory": {
+        "type": "string",
+        "enum": [
+          "damage",
+          "vandalism",
+          "battery",
+          "brakes",
+          "badly_parked",
+          "blocked",
+          "missing",
+          "other"
+        ]
+      },
+      "IncidentCreate": {
+        "type": "object",
+        "required": [
+          "vehicleId",
+          "category"
+        ],
+        "properties": {
+          "vehicleId": {
+            "type": "string"
+          },
+          "category": {
+            "$ref": "#/components/schemas/IncidentCategory"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "location": {
+            "$ref": "#/components/schemas/GeoPoint"
+          }
+        }
+      },
+      "Incident": {
+        "type": "object",
+        "required": [
+          "incidentId",
+          "vehicleId",
+          "category",
+          "reportedAt"
+        ],
+        "properties": {
+          "incidentId": {
+            "type": "string"
+          },
+          "vehicleId": {
+            "type": "string"
+          },
+          "reportedBy": {
+            "type": "string"
+          },
+          "category": {
+            "$ref": "#/components/schemas/IncidentCategory"
+          },
+          "description": {
+            "type": "string"
+          },
+          "location": {
+            "$ref": "#/components/schemas/GeoPoint"
+          },
+          "reportedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "IncidentList": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Incident"
+            }
+          },
+          "nextToken": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "MaintenanceOrderStatus": {
+        "type": "string",
+        "enum": [
+          "open",
+          "in_progress",
+          "completed",
+          "cancelled"
+        ]
+      },
+      "MaintenanceTaskType": {
+        "type": "string",
+        "enum": [
+          "repair",
+          "recharge",
+          "maintenance"
+        ],
+        "description": "Sets the vehicle status while the order is open: repair -> in_repair, recharge -> charging, maintenance -> maintenance."
+      },
+      "MaintenanceOrderCreate": {
+        "type": "object",
+        "required": [
+          "vehicleId",
+          "type",
+          "reason"
+        ],
+        "properties": {
+          "vehicleId": {
+            "type": "string"
+          },
+          "type": {
+            "$ref": "#/components/schemas/MaintenanceTaskType"
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "battery_low",
+              "fault",
+              "scheduled_review",
+              "incident"
+            ]
+          },
+          "incidentId": {
+            "type": "string"
+          },
+          "notes": {
+            "type": "string"
+          }
+        }
+      },
+      "MaintenanceOrder": {
+        "type": "object",
+        "required": [
+          "orderId",
+          "vehicleId",
+          "type",
+          "reason",
+          "status",
+          "createdAt",
+          "version"
+        ],
+        "properties": {
+          "orderId": {
+            "type": "string"
+          },
+          "vehicleId": {
+            "type": "string"
+          },
+          "type": {
+            "$ref": "#/components/schemas/MaintenanceTaskType"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "incidentId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "$ref": "#/components/schemas/MaintenanceOrderStatus"
+          },
+          "assignedTo": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "notes": {
+            "type": "string"
+          },
+          "odometerKm": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Vehicle odometer when the order was completed."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer"
+          }
+        }
+      },
+      "MaintenanceOrderUpdate": {
+        "type": "object",
+        "minProperties": 1,
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/MaintenanceOrderStatus"
+          },
+          "assignedTo": {
+            "type": "string"
+          },
+          "notes": {
+            "type": "string"
+          }
+        }
+      },
+      "MaintenanceOrderList": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MaintenanceOrder"
+            }
+          },
+          "nextToken": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "RelocationOrderStatus": {
+        "type": "string",
+        "enum": [
+          "pending",
+          "assigned",
+          "in_progress",
+          "completed",
+          "cancelled"
+        ]
+      },
+      "RelocationOrderSource": {
+        "type": "string",
+        "enum": [
+          "manual",
+          "demand_rule"
+        ]
+      },
+      "RelocationOrderCreate": {
+        "type": "object",
+        "required": [
+          "fromZoneId",
+          "toZoneId",
+          "vehicleIds"
+        ],
+        "properties": {
+          "fromZoneId": {
+            "type": "string"
+          },
+          "toZoneId": {
+            "type": "string"
+          },
+          "vehicleIds": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string"
+            }
+          },
+          "notes": {
+            "type": "string"
+          }
+        }
+      },
+      "RelocationOrder": {
+        "type": "object",
+        "required": [
+          "orderId",
+          "fromZoneId",
+          "toZoneId",
+          "vehicleIds",
+          "status",
+          "source",
+          "createdAt",
+          "version"
+        ],
+        "properties": {
+          "orderId": {
+            "type": "string"
+          },
+          "fromZoneId": {
+            "type": "string"
+          },
+          "toZoneId": {
+            "type": "string"
+          },
+          "vehicleIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "status": {
+            "$ref": "#/components/schemas/RelocationOrderStatus"
+          },
+          "source": {
+            "$ref": "#/components/schemas/RelocationOrderSource"
+          },
+          "assignedCrew": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer"
+          }
+        }
+      },
+      "RelocationOrderUpdate": {
+        "type": "object",
+        "minProperties": 1,
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/RelocationOrderStatus"
+          },
+          "assignedCrew": {
+            "type": "string"
+          }
+        }
+      },
+      "RelocationOrderList": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RelocationOrder"
+            }
+          },
+          "nextToken": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "AcquisitionSource": {
+        "type": "string",
+        "description": "purchase is assumed when omitted.",
+        "enum": [
+          "purchase",
+          "lease",
+          "donation"
+        ]
+      },
+      "AcquisitionCreate": {
+        "type": "object",
+        "required": [
+          "supplier",
+          "purchaseDate",
+          "vehicles"
+        ],
+        "properties": {
+          "source": {
+            "$ref": "#/components/schemas/AcquisitionSource"
+          },
+          "supplier": {
+            "type": "string"
+          },
+          "purchaseDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "initialZoneId": {
+            "type": "string"
+          },
+          "vehicles": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "required": [
+                "type",
+                "model",
+                "serialNumber"
+              ],
+              "properties": {
+                "type": {
+                  "$ref": "#/components/schemas/VehicleType"
+                },
+                "model": {
+                  "type": "string"
+                },
+                "serialNumber": {
+                  "type": "string"
+                },
+                "unitCost": {
+                  "$ref": "#/components/schemas/Money"
+                }
+              }
+            }
+          }
+        }
+      },
+      "NotificationRequest": {
+        "type": "object",
+        "required": [
+          "channel",
+          "message"
+        ],
+        "properties": {
+          "userIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Omit to send to every user with notifications enabled."
+          },
+          "channel": {
+            "type": "string",
+            "enum": [
+              "email",
+              "sms",
+              "push"
+            ]
+          },
+          "subject": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string",
+            "maxLength": 2000
+          }
+        }
+      },
+      "Kpis": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "to": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "rides": {
+            "type": "integer"
+          },
+          "activeUsers": {
+            "type": "integer"
+          },
+          "reservationConversionPct": {
+            "type": "number"
+          },
+          "fleetAvailabilityPct": {
+            "type": "number"
+          },
+          "occupancyPct": {
+            "type": "number",
+            "description": "Share of in-service vehicle time spent reserved or in use during the period."
+          },
+          "avgRideDurationMin": {
+            "type": "number"
+          },
+          "vehiclesInMaintenance": {
+            "type": "integer"
+          },
+          "openRelocationOrders": {
+            "type": "integer"
+          },
+          "revenue": {
+            "$ref": "#/components/schemas/Money"
+          }
+        }
+      },
+      "DemandBucket": {
+        "type": "object",
+        "required": [
+          "zoneId",
+          "hour"
+        ],
+        "properties": {
+          "zoneId": {
+            "type": "string"
+          },
+          "hour": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "vehicleType": {
+            "$ref": "#/components/schemas/VehicleType"
+          },
+          "reservations": {
+            "type": "integer"
+          },
+          "ridesStarted": {
+            "type": "integer"
+          },
+          "expiredReservations": {
+            "type": "integer"
+          },
+          "availableVehicles": {
+            "type": "integer"
+          },
+          "deficit": {
+            "type": "integer",
+            "description": "Positive when demand exceeds supply."
+          }
+        }
+      },
+      "FleetHealth": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "integer"
+          },
+          "byStatus": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer"
+            }
+          },
+          "lowBattery": {
+            "type": "integer"
+          },
+          "avgKmSinceMaintenance": {
+            "type": "number"
+          }
+        }
+      },
+      "ZoneFlow": {
+        "type": "object",
+        "required": [
+          "fromZoneId",
+          "toZoneId",
+          "rides"
+        ],
+        "properties": {
+          "fromZoneId": {
+            "type": "string"
+          },
+          "toZoneId": {
+            "type": "string"
+          },
+          "rides": {
+            "type": "integer"
+          },
+          "avgDurationMin": {
+            "type": "number"
+          }
+        }
+      },
+      "PushDevice": {
+        "type": "object",
+        "required": [
+          "platform",
+          "deviceToken"
+        ],
+        "properties": {
+          "platform": {
+            "type": "string",
+            "enum": [
+              "android",
+              "ios"
+            ]
+          },
+          "deviceToken": {
+            "type": "string"
+          }
+        }
+      },
+      "AvailabilityAlertCreate": {
+        "type": "object",
+        "required": [
+          "zoneId",
+          "from",
+          "to"
+        ],
+        "properties": {
+          "zoneId": {
+            "type": "string",
+            "description": "A parking zone."
+          },
+          "vehicleType": {
+            "$ref": "#/components/schemas/VehicleType"
+          },
+          "from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "to": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "AvailabilityAlert": {
+        "type": "object",
+        "required": [
+          "subscriptionId",
+          "zoneId",
+          "from",
+          "to"
+        ],
+        "properties": {
+          "subscriptionId": {
+            "type": "string"
+          },
+          "zoneId": {
+            "type": "string"
+          },
+          "vehicleType": {
+            "$ref": "#/components/schemas/VehicleType"
+          },
+          "from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "to": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "BalanceState": {
+        "type": "string",
+        "enum": [
+          "surplus",
+          "balanced",
+          "shortage"
+        ]
+      },
+      "ZoneBalance": {
+        "type": "object",
+        "required": [
+          "zoneId",
+          "state",
+          "availableVehicles",
+          "expectedDemand"
+        ],
+        "properties": {
+          "zoneId": {
+            "type": "string"
+          },
+          "state": {
+            "$ref": "#/components/schemas/BalanceState"
+          },
+          "availableVehicles": {
+            "type": "integer"
+          },
+          "expectedDemand": {
+            "type": "integer"
+          },
+          "difference": {
+            "type": "integer",
+            "description": "availableVehicles minus expectedDemand: positive is surplus."
+          }
+        }
+      },
+      "OrderSummary": {
+        "type": "object",
+        "required": [
+          "maintenance",
+          "relocation"
+        ],
+        "properties": {
+          "maintenance": {
+            "type": "object",
+            "description": "Count per MaintenanceOrderStatus.",
+            "additionalProperties": {
+              "type": "integer"
+            }
+          },
+          "maintenanceByType": {
+            "type": "object",
+            "description": "Count per MaintenanceTaskType.",
+            "additionalProperties": {
+              "type": "integer"
+            }
+          },
+          "relocation": {
+            "type": "object",
+            "description": "Count per RelocationOrderStatus.",
+            "additionalProperties": {
+              "type": "integer"
+            }
+          }
+        }
+      },
+      "ServiceHealth": {
+        "type": "object",
+        "required": [
+          "service",
+          "status"
+        ],
+        "properties": {
+          "service": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "healthy",
+              "degraded",
+              "down"
+            ]
+          },
+          "errorRatePct": {
+            "type": "number"
+          },
+          "lastFailureAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "failedEvents": {
+            "type": "integer",
+            "description": "Messages in the service's dead-letter queue."
+          }
+        }
+      },
+      "SystemHealth": {
+        "type": "object",
+        "required": [
+          "checkedAt",
+          "services"
+        ],
+        "properties": {
+          "checkedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "services": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ServiceHealth"
+            }
+          },
+          "recentFailures": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "service",
+                "occurredAt"
+              ],
+              "properties": {
+                "service": {
+                  "type": "string"
+                },
+                "occurredAt": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "eventId": {
+                  "type": "string"
+                },
+                "eventType": {
+                  "type": "string"
+                },
+                "error": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      },
+      "ZoneVandalism": {
+        "type": "object",
+        "required": [
+          "zoneId",
+          "incidents"
+        ],
+        "properties": {
+          "zoneId": {
+            "type": "string"
+          },
+          "incidents": {
+            "type": "integer"
+          },
+          "stolenVehicles": {
+            "type": "integer"
+          }
+        }
+      },
+      "ZoneKind": {
+        "type": "string",
+        "enum": [
+          "operating_area",
+          "parking_zone"
+        ],
+        "description": "operating_area: where vehicles may be ridden. parking_zone: an area inside an operating area where a ride may end and a vehicle may be left."
+      },
+      "RestrictionType": {
+        "type": "string",
+        "enum": [
+          "no_parking",
+          "speed_limit",
+          "no_riding"
+        ],
+        "description": "Rule that applies inside a restriction polygon."
+      },
+      "WeeklySchedule": {
+        "type": "object",
+        "required": [
+          "days",
+          "from",
+          "to"
+        ],
+        "description": "Local time window when a restriction applies. Absent = always.",
+        "properties": {
+          "days": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "enum": [
+                "mon",
+                "tue",
+                "wed",
+                "thu",
+                "fri",
+                "sat",
+                "sun"
+              ]
+            }
+          },
+          "from": {
+            "type": "string",
+            "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$",
+            "examples": [
+              "08:00"
+            ]
+          },
+          "to": {
+            "type": "string",
+            "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$",
+            "examples": [
+              "20:00"
+            ]
+          }
+        }
+      },
+      "ZoneRestriction": {
+        "type": "object",
+        "required": [
+          "restrictionId",
+          "type",
+          "geometry"
+        ],
+        "description": "Inner area of a zone with its own rule, e.g. no parking in front of a hospital entrance, or 10 km/h in a pedestrian street.",
+        "properties": {
+          "restrictionId": {
+            "type": "string"
+          },
+          "type": {
+            "$ref": "#/components/schemas/RestrictionType"
+          },
+          "name": {
+            "type": "string"
+          },
+          "geometry": {
+            "$ref": "#/components/schemas/GeoJsonPolygon",
+            "description": "Must lie inside the parent zone's geometry."
+          },
+          "speedLimitKmh": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Required when type is speed_limit."
+          },
+          "schedule": {
+            "$ref": "#/components/schemas/WeeklySchedule"
+          }
+        }
+      },
+      "ZoneLookup": {
+        "type": "object",
+        "required": [
+          "inOperatingArea",
+          "canPark"
+        ],
+        "properties": {
+          "inOperatingArea": {
+            "type": "boolean"
+          },
+          "operatingAreaId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "parkingZoneId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Parking zone containing the point, if any."
+          },
+          "canPark": {
+            "type": "boolean",
+            "description": "Inside a parking zone and outside every active no_parking restriction."
+          },
+          "activeRestrictions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ZoneRestriction"
+            }
+          }
+        }
+      }
+    }
+  }
+}

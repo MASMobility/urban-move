@@ -1,890 +1,2605 @@
 {
-  "$comment": "One Lambda per handler. This list is consumed by packaging, Terraform and the tables of backend/README.md: it is the single source of routes, triggers, permissions and events. Validate it with `node .claude/skills/functions-registry/scripts/functions.mjs check`; the schema is in the functions-registry skill. `status: planned` = designed but without a handler yet; switch it to implemented (or remove the field) when you write the code.",
+  "$comment": "One Lambda per handler. Derived from docs/contracts/api.json (HTTP routes: x-roles, x-reads-marts, x-emits-events) and docs/contracts/events.json (consumers), as designed in the architecture repository. POST /telemetry/readings is not here: it is an HTTP API -> Kinesis PutRecord integration (ADR-0007). This list is consumed by packaging, Terraform and the tables of backend/README.md. Validate it with `node .claude/skills/functions-registry/scripts/functions.mjs check`. `status: planned` = designed but without a handler yet.",
   "functions": [
     {
-      "name": "identity-register",
+      "name": "identity-register-user",
       "service": "identity",
       "status": "planned",
-      "description": "Registers credentials with the user role and emits UserRegistered; the profiles service creates the profile.",
+      "description": "Register a new user.",
       "entry": "identity/src/main/java/com/urbanmove/identity/RegisterUserHandler.java",
       "handler": "com.urbanmove.identity.RegisterUserHandler::handleRequest",
-      "trigger": {"type": "http", "method": "POST", "path": "/auth/register"},
-      "auth": ["public"],
-      "uses": [
-        {"kind": "dynamodb", "name": "identity-users", "access": "write"}
+      "trigger": {
+        "type": "http",
+        "method": "POST",
+        "path": "/identity/register"
+      },
+      "auth": [
+        "public"
       ],
-      "publishes": ["UserRegistered"]
+      "uses": [
+        {
+          "kind": "cognito",
+          "name": "user-pool",
+          "access": "write"
+        }
+      ]
+    },
+    {
+      "name": "identity-confirm-registration",
+      "service": "identity",
+      "status": "planned",
+      "description": "Confirm a new account with the emailed code.",
+      "entry": "identity/src/main/java/com/urbanmove/identity/ConfirmRegistrationHandler.java",
+      "handler": "com.urbanmove.identity.ConfirmRegistrationHandler::handleRequest",
+      "trigger": {
+        "type": "http",
+        "method": "POST",
+        "path": "/identity/register/confirm"
+      },
+      "auth": [
+        "public"
+      ],
+      "uses": [
+        {
+          "kind": "cognito",
+          "name": "user-pool",
+          "access": "write"
+        }
+      ]
     },
     {
       "name": "identity-login",
       "service": "identity",
       "status": "planned",
-      "description": "Checks the credentials and returns a signed session token carrying the account role.",
+      "description": "Log in with email and password (first step).",
       "entry": "identity/src/main/java/com/urbanmove/identity/LoginHandler.java",
       "handler": "com.urbanmove.identity.LoginHandler::handleRequest",
-      "trigger": {"type": "http", "method": "POST", "path": "/auth/login"},
-      "auth": ["public"],
+      "trigger": {
+        "type": "http",
+        "method": "POST",
+        "path": "/identity/login"
+      },
+      "auth": [
+        "public"
+      ],
       "uses": [
-        {"kind": "dynamodb", "name": "identity-users", "access": "read"},
-        {"kind": "secret", "name": "identity-signing-key", "access": "read"}
+        {
+          "kind": "cognito",
+          "name": "user-pool",
+          "access": "read"
+        }
       ]
     },
     {
-      "name": "identity-me",
+      "name": "identity-complete-mfa-login",
       "service": "identity",
       "status": "planned",
-      "description": "Returns the identity and role of the current session.",
+      "description": "Log in, second step: send the authenticator code.",
+      "entry": "identity/src/main/java/com/urbanmove/identity/CompleteMfaLoginHandler.java",
+      "handler": "com.urbanmove.identity.CompleteMfaLoginHandler::handleRequest",
+      "trigger": {
+        "type": "http",
+        "method": "POST",
+        "path": "/identity/login/mfa"
+      },
+      "auth": [
+        "public"
+      ],
+      "uses": [
+        {
+          "kind": "cognito",
+          "name": "user-pool",
+          "access": "read"
+        }
+      ]
+    },
+    {
+      "name": "identity-start-mfa-setup",
+      "service": "identity",
+      "status": "planned",
+      "description": "Get the secret to enrol an authenticator app.",
+      "entry": "identity/src/main/java/com/urbanmove/identity/StartMfaSetupHandler.java",
+      "handler": "com.urbanmove.identity.StartMfaSetupHandler::handleRequest",
+      "trigger": {
+        "type": "http",
+        "method": "POST",
+        "path": "/identity/mfa/setup"
+      },
+      "auth": [
+        "public"
+      ],
+      "uses": [
+        {
+          "kind": "cognito",
+          "name": "user-pool",
+          "access": "write"
+        }
+      ]
+    },
+    {
+      "name": "identity-verify-mfa-setup",
+      "service": "identity",
+      "status": "planned",
+      "description": "Confirm the enrolment with a first code and finish logging in.",
+      "entry": "identity/src/main/java/com/urbanmove/identity/VerifyMfaSetupHandler.java",
+      "handler": "com.urbanmove.identity.VerifyMfaSetupHandler::handleRequest",
+      "trigger": {
+        "type": "http",
+        "method": "POST",
+        "path": "/identity/mfa/setup/verify"
+      },
+      "auth": [
+        "public"
+      ],
+      "uses": [
+        {
+          "kind": "cognito",
+          "name": "user-pool",
+          "access": "write"
+        }
+      ]
+    },
+    {
+      "name": "identity-refresh-session",
+      "service": "identity",
+      "status": "planned",
+      "description": "Get new tokens from a refresh token.",
+      "entry": "identity/src/main/java/com/urbanmove/identity/RefreshSessionHandler.java",
+      "handler": "com.urbanmove.identity.RefreshSessionHandler::handleRequest",
+      "trigger": {
+        "type": "http",
+        "method": "POST",
+        "path": "/identity/refresh"
+      },
+      "auth": [
+        "public"
+      ],
+      "uses": [
+        {
+          "kind": "cognito",
+          "name": "user-pool",
+          "access": "read"
+        }
+      ]
+    },
+    {
+      "name": "identity-logout",
+      "service": "identity",
+      "status": "planned",
+      "description": "Log out and revoke the session.",
+      "entry": "identity/src/main/java/com/urbanmove/identity/LogoutHandler.java",
+      "handler": "com.urbanmove.identity.LogoutHandler::handleRequest",
+      "trigger": {
+        "type": "http",
+        "method": "POST",
+        "path": "/identity/logout"
+      },
+      "auth": [
+        "users",
+        "staff",
+        "admin"
+      ],
+      "uses": [
+        {
+          "kind": "cognito",
+          "name": "user-pool",
+          "access": "write"
+        }
+      ]
+    },
+    {
+      "name": "identity-get-current-user",
+      "service": "identity",
+      "status": "planned",
+      "description": "Current user's id and roles.",
       "entry": "identity/src/main/java/com/urbanmove/identity/GetCurrentUserHandler.java",
       "handler": "com.urbanmove.identity.GetCurrentUserHandler::handleRequest",
-      "trigger": {"type": "http", "method": "GET", "path": "/auth/me"},
-      "auth": ["user", "maintenance", "admin"],
-      "uses": [
-        {"kind": "dynamodb", "name": "identity-users", "access": "read"}
-      ]
-    },
-    {
-      "name": "identity-create-staff",
-      "service": "identity",
-      "status": "planned",
-      "description": "Creates a maintenance or admin account; only an admin can request it.",
-      "entry": "identity/src/main/java/com/urbanmove/identity/CreateStaffAccountHandler.java",
-      "handler": "com.urbanmove.identity.CreateStaffAccountHandler::handleRequest",
-      "trigger": {"type": "http", "method": "POST", "path": "/auth/staff"},
-      "auth": ["admin"],
-      "uses": [
-        {"kind": "dynamodb", "name": "identity-users", "access": "write"}
-      ]
-    },
-    {
-      "name": "identity-authorize",
-      "service": "identity",
-      "status": "planned",
-      "description": "API Gateway authorizer: validates the token once and passes the role on to the functions.",
-      "entry": "identity/src/main/java/com/urbanmove/identity/AuthorizeRequestHandler.java",
-      "handler": "com.urbanmove.identity.AuthorizeRequestHandler::handleRequest",
-      "trigger": {"type": "authorizer"},
-      "uses": [
-        {"kind": "secret", "name": "identity-signing-key", "access": "read"}
-      ]
-    },
-    {
-      "name": "profiles-on-user-registered",
-      "service": "profiles",
-      "status": "planned",
-      "description": "Creates the profile of a newly registered user. Idempotent by userId.",
-      "entry": "profiles/src/main/java/com/urbanmove/profiles/CreateProfileOnRegistrationHandler.java",
-      "handler": "com.urbanmove.profiles.CreateProfileOnRegistrationHandler::handleRequest",
-      "trigger": {"type": "sqs", "queue": "profiles-events"},
-      "uses": [
-        {"kind": "dynamodb", "name": "profiles", "access": "write"}
+      "trigger": {
+        "type": "http",
+        "method": "GET",
+        "path": "/identity/me"
+      },
+      "auth": [
+        "users",
+        "staff",
+        "admin"
       ],
-      "consumes": ["UserRegistered"]
+      "uses": [
+        {
+          "kind": "cognito",
+          "name": "user-pool",
+          "access": "read"
+        }
+      ]
     },
     {
-      "name": "profiles-get-me",
+      "name": "identity-set-user-role",
+      "service": "identity",
+      "status": "planned",
+      "description": "Put a user in a Cognito group.",
+      "entry": "identity/src/main/java/com/urbanmove/identity/SetUserRoleHandler.java",
+      "handler": "com.urbanmove.identity.SetUserRoleHandler::handleRequest",
+      "trigger": {
+        "type": "http",
+        "method": "PUT",
+        "path": "/identity/users/{userId}/role"
+      },
+      "auth": [
+        "admin"
+      ],
+      "uses": [
+        {
+          "kind": "cognito",
+          "name": "user-pool",
+          "access": "write"
+        }
+      ]
+    },
+    {
+      "name": "profiles-get-my-profile",
       "service": "profiles",
       "status": "planned",
-      "description": "Reads the profile and preferences of the authenticated user.",
+      "description": "Get my profile.",
       "entry": "profiles/src/main/java/com/urbanmove/profiles/GetMyProfileHandler.java",
       "handler": "com.urbanmove.profiles.GetMyProfileHandler::handleRequest",
-      "trigger": {"type": "http", "method": "GET", "path": "/profiles/me"},
-      "auth": ["user"],
+      "trigger": {
+        "type": "http",
+        "method": "GET",
+        "path": "/profiles/me"
+      },
+      "auth": [
+        "users",
+        "staff",
+        "admin"
+      ],
       "uses": [
-        {"kind": "dynamodb", "name": "profiles", "access": "read"}
+        {
+          "kind": "athena",
+          "name": "users-mart",
+          "access": "read"
+        },
+        {
+          "kind": "cognito",
+          "name": "user-pool",
+          "access": "read"
+        }
       ]
     },
     {
-      "name": "profiles-update-me",
+      "name": "profiles-update-my-profile",
       "service": "profiles",
       "status": "planned",
-      "description": "Updates the user's data and preferences, with basic validation.",
+      "description": "Update my profile.",
       "entry": "profiles/src/main/java/com/urbanmove/profiles/UpdateMyProfileHandler.java",
       "handler": "com.urbanmove.profiles.UpdateMyProfileHandler::handleRequest",
-      "trigger": {"type": "http", "method": "PUT", "path": "/profiles/me"},
-      "auth": ["user"],
+      "trigger": {
+        "type": "http",
+        "method": "PATCH",
+        "path": "/profiles/me"
+      },
+      "auth": [
+        "users",
+        "staff",
+        "admin"
+      ],
       "uses": [
-        {"kind": "dynamodb", "name": "profiles", "access": "write"}
+        {
+          "kind": "cognito",
+          "name": "user-pool",
+          "access": "write"
+        }
+      ],
+      "publishes": [
+        "ProfileUpdated"
       ]
     },
     {
-      "name": "profiles-deactivate-me",
+      "name": "profiles-deactivate-my-profile",
       "service": "profiles",
       "status": "planned",
-      "description": "Soft-deletes the user: keeps the history and stops accepting reservations.",
+      "description": "Deactivate my account (logical delete).",
       "entry": "profiles/src/main/java/com/urbanmove/profiles/DeactivateMyProfileHandler.java",
       "handler": "com.urbanmove.profiles.DeactivateMyProfileHandler::handleRequest",
-      "trigger": {"type": "http", "method": "DELETE", "path": "/profiles/me"},
-      "auth": ["user"],
+      "trigger": {
+        "type": "http",
+        "method": "DELETE",
+        "path": "/profiles/me"
+      },
+      "auth": [
+        "users",
+        "staff",
+        "admin"
+      ],
       "uses": [
-        {"kind": "dynamodb", "name": "profiles", "access": "write"}
+        {
+          "kind": "cognito",
+          "name": "user-pool",
+          "access": "write"
+        }
+      ],
+      "publishes": [
+        "ProfileDeactivated"
       ]
     },
     {
-      "name": "zones-list",
+      "name": "profiles-get-profile",
+      "service": "profiles",
+      "status": "planned",
+      "description": "Get any user's profile.",
+      "entry": "profiles/src/main/java/com/urbanmove/profiles/GetProfileHandler.java",
+      "handler": "com.urbanmove.profiles.GetProfileHandler::handleRequest",
+      "trigger": {
+        "type": "http",
+        "method": "GET",
+        "path": "/profiles/{userId}"
+      },
+      "auth": [
+        "admin"
+      ],
+      "uses": [
+        {
+          "kind": "athena",
+          "name": "users-mart",
+          "access": "read"
+        },
+        {
+          "kind": "cognito",
+          "name": "user-pool",
+          "access": "read"
+        }
+      ]
+    },
+    {
+      "name": "profiles-deactivate-profile",
+      "service": "profiles",
+      "status": "planned",
+      "description": "Deactivate any user's account (logical delete).",
+      "entry": "profiles/src/main/java/com/urbanmove/profiles/DeactivateProfileHandler.java",
+      "handler": "com.urbanmove.profiles.DeactivateProfileHandler::handleRequest",
+      "trigger": {
+        "type": "http",
+        "method": "DELETE",
+        "path": "/profiles/{userId}"
+      },
+      "auth": [
+        "admin"
+      ],
+      "uses": [
+        {
+          "kind": "athena",
+          "name": "users-mart",
+          "access": "read"
+        },
+        {
+          "kind": "cognito",
+          "name": "user-pool",
+          "access": "write"
+        }
+      ],
+      "publishes": [
+        "ProfileDeactivated"
+      ]
+    },
+    {
+      "name": "zones-list-zones",
       "service": "zones",
       "status": "planned",
-      "description": "Lists the operating zones with their parking restrictions.",
+      "description": "List operating areas and parking zones, with their restrictions.",
       "entry": "zones/src/main/java/com/urbanmove/zones/ListZonesHandler.java",
       "handler": "com.urbanmove.zones.ListZonesHandler::handleRequest",
-      "trigger": {"type": "http", "method": "GET", "path": "/zones"},
-      "auth": ["user", "maintenance", "admin"],
+      "trigger": {
+        "type": "http",
+        "method": "GET",
+        "path": "/zones"
+      },
+      "auth": [
+        "public"
+      ],
       "uses": [
-        {"kind": "dynamodb", "name": "zones", "access": "read"}
+        {
+          "kind": "s3",
+          "name": "zone-catalog",
+          "access": "read"
+        }
       ]
     },
     {
-      "name": "zones-get",
+      "name": "zones-lookup-position",
       "service": "zones",
       "status": "planned",
-      "description": "Returns one zone: simplified boundaries, supported resource types and capacity.",
+      "description": "Which zone a point is in, and whether a ride can end there.",
+      "entry": "zones/src/main/java/com/urbanmove/zones/LookupPositionHandler.java",
+      "handler": "com.urbanmove.zones.LookupPositionHandler::handleRequest",
+      "trigger": {
+        "type": "http",
+        "method": "GET",
+        "path": "/zones/lookup"
+      },
+      "auth": [
+        "public"
+      ],
+      "uses": [
+        {
+          "kind": "s3",
+          "name": "zone-catalog",
+          "access": "read"
+        }
+      ]
+    },
+    {
+      "name": "zones-get-zone",
+      "service": "zones",
+      "status": "planned",
+      "description": "Get a zone.",
       "entry": "zones/src/main/java/com/urbanmove/zones/GetZoneHandler.java",
       "handler": "com.urbanmove.zones.GetZoneHandler::handleRequest",
-      "trigger": {"type": "http", "method": "GET", "path": "/zones/{zoneId}"},
-      "auth": ["user", "maintenance", "admin"],
+      "trigger": {
+        "type": "http",
+        "method": "GET",
+        "path": "/zones/{zoneId}"
+      },
+      "auth": [
+        "public"
+      ],
       "uses": [
-        {"kind": "dynamodb", "name": "zones", "access": "read"}
+        {
+          "kind": "s3",
+          "name": "zone-catalog",
+          "access": "read"
+        }
       ]
     },
     {
-      "name": "zones-put",
+      "name": "zones-upsert-zone",
       "service": "zones",
       "status": "planned",
-      "description": "Creates or updates a zone in the catalog.",
-      "entry": "zones/src/main/java/com/urbanmove/zones/PutZoneHandler.java",
-      "handler": "com.urbanmove.zones.PutZoneHandler::handleRequest",
-      "trigger": {"type": "http", "method": "PUT", "path": "/zones/{zoneId}"},
-      "auth": ["admin"],
+      "description": "Create or replace a zone and its restrictions.",
+      "entry": "zones/src/main/java/com/urbanmove/zones/UpsertZoneHandler.java",
+      "handler": "com.urbanmove.zones.UpsertZoneHandler::handleRequest",
+      "trigger": {
+        "type": "http",
+        "method": "PUT",
+        "path": "/zones/{zoneId}"
+      },
+      "auth": [
+        "admin"
+      ],
       "uses": [
-        {"kind": "dynamodb", "name": "zones", "access": "write"}
+        {
+          "kind": "s3",
+          "name": "zone-catalog",
+          "access": "read"
+        }
+      ],
+      "publishes": [
+        "ZoneChanged"
       ]
     },
     {
-      "name": "inventory-on-vehicle-purchased",
-      "service": "inventory",
+      "name": "zones-delete-zone",
+      "service": "zones",
       "status": "planned",
-      "description": "Registers every purchased bicycle or scooter as an asset. Idempotent by vehicleId.",
-      "entry": "inventory/src/main/java/com/urbanmove/inventory/RegisterVehicleOnPurchaseHandler.java",
-      "handler": "com.urbanmove.inventory.RegisterVehicleOnPurchaseHandler::handleRequest",
-      "trigger": {"type": "sqs", "queue": "inventory-events"},
-      "uses": [
-        {"kind": "dynamodb", "name": "inventory", "access": "write"}
+      "description": "Delete a zone.",
+      "entry": "zones/src/main/java/com/urbanmove/zones/DeleteZoneHandler.java",
+      "handler": "com.urbanmove.zones.DeleteZoneHandler::handleRequest",
+      "trigger": {
+        "type": "http",
+        "method": "DELETE",
+        "path": "/zones/{zoneId}"
+      },
+      "auth": [
+        "admin"
       ],
-      "consumes": ["VehiclePurchased"]
+      "uses": [
+        {
+          "kind": "s3",
+          "name": "zone-catalog",
+          "access": "read"
+        }
+      ],
+      "publishes": [
+        "ZoneChanged"
+      ]
     },
     {
-      "name": "inventory-list",
+      "name": "inventory-list-vehicles",
       "service": "inventory",
       "status": "planned",
-      "description": "Lists assets, filterable by type, model and administrative status.",
+      "description": "List fleet assets.",
       "entry": "inventory/src/main/java/com/urbanmove/inventory/ListVehiclesHandler.java",
       "handler": "com.urbanmove.inventory.ListVehiclesHandler::handleRequest",
-      "trigger": {"type": "http", "method": "GET", "path": "/vehicles"},
-      "auth": ["maintenance", "admin"],
+      "trigger": {
+        "type": "http",
+        "method": "GET",
+        "path": "/inventory/vehicles"
+      },
+      "auth": [
+        "staff",
+        "admin"
+      ],
       "uses": [
-        {"kind": "dynamodb", "name": "inventory", "access": "read"}
+        {
+          "kind": "dynamodb",
+          "name": "fleet-mart",
+          "access": "read"
+        }
       ]
     },
     {
-      "name": "inventory-get",
+      "name": "inventory-get-vehicle",
       "service": "inventory",
       "status": "planned",
-      "description": "Asset record: type, model, purchase date and administrative status.",
+      "description": "Get a vehicle asset.",
       "entry": "inventory/src/main/java/com/urbanmove/inventory/GetVehicleHandler.java",
       "handler": "com.urbanmove.inventory.GetVehicleHandler::handleRequest",
-      "trigger": {"type": "http", "method": "GET", "path": "/vehicles/{vehicleId}"},
-      "auth": ["maintenance", "admin"],
+      "trigger": {
+        "type": "http",
+        "method": "GET",
+        "path": "/inventory/vehicles/{vehicleId}"
+      },
+      "auth": [
+        "staff",
+        "admin"
+      ],
       "uses": [
-        {"kind": "dynamodb", "name": "inventory", "access": "read"}
+        {
+          "kind": "dynamodb",
+          "name": "fleet-mart",
+          "access": "read"
+        }
       ]
     },
     {
-      "name": "inventory-retire",
+      "name": "inventory-retire-vehicle",
       "service": "inventory",
       "status": "planned",
-      "description": "Permanently retires a resource (RETIRED).",
+      "description": "Retire a vehicle from the fleet.",
       "entry": "inventory/src/main/java/com/urbanmove/inventory/RetireVehicleHandler.java",
       "handler": "com.urbanmove.inventory.RetireVehicleHandler::handleRequest",
-      "trigger": {"type": "http", "method": "POST", "path": "/vehicles/{vehicleId}/retire"},
-      "auth": ["admin"],
-      "uses": [
-        {"kind": "dynamodb", "name": "inventory", "access": "write"}
+      "trigger": {
+        "type": "http",
+        "method": "POST",
+        "path": "/inventory/vehicles/{vehicleId}/retire"
+      },
+      "auth": [
+        "admin"
       ],
-      "publishes": ["VehicleRetired"]
-    },
-    {
-      "name": "acquisitions-register",
-      "service": "acquisitions",
-      "status": "planned",
-      "description": "Registers the purchase or incorporation of new resources and emits one VehiclePurchased per resource.",
-      "entry": "acquisitions/src/main/java/com/urbanmove/acquisitions/RegisterAcquisitionHandler.java",
-      "handler": "com.urbanmove.acquisitions.RegisterAcquisitionHandler::handleRequest",
-      "trigger": {"type": "http", "method": "POST", "path": "/acquisitions"},
-      "auth": ["maintenance", "admin"],
       "uses": [
-        {"kind": "dynamodb", "name": "acquisitions", "access": "write"}
+        {
+          "kind": "dynamodb",
+          "name": "fleet-mart",
+          "access": "read"
+        }
       ],
-      "publishes": ["VehiclePurchased"]
-    },
-    {
-      "name": "acquisitions-list",
-      "service": "acquisitions",
-      "status": "planned",
-      "description": "Lists the registered acquisitions.",
-      "entry": "acquisitions/src/main/java/com/urbanmove/acquisitions/ListAcquisitionsHandler.java",
-      "handler": "com.urbanmove.acquisitions.ListAcquisitionsHandler::handleRequest",
-      "trigger": {"type": "http", "method": "GET", "path": "/acquisitions"},
-      "auth": ["maintenance", "admin"],
-      "uses": [
-        {"kind": "dynamodb", "name": "acquisitions", "access": "read"}
+      "publishes": [
+        "VehicleRetired"
       ]
     },
     {
-      "name": "availability-list",
+      "name": "availability-list-fleet-state",
       "service": "availability",
       "status": "planned",
-      "description": "Resources that can be reserved now, filterable by zone and type (user query).",
-      "entry": "availability/src/main/java/com/urbanmove/availability/ListAvailableVehiclesHandler.java",
-      "handler": "com.urbanmove.availability.ListAvailableVehiclesHandler::handleRequest",
-      "trigger": {"type": "http", "method": "GET", "path": "/availability"},
-      "auth": ["user", "maintenance", "admin"],
+      "description": "Search the fleet by operational status or condition.",
+      "entry": "availability/src/main/java/com/urbanmove/availability/ListFleetStateHandler.java",
+      "handler": "com.urbanmove.availability.ListFleetStateHandler::handleRequest",
+      "trigger": {
+        "type": "http",
+        "method": "GET",
+        "path": "/availability/fleet"
+      },
+      "auth": [
+        "staff",
+        "admin"
+      ],
       "uses": [
-        {"kind": "dynamodb", "name": "availability", "access": "read"}
+        {
+          "kind": "dynamodb",
+          "name": "fleet-mart",
+          "access": "read"
+        },
+        {
+          "kind": "athena",
+          "name": "maintenance-mart",
+          "access": "read"
+        }
       ]
     },
     {
-      "name": "availability-get",
+      "name": "availability-get-vehicle-availability",
       "service": "availability",
       "status": "planned",
-      "description": "Operational state of one resource; reservations and rides check it before acting.",
+      "description": "Get a vehicle's current state.",
       "entry": "availability/src/main/java/com/urbanmove/availability/GetVehicleAvailabilityHandler.java",
       "handler": "com.urbanmove.availability.GetVehicleAvailabilityHandler::handleRequest",
-      "trigger": {"type": "http", "method": "GET", "path": "/availability/{vehicleId}"},
-      "auth": ["user", "maintenance", "admin"],
+      "trigger": {
+        "type": "http",
+        "method": "GET",
+        "path": "/availability/fleet/{vehicleId}"
+      },
+      "auth": [
+        "users",
+        "staff",
+        "admin"
+      ],
       "uses": [
-        {"kind": "dynamodb", "name": "availability", "access": "read"}
+        {
+          "kind": "dynamodb",
+          "name": "fleet-mart",
+          "access": "read"
+        }
       ]
     },
     {
-      "name": "availability-summary",
+      "name": "availability-change-vehicle-status",
       "service": "availability",
       "status": "planned",
-      "description": "Real-time count of resources by state, zone and type.",
-      "entry": "availability/src/main/java/com/urbanmove/availability/GetAvailabilitySummaryHandler.java",
-      "handler": "com.urbanmove.availability.GetAvailabilitySummaryHandler::handleRequest",
-      "trigger": {"type": "http", "method": "GET", "path": "/availability/summary"},
-      "auth": ["maintenance", "admin"],
+      "description": "Take a vehicle off the street without a task, or put it back.",
+      "entry": "availability/src/main/java/com/urbanmove/availability/ChangeVehicleStatusHandler.java",
+      "handler": "com.urbanmove.availability.ChangeVehicleStatusHandler::handleRequest",
+      "trigger": {
+        "type": "http",
+        "method": "PUT",
+        "path": "/availability/fleet/{vehicleId}/status"
+      },
+      "auth": [
+        "staff",
+        "admin"
+      ],
       "uses": [
-        {"kind": "dynamodb", "name": "availability", "access": "read"}
+        {
+          "kind": "dynamodb",
+          "name": "fleet-mart",
+          "access": "read"
+        }
+      ],
+      "publishes": [
+        "VehicleStatusChanged"
       ]
     },
     {
-      "name": "availability-apply-event",
+      "name": "availability-list-zone-availability",
       "service": "availability",
       "status": "planned",
-      "description": "Applies to the resource state machine every event that changes it, validates the transition and emits VehicleStateChanged.",
-      "entry": "availability/src/main/java/com/urbanmove/availability/ApplyVehicleEventHandler.java",
-      "handler": "com.urbanmove.availability.ApplyVehicleEventHandler::handleRequest",
-      "trigger": {"type": "sqs", "queue": "availability-events"},
-      "uses": [
-        {"kind": "dynamodb", "name": "availability", "access": "readwrite"}
+      "description": "Free vehicles per parking zone.",
+      "entry": "availability/src/main/java/com/urbanmove/availability/ListZoneAvailabilityHandler.java",
+      "handler": "com.urbanmove.availability.ListZoneAvailabilityHandler::handleRequest",
+      "trigger": {
+        "type": "http",
+        "method": "GET",
+        "path": "/availability/zones"
+      },
+      "auth": [
+        "users",
+        "staff",
+        "admin"
       ],
-      "publishes": ["VehicleStateChanged"],
-      "consumes": ["VehiclePurchased", "VehicleReserved", "ReservationCancelled", "ReservationExpired", "RideStarted", "RideFinished", "VehicleBatteryLow", "VehicleWithdrawnForMaintenance", "MaintenanceTaskStarted", "MaintenanceTaskCompleted", "VehicleReturnedToService", "VehicleRetired"]
-    },
-    {
-      "name": "telemetry-record",
-      "service": "telemetry",
-      "status": "planned",
-      "description": "Receives a simulated reading (battery, location, km) and emits VehicleBatteryLow if it drops below the threshold.",
-      "entry": "telemetry/src/main/java/com/urbanmove/telemetry/RecordTelemetryHandler.java",
-      "handler": "com.urbanmove.telemetry.RecordTelemetryHandler::handleRequest",
-      "trigger": {"type": "http", "method": "POST", "path": "/telemetry/readings"},
-      "auth": ["admin"],
       "uses": [
-        {"kind": "dynamodb", "name": "telemetry", "access": "readwrite"}
-      ],
-      "publishes": ["VehicleBatteryLow"]
-    },
-    {
-      "name": "telemetry-list-attention",
-      "service": "telemetry",
-      "status": "planned",
-      "description": "Resources with low battery, anomalous usage or a pending inspection (maintenance query).",
-      "entry": "telemetry/src/main/java/com/urbanmove/telemetry/ListVehiclesNeedingAttentionHandler.java",
-      "handler": "com.urbanmove.telemetry.ListVehiclesNeedingAttentionHandler::handleRequest",
-      "trigger": {"type": "http", "method": "GET", "path": "/telemetry/attention"},
-      "auth": ["maintenance", "admin"],
-      "uses": [
-        {"kind": "dynamodb", "name": "telemetry", "access": "read"}
+        {
+          "kind": "dynamodb",
+          "name": "fleet-mart",
+          "access": "read"
+        }
       ]
     },
     {
-      "name": "telemetry-on-ride-finished",
-      "service": "telemetry",
+      "name": "availability-search-available-vehicles",
+      "service": "availability",
       "status": "planned",
-      "description": "Subtracts battery, adds usage since the last inspection and emits VehicleBatteryLow or VehicleInspectionDue when needed.",
-      "entry": "telemetry/src/main/java/com/urbanmove/telemetry/UpdateUsageOnRideFinishedHandler.java",
-      "handler": "com.urbanmove.telemetry.UpdateUsageOnRideFinishedHandler::handleRequest",
-      "trigger": {"type": "sqs", "queue": "telemetry-events"},
-      "uses": [
-        {"kind": "dynamodb", "name": "telemetry", "access": "readwrite"}
+      "description": "Find free vehicles within a radius of a point.",
+      "entry": "availability/src/main/java/com/urbanmove/availability/SearchAvailableVehiclesHandler.java",
+      "handler": "com.urbanmove.availability.SearchAvailableVehiclesHandler::handleRequest",
+      "trigger": {
+        "type": "http",
+        "method": "GET",
+        "path": "/availability/position"
+      },
+      "auth": [
+        "users",
+        "staff",
+        "admin"
       ],
-      "publishes": ["VehicleBatteryLow", "VehicleInspectionDue"],
-      "consumes": ["RideFinished"]
+      "uses": [
+        {
+          "kind": "dynamodb",
+          "name": "fleet-mart",
+          "access": "read"
+        },
+        {
+          "kind": "athena",
+          "name": "demand-mart",
+          "access": "read"
+        }
+      ]
     },
     {
-      "name": "reservations-create",
+      "name": "telemetry-get-vehicle-telemetry",
+      "service": "telemetry",
+      "status": "planned",
+      "description": "Latest battery, location and kilometres of a vehicle.",
+      "entry": "telemetry/src/main/java/com/urbanmove/telemetry/GetVehicleTelemetryHandler.java",
+      "handler": "com.urbanmove.telemetry.GetVehicleTelemetryHandler::handleRequest",
+      "trigger": {
+        "type": "http",
+        "method": "GET",
+        "path": "/telemetry/vehicles/{vehicleId}"
+      },
+      "auth": [
+        "staff",
+        "admin"
+      ],
+      "uses": [
+        {
+          "kind": "dynamodb",
+          "name": "fleet-mart",
+          "access": "read"
+        }
+      ]
+    },
+    {
+      "name": "telemetry-get-vehicle-battery",
+      "service": "telemetry",
+      "status": "planned",
+      "description": "Latest battery level of a vehicle.",
+      "entry": "telemetry/src/main/java/com/urbanmove/telemetry/GetVehicleBatteryHandler.java",
+      "handler": "com.urbanmove.telemetry.GetVehicleBatteryHandler::handleRequest",
+      "trigger": {
+        "type": "http",
+        "method": "GET",
+        "path": "/telemetry/vehicles/{vehicleId}/battery"
+      },
+      "auth": [
+        "users",
+        "staff",
+        "admin"
+      ],
+      "uses": [
+        {
+          "kind": "dynamodb",
+          "name": "fleet-mart",
+          "access": "read"
+        }
+      ]
+    },
+    {
+      "name": "reservations-create-reservation",
       "service": "reservations",
       "status": "planned",
-      "description": "Reserves an available resource with a conditional write so it cannot be reserved twice, and emits VehicleReserved.",
+      "description": "Reserve a vehicle.",
       "entry": "reservations/src/main/java/com/urbanmove/reservations/CreateReservationHandler.java",
       "handler": "com.urbanmove.reservations.CreateReservationHandler::handleRequest",
-      "trigger": {"type": "http", "method": "POST", "path": "/reservations"},
-      "auth": ["user"],
-      "uses": [
-        {"kind": "dynamodb", "name": "reservations", "access": "readwrite"}
+      "trigger": {
+        "type": "http",
+        "method": "POST",
+        "path": "/reservations"
+      },
+      "auth": [
+        "users"
       ],
-      "publishes": ["VehicleReserved"]
+      "uses": [
+        {
+          "kind": "dynamodb",
+          "name": "reservations",
+          "access": "readwrite"
+        },
+        {
+          "kind": "dynamodb",
+          "name": "fleet-mart",
+          "access": "read"
+        },
+        {
+          "kind": "scheduler",
+          "name": "reservation-expiry",
+          "access": "write"
+        }
+      ],
+      "publishes": [
+        "VehicleReserved"
+      ]
     },
     {
-      "name": "reservations-confirm",
+      "name": "reservations-get-active-reservations",
       "service": "reservations",
       "status": "planned",
-      "description": "Confirms a pending reservation before it expires.",
+      "description": "My reservations in progress.",
+      "entry": "reservations/src/main/java/com/urbanmove/reservations/GetActiveReservationsHandler.java",
+      "handler": "com.urbanmove.reservations.GetActiveReservationsHandler::handleRequest",
+      "trigger": {
+        "type": "http",
+        "method": "GET",
+        "path": "/reservations/active"
+      },
+      "auth": [
+        "users"
+      ],
+      "uses": [
+        {
+          "kind": "dynamodb",
+          "name": "reservations",
+          "access": "read"
+        }
+      ]
+    },
+    {
+      "name": "reservations-confirm-reservation",
+      "service": "reservations",
+      "status": "planned",
+      "description": "Confirm a pending reservation.",
       "entry": "reservations/src/main/java/com/urbanmove/reservations/ConfirmReservationHandler.java",
       "handler": "com.urbanmove.reservations.ConfirmReservationHandler::handleRequest",
-      "trigger": {"type": "http", "method": "POST", "path": "/reservations/{reservationId}/confirm"},
-      "auth": ["user"],
-      "uses": [
-        {"kind": "dynamodb", "name": "reservations", "access": "readwrite"}
+      "trigger": {
+        "type": "http",
+        "method": "POST",
+        "path": "/reservations/{reservationId}/confirm"
+      },
+      "auth": [
+        "users"
       ],
-      "publishes": ["ReservationConfirmed"]
+      "uses": [
+        {
+          "kind": "dynamodb",
+          "name": "reservations",
+          "access": "readwrite"
+        },
+        {
+          "kind": "scheduler",
+          "name": "reservation-expiry",
+          "access": "write"
+        }
+      ],
+      "publishes": [
+        "ReservationConfirmed"
+      ]
     },
     {
-      "name": "reservations-cancel",
+      "name": "reservations-cancel-reservation",
       "service": "reservations",
       "status": "planned",
-      "description": "Cancels a user's reservation and releases the resource.",
+      "description": "Cancel a reservation.",
       "entry": "reservations/src/main/java/com/urbanmove/reservations/CancelReservationHandler.java",
       "handler": "com.urbanmove.reservations.CancelReservationHandler::handleRequest",
-      "trigger": {"type": "http", "method": "POST", "path": "/reservations/{reservationId}/cancel"},
-      "auth": ["user"],
-      "uses": [
-        {"kind": "dynamodb", "name": "reservations", "access": "readwrite"}
+      "trigger": {
+        "type": "http",
+        "method": "POST",
+        "path": "/reservations/{reservationId}/cancel"
+      },
+      "auth": [
+        "users"
       ],
-      "publishes": ["ReservationCancelled"]
-    },
-    {
-      "name": "reservations-get",
-      "service": "reservations",
-      "status": "planned",
-      "description": "Reads one of the caller's own reservations.",
-      "entry": "reservations/src/main/java/com/urbanmove/reservations/GetReservationHandler.java",
-      "handler": "com.urbanmove.reservations.GetReservationHandler::handleRequest",
-      "trigger": {"type": "http", "method": "GET", "path": "/reservations/{reservationId}"},
-      "auth": ["user"],
       "uses": [
-        {"kind": "dynamodb", "name": "reservations", "access": "read"}
+        {
+          "kind": "dynamodb",
+          "name": "reservations",
+          "access": "readwrite"
+        },
+        {
+          "kind": "scheduler",
+          "name": "reservation-expiry",
+          "access": "write"
+        }
+      ],
+      "publishes": [
+        "ReservationCancelled"
       ]
     },
     {
-      "name": "reservations-expire",
-      "service": "reservations",
-      "status": "planned",
-      "description": "Every minute releases reservations not confirmed in time and emits ReservationExpired for each one.",
-      "entry": "reservations/src/main/java/com/urbanmove/reservations/ExpireReservationsHandler.java",
-      "handler": "com.urbanmove.reservations.ExpireReservationsHandler::handleRequest",
-      "trigger": {"type": "schedule", "expression": "rate(1 minute)"},
-      "uses": [
-        {"kind": "dynamodb", "name": "reservations", "access": "readwrite"}
-      ],
-      "publishes": ["ReservationExpired"]
-    },
-    {
-      "name": "reservations-on-ride-started",
-      "service": "reservations",
-      "status": "planned",
-      "description": "Marks the reservation as used when the ride starts, so it does not expire in the middle of it.",
-      "entry": "reservations/src/main/java/com/urbanmove/reservations/ConsumeReservationOnRideStartedHandler.java",
-      "handler": "com.urbanmove.reservations.ConsumeReservationOnRideStartedHandler::handleRequest",
-      "trigger": {"type": "sqs", "queue": "reservations-events"},
-      "uses": [
-        {"kind": "dynamodb", "name": "reservations", "access": "readwrite"}
-      ],
-      "consumes": ["RideStarted"]
-    },
-    {
-      "name": "rides-start",
+      "name": "rides-start-ride",
       "service": "rides",
       "status": "planned",
-      "description": "Starts a ride on a reserved or available resource and emits RideStarted.",
+      "description": "Start a ride from a reservation.",
       "entry": "rides/src/main/java/com/urbanmove/rides/StartRideHandler.java",
       "handler": "com.urbanmove.rides.StartRideHandler::handleRequest",
-      "trigger": {"type": "http", "method": "POST", "path": "/rides"},
-      "auth": ["user"],
-      "uses": [
-        {"kind": "dynamodb", "name": "rides", "access": "readwrite"}
+      "trigger": {
+        "type": "http",
+        "method": "POST",
+        "path": "/rides"
+      },
+      "auth": [
+        "users"
       ],
-      "publishes": ["RideStarted"]
+      "uses": [
+        {
+          "kind": "dynamodb",
+          "name": "fleet-mart",
+          "access": "read"
+        },
+        {
+          "kind": "lambda",
+          "name": "reservations-convert-reservation",
+          "access": "write"
+        }
+      ],
+      "publishes": [
+        "RideStarted"
+      ]
     },
     {
-      "name": "rides-finish",
+      "name": "rides-get-active-rides",
       "service": "rides",
       "status": "planned",
-      "description": "Finishes the ride in the destination zone, computes duration and preliminary cost and emits RideFinished.",
+      "description": "My rides in progress.",
+      "entry": "rides/src/main/java/com/urbanmove/rides/GetActiveRidesHandler.java",
+      "handler": "com.urbanmove.rides.GetActiveRidesHandler::handleRequest",
+      "trigger": {
+        "type": "http",
+        "method": "GET",
+        "path": "/rides/active"
+      },
+      "auth": [
+        "users"
+      ],
+      "uses": [
+        {
+          "kind": "dynamodb",
+          "name": "rides-mart",
+          "access": "read"
+        }
+      ]
+    },
+    {
+      "name": "rides-finish-ride",
+      "service": "rides",
+      "status": "planned",
+      "description": "Finish a ride.",
       "entry": "rides/src/main/java/com/urbanmove/rides/FinishRideHandler.java",
       "handler": "com.urbanmove.rides.FinishRideHandler::handleRequest",
-      "trigger": {"type": "http", "method": "POST", "path": "/rides/{rideId}/finish"},
-      "auth": ["user"],
-      "uses": [
-        {"kind": "dynamodb", "name": "rides", "access": "readwrite"}
+      "trigger": {
+        "type": "http",
+        "method": "POST",
+        "path": "/rides/{rideId}/finish"
+      },
+      "auth": [
+        "users"
       ],
-      "publishes": ["RideFinished"]
-    },
-    {
-      "name": "rides-get",
-      "service": "rides",
-      "status": "planned",
-      "description": "Reads a ride: origin, destination, duration and cost.",
-      "entry": "rides/src/main/java/com/urbanmove/rides/GetRideHandler.java",
-      "handler": "com.urbanmove.rides.GetRideHandler::handleRequest",
-      "trigger": {"type": "http", "method": "GET", "path": "/rides/{rideId}"},
-      "auth": ["user", "admin"],
       "uses": [
-        {"kind": "dynamodb", "name": "rides", "access": "read"}
+        {
+          "kind": "dynamodb",
+          "name": "rides-mart",
+          "access": "read"
+        },
+        {
+          "kind": "dynamodb",
+          "name": "fleet-mart",
+          "access": "read"
+        },
+        {
+          "kind": "s3",
+          "name": "zone-catalog",
+          "access": "read"
+        }
+      ],
+      "publishes": [
+        "RideFinished"
       ]
     },
     {
-      "name": "incidents-report",
+      "name": "history-get-my-ride-history",
+      "service": "history",
+      "status": "planned",
+      "description": "My rides, open and finished.",
+      "entry": "history/src/main/java/com/urbanmove/history/GetMyRideHistoryHandler.java",
+      "handler": "com.urbanmove.history.GetMyRideHistoryHandler::handleRequest",
+      "trigger": {
+        "type": "http",
+        "method": "GET",
+        "path": "/history/rides"
+      },
+      "auth": [
+        "users"
+      ],
+      "uses": [
+        {
+          "kind": "dynamodb",
+          "name": "rides-mart",
+          "access": "read"
+        },
+        {
+          "kind": "athena",
+          "name": "users-mart",
+          "access": "read"
+        }
+      ]
+    },
+    {
+      "name": "history-get-ride",
+      "service": "history",
+      "status": "planned",
+      "description": "Get an open or finished ride.",
+      "entry": "history/src/main/java/com/urbanmove/history/GetRideHandler.java",
+      "handler": "com.urbanmove.history.GetRideHandler::handleRequest",
+      "trigger": {
+        "type": "http",
+        "method": "GET",
+        "path": "/history/rides/{rideId}"
+      },
+      "auth": [
+        "users",
+        "admin"
+      ],
+      "uses": [
+        {
+          "kind": "dynamodb",
+          "name": "rides-mart",
+          "access": "read"
+        }
+      ]
+    },
+    {
+      "name": "history-get-my-reservation-history",
+      "service": "history",
+      "status": "planned",
+      "description": "My reservations, current and past.",
+      "entry": "history/src/main/java/com/urbanmove/history/GetMyReservationHistoryHandler.java",
+      "handler": "com.urbanmove.history.GetMyReservationHistoryHandler::handleRequest",
+      "trigger": {
+        "type": "http",
+        "method": "GET",
+        "path": "/history/reservations"
+      },
+      "auth": [
+        "users"
+      ],
+      "uses": [
+        {
+          "kind": "dynamodb",
+          "name": "booking-mart",
+          "access": "read"
+        }
+      ]
+    },
+    {
+      "name": "history-get-reservation",
+      "service": "history",
+      "status": "planned",
+      "description": "Get a reservation.",
+      "entry": "history/src/main/java/com/urbanmove/history/GetReservationHandler.java",
+      "handler": "com.urbanmove.history.GetReservationHandler::handleRequest",
+      "trigger": {
+        "type": "http",
+        "method": "GET",
+        "path": "/history/reservations/{reservationId}"
+      },
+      "auth": [
+        "users",
+        "admin"
+      ],
+      "uses": [
+        {
+          "kind": "dynamodb",
+          "name": "booking-mart",
+          "access": "read"
+        }
+      ]
+    },
+    {
+      "name": "history-get-user-reservation-history",
+      "service": "history",
+      "status": "planned",
+      "description": "Reservations of a specific user.",
+      "entry": "history/src/main/java/com/urbanmove/history/GetUserReservationHistoryHandler.java",
+      "handler": "com.urbanmove.history.GetUserReservationHistoryHandler::handleRequest",
+      "trigger": {
+        "type": "http",
+        "method": "GET",
+        "path": "/history/users/{userId}/reservations"
+      },
+      "auth": [
+        "admin"
+      ],
+      "uses": [
+        {
+          "kind": "dynamodb",
+          "name": "booking-mart",
+          "access": "read"
+        }
+      ]
+    },
+    {
+      "name": "history-get-user-ride-history",
+      "service": "history",
+      "status": "planned",
+      "description": "Rides of a specific user, open and finished.",
+      "entry": "history/src/main/java/com/urbanmove/history/GetUserRideHistoryHandler.java",
+      "handler": "com.urbanmove.history.GetUserRideHistoryHandler::handleRequest",
+      "trigger": {
+        "type": "http",
+        "method": "GET",
+        "path": "/history/users/{userId}/rides"
+      },
+      "auth": [
+        "admin"
+      ],
+      "uses": [
+        {
+          "kind": "dynamodb",
+          "name": "rides-mart",
+          "access": "read"
+        },
+        {
+          "kind": "athena",
+          "name": "users-mart",
+          "access": "read"
+        }
+      ]
+    },
+    {
+      "name": "history-get-vehicle-history",
+      "service": "history",
+      "status": "planned",
+      "description": "Maintenance and operations timeline of a vehicle.",
+      "entry": "history/src/main/java/com/urbanmove/history/GetVehicleHistoryHandler.java",
+      "handler": "com.urbanmove.history.GetVehicleHistoryHandler::handleRequest",
+      "trigger": {
+        "type": "http",
+        "method": "GET",
+        "path": "/history/vehicles/{vehicleId}"
+      },
+      "auth": [
+        "staff",
+        "admin"
+      ],
+      "uses": [
+        {
+          "kind": "athena",
+          "name": "maintenance-mart",
+          "access": "read"
+        },
+        {
+          "kind": "athena",
+          "name": "operations-mart",
+          "access": "read"
+        },
+        {
+          "kind": "dynamodb",
+          "name": "rides-mart",
+          "access": "read"
+        }
+      ]
+    },
+    {
+      "name": "history-list-maintenance-orders",
+      "service": "history",
+      "status": "planned",
+      "description": "All maintenance orders, current and past.",
+      "entry": "history/src/main/java/com/urbanmove/history/ListMaintenanceOrdersHandler.java",
+      "handler": "com.urbanmove.history.ListMaintenanceOrdersHandler::handleRequest",
+      "trigger": {
+        "type": "http",
+        "method": "GET",
+        "path": "/history/maintenance"
+      },
+      "auth": [
+        "staff",
+        "admin"
+      ],
+      "uses": [
+        {
+          "kind": "athena",
+          "name": "maintenance-mart",
+          "access": "read"
+        }
+      ]
+    },
+    {
+      "name": "history-get-maintenance-order",
+      "service": "history",
+      "status": "planned",
+      "description": "Get a maintenance order.",
+      "entry": "history/src/main/java/com/urbanmove/history/GetMaintenanceOrderHandler.java",
+      "handler": "com.urbanmove.history.GetMaintenanceOrderHandler::handleRequest",
+      "trigger": {
+        "type": "http",
+        "method": "GET",
+        "path": "/history/maintenance/{orderId}"
+      },
+      "auth": [
+        "staff",
+        "admin"
+      ],
+      "uses": [
+        {
+          "kind": "athena",
+          "name": "maintenance-mart",
+          "access": "read"
+        }
+      ]
+    },
+    {
+      "name": "history-list-relocation-orders",
+      "service": "history",
+      "status": "planned",
+      "description": "All relocation orders, current and past.",
+      "entry": "history/src/main/java/com/urbanmove/history/ListRelocationOrdersHandler.java",
+      "handler": "com.urbanmove.history.ListRelocationOrdersHandler::handleRequest",
+      "trigger": {
+        "type": "http",
+        "method": "GET",
+        "path": "/history/relocation"
+      },
+      "auth": [
+        "staff",
+        "admin"
+      ],
+      "uses": [
+        {
+          "kind": "athena",
+          "name": "operations-mart",
+          "access": "read"
+        },
+        {
+          "kind": "athena",
+          "name": "demand-mart",
+          "access": "read"
+        }
+      ]
+    },
+    {
+      "name": "history-get-relocation-order",
+      "service": "history",
+      "status": "planned",
+      "description": "Get a relocation order.",
+      "entry": "history/src/main/java/com/urbanmove/history/GetRelocationOrderHandler.java",
+      "handler": "com.urbanmove.history.GetRelocationOrderHandler::handleRequest",
+      "trigger": {
+        "type": "http",
+        "method": "GET",
+        "path": "/history/relocation/{orderId}"
+      },
+      "auth": [
+        "staff",
+        "admin"
+      ],
+      "uses": [
+        {
+          "kind": "athena",
+          "name": "operations-mart",
+          "access": "read"
+        }
+      ]
+    },
+    {
+      "name": "history-get-incident-history",
+      "service": "history",
+      "status": "planned",
+      "description": "History of reported incidents.",
+      "entry": "history/src/main/java/com/urbanmove/history/GetIncidentHistoryHandler.java",
+      "handler": "com.urbanmove.history.GetIncidentHistoryHandler::handleRequest",
+      "trigger": {
+        "type": "http",
+        "method": "GET",
+        "path": "/history/incidents"
+      },
+      "auth": [
+        "staff",
+        "admin"
+      ],
+      "uses": [
+        {
+          "kind": "athena",
+          "name": "maintenance-mart",
+          "access": "read"
+        },
+        {
+          "kind": "dynamodb",
+          "name": "fleet-mart",
+          "access": "read"
+        }
+      ]
+    },
+    {
+      "name": "history-get-incident",
+      "service": "history",
+      "status": "planned",
+      "description": "Get a reported incident.",
+      "entry": "history/src/main/java/com/urbanmove/history/GetIncidentHandler.java",
+      "handler": "com.urbanmove.history.GetIncidentHandler::handleRequest",
+      "trigger": {
+        "type": "http",
+        "method": "GET",
+        "path": "/history/incidents/{incidentId}"
+      },
+      "auth": [
+        "staff",
+        "admin"
+      ],
+      "uses": [
+        {
+          "kind": "athena",
+          "name": "maintenance-mart",
+          "access": "read"
+        },
+        {
+          "kind": "dynamodb",
+          "name": "fleet-mart",
+          "access": "read"
+        }
+      ]
+    },
+    {
+      "name": "incidents-report-incident",
       "service": "incidents",
       "status": "planned",
-      "description": "Registers a breakdown, vandalism, blockage or missing resource, and emits IncidentReported.",
+      "description": "Report an incident with a vehicle.",
       "entry": "incidents/src/main/java/com/urbanmove/incidents/ReportIncidentHandler.java",
       "handler": "com.urbanmove.incidents.ReportIncidentHandler::handleRequest",
-      "trigger": {"type": "http", "method": "POST", "path": "/incidents"},
-      "auth": ["user", "maintenance"],
-      "uses": [
-        {"kind": "dynamodb", "name": "incidents", "access": "write"}
+      "trigger": {
+        "type": "http",
+        "method": "POST",
+        "path": "/incidents"
+      },
+      "auth": [
+        "users",
+        "staff"
       ],
-      "publishes": ["IncidentReported"]
-    },
-    {
-      "name": "incidents-list",
-      "service": "incidents",
-      "status": "planned",
-      "description": "Lists incidents, filterable by status, type and resource.",
-      "entry": "incidents/src/main/java/com/urbanmove/incidents/ListIncidentsHandler.java",
-      "handler": "com.urbanmove.incidents.ListIncidentsHandler::handleRequest",
-      "trigger": {"type": "http", "method": "GET", "path": "/incidents"},
-      "auth": ["maintenance", "admin"],
-      "uses": [
-        {"kind": "dynamodb", "name": "incidents", "access": "read"}
+      "publishes": [
+        "IncidentReported"
       ]
     },
     {
-      "name": "incidents-on-task-completed",
-      "service": "incidents",
+      "name": "maintenance-orders-list-active-maintenance-orders",
+      "service": "maintenance-orders",
       "status": "planned",
-      "description": "Closes the related incident when the maintenance task is completed.",
-      "entry": "incidents/src/main/java/com/urbanmove/incidents/ResolveIncidentOnTaskCompletedHandler.java",
-      "handler": "com.urbanmove.incidents.ResolveIncidentOnTaskCompletedHandler::handleRequest",
-      "trigger": {"type": "sqs", "queue": "incidents-events"},
-      "uses": [
-        {"kind": "dynamodb", "name": "incidents", "access": "readwrite"}
+      "description": "Maintenance orders open or in progress.",
+      "entry": "maintenance-orders/src/main/java/com/urbanmove/maintenanceorders/ListActiveMaintenanceOrdersHandler.java",
+      "handler": "com.urbanmove.maintenanceorders.ListActiveMaintenanceOrdersHandler::handleRequest",
+      "trigger": {
+        "type": "http",
+        "method": "GET",
+        "path": "/maintenance/active"
+      },
+      "auth": [
+        "staff",
+        "admin"
       ],
-      "consumes": ["MaintenanceTaskCompleted"]
-    },
-    {
-      "name": "maintenance-detect",
-      "service": "maintenance",
-      "status": "planned",
-      "description": "Creates a maintenance order on low battery, a breakdown or too many uses since the last inspection.",
-      "entry": "maintenance/src/main/java/com/urbanmove/maintenance/DetectMaintenanceNeedHandler.java",
-      "handler": "com.urbanmove.maintenance.DetectMaintenanceNeedHandler::handleRequest",
-      "trigger": {"type": "sqs", "queue": "maintenance-events"},
       "uses": [
-        {"kind": "dynamodb", "name": "maintenance-orders", "access": "readwrite"}
-      ],
-      "publishes": ["MaintenanceOrderCreated"],
-      "consumes": ["VehicleBatteryLow", "IncidentReported", "VehicleInspectionDue"]
-    },
-    {
-      "name": "maintenance-list-orders",
-      "service": "maintenance",
-      "status": "planned",
-      "description": "Lists maintenance orders, filterable by status (open, in progress, completed).",
-      "entry": "maintenance/src/main/java/com/urbanmove/maintenance/ListMaintenanceOrdersHandler.java",
-      "handler": "com.urbanmove.maintenance.ListMaintenanceOrdersHandler::handleRequest",
-      "trigger": {"type": "http", "method": "GET", "path": "/maintenance-orders"},
-      "auth": ["maintenance", "admin"],
-      "uses": [
-        {"kind": "dynamodb", "name": "maintenance-orders", "access": "read"}
+        {
+          "kind": "dynamodb",
+          "name": "maintenance-orders",
+          "access": "read"
+        }
       ]
     },
     {
-      "name": "maintenance-get-order",
-      "service": "maintenance",
+      "name": "maintenance-orders-create-maintenance-order",
+      "service": "maintenance-orders",
       "status": "planned",
-      "description": "Detail of an order with its tasks.",
-      "entry": "maintenance/src/main/java/com/urbanmove/maintenance/GetMaintenanceOrderHandler.java",
-      "handler": "com.urbanmove.maintenance.GetMaintenanceOrderHandler::handleRequest",
-      "trigger": {"type": "http", "method": "GET", "path": "/maintenance-orders/{orderId}"},
-      "auth": ["maintenance", "admin"],
+      "description": "Register a repair, recharge or maintenance task and withdraw the vehicle.",
+      "entry": "maintenance-orders/src/main/java/com/urbanmove/maintenanceorders/CreateMaintenanceOrderHandler.java",
+      "handler": "com.urbanmove.maintenanceorders.CreateMaintenanceOrderHandler::handleRequest",
+      "trigger": {
+        "type": "http",
+        "method": "POST",
+        "path": "/maintenance"
+      },
+      "auth": [
+        "staff",
+        "admin"
+      ],
       "uses": [
-        {"kind": "dynamodb", "name": "maintenance-orders", "access": "read"}
+        {
+          "kind": "dynamodb",
+          "name": "maintenance-orders",
+          "access": "readwrite"
+        },
+        {
+          "kind": "dynamodb",
+          "name": "fleet-mart",
+          "access": "read"
+        },
+        {
+          "kind": "athena",
+          "name": "maintenance-mart",
+          "access": "read"
+        }
+      ],
+      "publishes": [
+        "VehicleWithdrawnForMaintenance"
       ]
     },
     {
-      "name": "maintenance-assign",
-      "service": "maintenance",
+      "name": "maintenance-orders-update-maintenance-order",
+      "service": "maintenance-orders",
       "status": "planned",
-      "description": "Assigns an order to a maintenance person.",
-      "entry": "maintenance/src/main/java/com/urbanmove/maintenance/AssignMaintenanceOrderHandler.java",
-      "handler": "com.urbanmove.maintenance.AssignMaintenanceOrderHandler::handleRequest",
-      "trigger": {"type": "http", "method": "POST", "path": "/maintenance-orders/{orderId}/assign"},
-      "auth": ["maintenance", "admin"],
+      "description": "Assign, start or complete an order.",
+      "entry": "maintenance-orders/src/main/java/com/urbanmove/maintenanceorders/UpdateMaintenanceOrderHandler.java",
+      "handler": "com.urbanmove.maintenanceorders.UpdateMaintenanceOrderHandler::handleRequest",
+      "trigger": {
+        "type": "http",
+        "method": "PATCH",
+        "path": "/maintenance/{orderId}"
+      },
+      "auth": [
+        "staff",
+        "admin"
+      ],
       "uses": [
-        {"kind": "dynamodb", "name": "maintenance-orders", "access": "readwrite"}
+        {
+          "kind": "dynamodb",
+          "name": "maintenance-orders",
+          "access": "readwrite"
+        }
+      ],
+      "publishes": [
+        "MaintenanceOrderUpdated",
+        "VehicleReturnedToService"
       ]
     },
     {
-      "name": "maintenance-withdraw",
-      "service": "maintenance",
+      "name": "relocation-orders-list-active-relocation-orders",
+      "service": "relocation-orders",
       "status": "planned",
-      "description": "Takes the resource off the public street and emits VehicleWithdrawnForMaintenance.",
-      "entry": "maintenance/src/main/java/com/urbanmove/maintenance/WithdrawVehicleHandler.java",
-      "handler": "com.urbanmove.maintenance.WithdrawVehicleHandler::handleRequest",
-      "trigger": {"type": "http", "method": "POST", "path": "/maintenance-orders/{orderId}/withdraw"},
-      "auth": ["maintenance", "admin"],
-      "uses": [
-        {"kind": "dynamodb", "name": "maintenance-orders", "access": "readwrite"}
+      "description": "Relocation orders pending, assigned or in progress.",
+      "entry": "relocation-orders/src/main/java/com/urbanmove/relocationorders/ListActiveRelocationOrdersHandler.java",
+      "handler": "com.urbanmove.relocationorders.ListActiveRelocationOrdersHandler::handleRequest",
+      "trigger": {
+        "type": "http",
+        "method": "GET",
+        "path": "/relocation/active"
+      },
+      "auth": [
+        "staff",
+        "admin"
       ],
-      "publishes": ["VehicleWithdrawnForMaintenance"]
-    },
-    {
-      "name": "maintenance-start-task",
-      "service": "maintenance",
-      "status": "planned",
-      "description": "Records the start of a recharge, repair or inspection task.",
-      "entry": "maintenance/src/main/java/com/urbanmove/maintenance/StartMaintenanceTaskHandler.java",
-      "handler": "com.urbanmove.maintenance.StartMaintenanceTaskHandler::handleRequest",
-      "trigger": {"type": "http", "method": "POST", "path": "/maintenance-orders/{orderId}/tasks"},
-      "auth": ["maintenance", "admin"],
       "uses": [
-        {"kind": "dynamodb", "name": "maintenance-orders", "access": "readwrite"}
-      ],
-      "publishes": ["MaintenanceTaskStarted"]
-    },
-    {
-      "name": "maintenance-complete-task",
-      "service": "maintenance",
-      "status": "planned",
-      "description": "Finishes a task and leaves the resource ready to go back on the street.",
-      "entry": "maintenance/src/main/java/com/urbanmove/maintenance/CompleteMaintenanceTaskHandler.java",
-      "handler": "com.urbanmove.maintenance.CompleteMaintenanceTaskHandler::handleRequest",
-      "trigger": {"type": "http", "method": "POST", "path": "/maintenance-orders/{orderId}/tasks/{taskId}/complete"},
-      "auth": ["maintenance", "admin"],
-      "uses": [
-        {"kind": "dynamodb", "name": "maintenance-orders", "access": "readwrite"}
-      ],
-      "publishes": ["MaintenanceTaskCompleted"]
-    },
-    {
-      "name": "maintenance-return-to-service",
-      "service": "maintenance",
-      "status": "planned",
-      "description": "Puts the resource back into service, closes the order and emits VehicleReturnedToService.",
-      "entry": "maintenance/src/main/java/com/urbanmove/maintenance/ReturnVehicleToServiceHandler.java",
-      "handler": "com.urbanmove.maintenance.ReturnVehicleToServiceHandler::handleRequest",
-      "trigger": {"type": "http", "method": "POST", "path": "/maintenance-orders/{orderId}/return-to-service"},
-      "auth": ["maintenance", "admin"],
-      "uses": [
-        {"kind": "dynamodb", "name": "maintenance-orders", "access": "readwrite"}
-      ],
-      "publishes": ["VehicleReturnedToService"]
-    },
-    {
-      "name": "relocation-propose",
-      "service": "relocation",
-      "status": "planned",
-      "description": "Creates a relocation order from a zone with excess to the hotspot's deficit zone and emits RelocationOrderCreated.",
-      "entry": "relocation/src/main/java/com/urbanmove/relocation/ProposeRelocationOrderHandler.java",
-      "handler": "com.urbanmove.relocation.ProposeRelocationOrderHandler::handleRequest",
-      "trigger": {"type": "sqs", "queue": "relocation-hotspots"},
-      "uses": [
-        {"kind": "dynamodb", "name": "relocation-orders", "access": "readwrite"}
-      ],
-      "publishes": ["RelocationOrderCreated"],
-      "consumes": ["DemandHotspotDetected"]
-    },
-    {
-      "name": "relocation-list-orders",
-      "service": "relocation",
-      "status": "planned",
-      "description": "Lists relocation orders, filterable by status.",
-      "entry": "relocation/src/main/java/com/urbanmove/relocation/ListRelocationOrdersHandler.java",
-      "handler": "com.urbanmove.relocation.ListRelocationOrdersHandler::handleRequest",
-      "trigger": {"type": "http", "method": "GET", "path": "/relocation-orders"},
-      "auth": ["maintenance", "admin"],
-      "uses": [
-        {"kind": "dynamodb", "name": "relocation-orders", "access": "read"}
+        {
+          "kind": "dynamodb",
+          "name": "relocation-orders",
+          "access": "read"
+        }
       ]
     },
     {
-      "name": "relocation-assign",
-      "service": "relocation",
+      "name": "relocation-orders-create-relocation-order",
+      "service": "relocation-orders",
       "status": "planned",
-      "description": "Marks an order as assigned.",
-      "entry": "relocation/src/main/java/com/urbanmove/relocation/AssignRelocationOrderHandler.java",
-      "handler": "com.urbanmove.relocation.AssignRelocationOrderHandler::handleRequest",
-      "trigger": {"type": "http", "method": "POST", "path": "/relocation-orders/{orderId}/assign"},
-      "auth": ["maintenance", "admin"],
-      "uses": [
-        {"kind": "dynamodb", "name": "relocation-orders", "access": "readwrite"}
+      "description": "Create a relocation order manually.",
+      "entry": "relocation-orders/src/main/java/com/urbanmove/relocationorders/CreateRelocationOrderHandler.java",
+      "handler": "com.urbanmove.relocationorders.CreateRelocationOrderHandler::handleRequest",
+      "trigger": {
+        "type": "http",
+        "method": "POST",
+        "path": "/relocation"
+      },
+      "auth": [
+        "staff",
+        "admin"
       ],
-      "publishes": ["RelocationOrderStatusChanged"]
-    },
-    {
-      "name": "relocation-start",
-      "service": "relocation",
-      "status": "planned",
-      "description": "Marks an order as in progress.",
-      "entry": "relocation/src/main/java/com/urbanmove/relocation/StartRelocationOrderHandler.java",
-      "handler": "com.urbanmove.relocation.StartRelocationOrderHandler::handleRequest",
-      "trigger": {"type": "http", "method": "POST", "path": "/relocation-orders/{orderId}/start"},
-      "auth": ["maintenance", "admin"],
       "uses": [
-        {"kind": "dynamodb", "name": "relocation-orders", "access": "readwrite"}
+        {
+          "kind": "dynamodb",
+          "name": "relocation-orders",
+          "access": "readwrite"
+        },
+        {
+          "kind": "athena",
+          "name": "demand-mart",
+          "access": "read"
+        },
+        {
+          "kind": "dynamodb",
+          "name": "rides-mart",
+          "access": "read"
+        },
+        {
+          "kind": "dynamodb",
+          "name": "fleet-mart",
+          "access": "read"
+        }
       ],
-      "publishes": ["RelocationOrderStatusChanged"]
-    },
-    {
-      "name": "relocation-complete",
-      "service": "relocation",
-      "status": "planned",
-      "description": "Marks an order as completed and emits RelocationOrderCompleted.",
-      "entry": "relocation/src/main/java/com/urbanmove/relocation/CompleteRelocationOrderHandler.java",
-      "handler": "com.urbanmove.relocation.CompleteRelocationOrderHandler::handleRequest",
-      "trigger": {"type": "http", "method": "POST", "path": "/relocation-orders/{orderId}/complete"},
-      "auth": ["maintenance", "admin"],
-      "uses": [
-        {"kind": "dynamodb", "name": "relocation-orders", "access": "readwrite"}
-      ],
-      "publishes": ["RelocationOrderCompleted"]
-    },
-    {
-      "name": "history-record",
-      "service": "history",
-      "status": "planned",
-      "description": "Stores every relevant event in the history. Idempotent by eventId.",
-      "entry": "history/src/main/java/com/urbanmove/history/RecordEventHandler.java",
-      "handler": "com.urbanmove.history.RecordEventHandler::handleRequest",
-      "trigger": {"type": "sqs", "queue": "history-events"},
-      "uses": [
-        {"kind": "dynamodb", "name": "history", "access": "write"}
-      ],
-      "consumes": ["UserRegistered", "VehiclePurchased", "VehicleReserved", "ReservationConfirmed", "ReservationCancelled", "ReservationExpired", "RideStarted", "RideFinished", "VehicleBatteryLow", "IncidentReported", "MaintenanceOrderCreated", "VehicleWithdrawnForMaintenance", "MaintenanceTaskStarted", "MaintenanceTaskCompleted", "VehicleReturnedToService", "RelocationOrderCreated", "RelocationOrderStatusChanged", "RelocationOrderCompleted"]
-    },
-    {
-      "name": "history-list-mine",
-      "service": "history",
-      "status": "planned",
-      "description": "Personal history of the user's reservations and rides.",
-      "entry": "history/src/main/java/com/urbanmove/history/ListMyHistoryHandler.java",
-      "handler": "com.urbanmove.history.ListMyHistoryHandler::handleRequest",
-      "trigger": {"type": "http", "method": "GET", "path": "/history/me"},
-      "auth": ["user"],
-      "uses": [
-        {"kind": "dynamodb", "name": "history", "access": "read"}
+      "publishes": [
+        "RelocationOrderCreated"
       ]
     },
     {
-      "name": "history-list-vehicle",
-      "service": "history",
+      "name": "relocation-orders-update-relocation-order",
+      "service": "relocation-orders",
       "status": "planned",
-      "description": "History of one resource: rides, incidents, maintenance and relocations.",
-      "entry": "history/src/main/java/com/urbanmove/history/ListVehicleHistoryHandler.java",
-      "handler": "com.urbanmove.history.ListVehicleHistoryHandler::handleRequest",
-      "trigger": {"type": "http", "method": "GET", "path": "/history/vehicles/{vehicleId}"},
-      "auth": ["maintenance", "admin"],
+      "description": "Assign a crew, start or complete an order.",
+      "entry": "relocation-orders/src/main/java/com/urbanmove/relocationorders/UpdateRelocationOrderHandler.java",
+      "handler": "com.urbanmove.relocationorders.UpdateRelocationOrderHandler::handleRequest",
+      "trigger": {
+        "type": "http",
+        "method": "PATCH",
+        "path": "/relocation/{orderId}"
+      },
+      "auth": [
+        "staff",
+        "admin"
+      ],
       "uses": [
-        {"kind": "dynamodb", "name": "history", "access": "read"}
+        {
+          "kind": "dynamodb",
+          "name": "relocation-orders",
+          "access": "readwrite"
+        }
+      ],
+      "publishes": [
+        "RelocationOrderUpdated",
+        "RelocationOrderCompleted"
       ]
     },
     {
-      "name": "history-trace",
-      "service": "history",
+      "name": "acquisitions-register-acquisition",
+      "service": "acquisitions",
       "status": "planned",
-      "description": "Returns all the events of a flow by its correlationId, to diagnose end to end.",
-      "entry": "history/src/main/java/com/urbanmove/history/TraceCorrelationHandler.java",
-      "handler": "com.urbanmove.history.TraceCorrelationHandler::handleRequest",
-      "trigger": {"type": "http", "method": "GET", "path": "/history/correlations/{correlationId}"},
-      "auth": ["maintenance", "admin"],
+      "description": "Register purchased or otherwise incorporated vehicles.",
+      "entry": "acquisitions/src/main/java/com/urbanmove/acquisitions/RegisterAcquisitionHandler.java",
+      "handler": "com.urbanmove.acquisitions.RegisterAcquisitionHandler::handleRequest",
+      "trigger": {
+        "type": "http",
+        "method": "POST",
+        "path": "/acquisitions"
+      },
+      "auth": [
+        "admin"
+      ],
       "uses": [
-        {"kind": "dynamodb", "name": "history", "access": "read"}
+        {
+          "kind": "dynamodb",
+          "name": "fleet-mart",
+          "access": "read"
+        }
+      ],
+      "publishes": [
+        "VehiclePurchased"
       ]
     },
     {
-      "name": "notifications-send",
+      "name": "notifications-send-notification",
       "service": "notifications",
       "status": "planned",
-      "description": "Simulates sending notices to users, maintenance or operations and stores them in their inbox.",
+      "description": "Send a manual notification to users.",
       "entry": "notifications/src/main/java/com/urbanmove/notifications/SendNotificationHandler.java",
       "handler": "com.urbanmove.notifications.SendNotificationHandler::handleRequest",
-      "trigger": {"type": "sqs", "queue": "notifications-events"},
-      "uses": [
-        {"kind": "dynamodb", "name": "notifications", "access": "write"}
+      "trigger": {
+        "type": "http",
+        "method": "POST",
+        "path": "/notifications"
+      },
+      "auth": [
+        "admin"
       ],
-      "consumes": ["VehicleReserved", "ReservationExpired", "RideFinished", "VehicleBatteryLow", "IncidentReported", "MaintenanceOrderCreated", "RelocationOrderCreated", "RelocationOrderCompleted"]
+      "uses": [
+        {
+          "kind": "athena",
+          "name": "users-mart",
+          "access": "read"
+        },
+        {
+          "kind": "cognito",
+          "name": "user-pool",
+          "access": "read"
+        },
+        {
+          "kind": "sns",
+          "name": "push-endpoints",
+          "access": "write"
+        }
+      ]
     },
     {
-      "name": "notifications-list-mine",
+      "name": "notifications-register-push-device",
       "service": "notifications",
       "status": "planned",
-      "description": "Notification inbox of the caller.",
-      "entry": "notifications/src/main/java/com/urbanmove/notifications/ListMyNotificationsHandler.java",
-      "handler": "com.urbanmove.notifications.ListMyNotificationsHandler::handleRequest",
-      "trigger": {"type": "http", "method": "GET", "path": "/notifications"},
-      "auth": ["user", "maintenance", "admin"],
+      "description": "Register this phone for push notifications.",
+      "entry": "notifications/src/main/java/com/urbanmove/notifications/RegisterPushDeviceHandler.java",
+      "handler": "com.urbanmove.notifications.RegisterPushDeviceHandler::handleRequest",
+      "trigger": {
+        "type": "http",
+        "method": "POST",
+        "path": "/notifications/devices"
+      },
+      "auth": [
+        "users",
+        "staff",
+        "admin"
+      ],
       "uses": [
-        {"kind": "dynamodb", "name": "notifications", "access": "read"}
+        {
+          "kind": "cognito",
+          "name": "user-pool",
+          "access": "write"
+        },
+        {
+          "kind": "sns",
+          "name": "push-endpoints",
+          "access": "write"
+        }
       ]
     },
     {
-      "name": "datalake-ingest",
-      "service": "datalake",
+      "name": "notifications-list-my-availability-alerts",
+      "service": "notifications",
       "status": "planned",
-      "description": "Copies every event as it arrives into raw/, partitioned by date, type and producing service.",
-      "entry": "datalake/src/main/java/com/urbanmove/datalake/IngestEventHandler.java",
-      "handler": "com.urbanmove.datalake.IngestEventHandler::handleRequest",
-      "trigger": {"type": "sqs", "queue": "datalake-ingest"},
-      "uses": [
-        {"kind": "s3", "name": "datalake", "access": "write"}
+      "description": "List my availability alerts.",
+      "entry": "notifications/src/main/java/com/urbanmove/notifications/ListMyAvailabilityAlertsHandler.java",
+      "handler": "com.urbanmove.notifications.ListMyAvailabilityAlertsHandler::handleRequest",
+      "trigger": {
+        "type": "http",
+        "method": "GET",
+        "path": "/notifications/subscriptions"
+      },
+      "auth": [
+        "users"
       ],
-      "consumes": ["IncidentReported", "MaintenanceOrderCreated", "MaintenanceTaskCompleted", "MaintenanceTaskStarted", "RelocationOrderCompleted", "RelocationOrderCreated", "RelocationOrderStatusChanged", "ReservationCancelled", "ReservationConfirmed", "ReservationExpired", "RideFinished", "RideStarted", "UserRegistered", "VehicleBatteryLow", "VehicleInspectionDue", "VehiclePurchased", "VehicleReserved", "VehicleRetired", "VehicleReturnedToService", "VehicleStateChanged", "VehicleWithdrawnForMaintenance"],
-      "timeoutSeconds": 30
-    },
-    {
-      "name": "datalake-promote-to-trusted",
-      "service": "datalake",
-      "status": "planned",
-      "description": "Validates and normalizes what is new in raw/ and writes it to trusted/; anything that fails the schema is set aside for review.",
-      "entry": "datalake/src/main/java/com/urbanmove/datalake/PromoteToTrustedHandler.java",
-      "handler": "com.urbanmove.datalake.PromoteToTrustedHandler::handleRequest",
-      "trigger": {"type": "s3", "bucket": "datalake", "prefix": "raw/"},
       "uses": [
-        {"kind": "s3", "name": "datalake", "access": "readwrite"}
-      ],
-      "timeoutSeconds": 60
-    },
-    {
-      "name": "analytics-build-marts",
-      "service": "analytics",
-      "status": "planned",
-      "description": "Incrementally updates the data marts (users, reservations, rides, fleet, maintenance, operations, demand) with what is new in trusted/.",
-      "entry": "analytics/src/main/java/com/urbanmove/analytics/BuildDataMartsHandler.java",
-      "handler": "com.urbanmove.analytics.BuildDataMartsHandler::handleRequest",
-      "trigger": {"type": "s3", "bucket": "datalake", "prefix": "trusted/"},
-      "uses": [
-        {"kind": "s3", "name": "datalake", "access": "read"},
-        {"kind": "dynamodb", "name": "analytics-marts", "access": "readwrite"}
-      ],
-      "memoryMb": 1024,
-      "timeoutSeconds": 120
-    },
-    {
-      "name": "analytics-rebuild-marts",
-      "service": "analytics",
-      "status": "planned",
-      "description": "Recomputes the data marts of a given time window, in case a failure left them incomplete.",
-      "entry": "analytics/src/main/java/com/urbanmove/analytics/RebuildDataMartsHandler.java",
-      "handler": "com.urbanmove.analytics.RebuildDataMartsHandler::handleRequest",
-      "trigger": {"type": "http", "method": "POST", "path": "/analytics/marts/rebuild"},
-      "auth": ["admin"],
-      "uses": [
-        {"kind": "s3", "name": "datalake", "access": "read"},
-        {"kind": "dynamodb", "name": "analytics-marts", "access": "readwrite"}
-      ],
-      "memoryMb": 1024,
-      "timeoutSeconds": 29
-    },
-    {
-      "name": "analytics-detect-hotspots",
-      "service": "analytics",
-      "status": "planned",
-      "description": "Every 5 minutes reads the demand data mart: a zone with fewer than 3 available resources and more than 10 reservation attempts in the last hour is a hotspot; emits DemandHotspotDetected.",
-      "entry": "analytics/src/main/java/com/urbanmove/analytics/DetectDemandHotspotsHandler.java",
-      "handler": "com.urbanmove.analytics.DetectDemandHotspotsHandler::handleRequest",
-      "trigger": {"type": "schedule", "expression": "rate(5 minutes)"},
-      "uses": [
-        {"kind": "dynamodb", "name": "analytics-marts", "access": "read"}
-      ],
-      "publishes": ["DemandHotspotDetected"]
-    },
-    {
-      "name": "analytics-get-mart",
-      "service": "analytics",
-      "status": "planned",
-      "description": "Queries one data mart (users, reservations, rides, fleet, maintenance, operations, demand) with zone, type and window filters.",
-      "entry": "analytics/src/main/java/com/urbanmove/analytics/GetDataMartHandler.java",
-      "handler": "com.urbanmove.analytics.GetDataMartHandler::handleRequest",
-      "trigger": {"type": "http", "method": "GET", "path": "/analytics/marts/{mart}"},
-      "auth": ["maintenance", "admin"],
-      "uses": [
-        {"kind": "dynamodb", "name": "analytics-marts", "access": "read"}
+        {
+          "kind": "dynamodb",
+          "name": "alerts-mart",
+          "access": "read"
+        }
       ]
     },
     {
-      "name": "analytics-dashboard",
-      "service": "analytics",
+      "name": "notifications-create-availability-alert",
+      "service": "notifications",
       "status": "planned",
-      "description": "Summary for the dashboard's first paint: fleet by state, reservations and rides per time slot, zones with deficit or excess, open orders.",
-      "entry": "analytics/src/main/java/com/urbanmove/analytics/GetDashboardSummaryHandler.java",
-      "handler": "com.urbanmove.analytics.GetDashboardSummaryHandler::handleRequest",
-      "trigger": {"type": "http", "method": "GET", "path": "/analytics/dashboard"},
-      "auth": ["maintenance", "admin"],
-      "uses": [
-        {"kind": "dynamodb", "name": "analytics-marts", "access": "read"}
+      "description": "Notify me when a vehicle becomes available in a parking zone.",
+      "entry": "notifications/src/main/java/com/urbanmove/notifications/CreateAvailabilityAlertHandler.java",
+      "handler": "com.urbanmove.notifications.CreateAvailabilityAlertHandler::handleRequest",
+      "trigger": {
+        "type": "http",
+        "method": "POST",
+        "path": "/notifications/subscriptions"
+      },
+      "auth": [
+        "users"
+      ],
+      "publishes": [
+        "AvailabilityAlertCreated"
       ]
     },
     {
-      "name": "analytics-health",
+      "name": "notifications-delete-availability-alert",
+      "service": "notifications",
+      "status": "planned",
+      "description": "Delete an availability alert.",
+      "entry": "notifications/src/main/java/com/urbanmove/notifications/DeleteAvailabilityAlertHandler.java",
+      "handler": "com.urbanmove.notifications.DeleteAvailabilityAlertHandler::handleRequest",
+      "trigger": {
+        "type": "http",
+        "method": "DELETE",
+        "path": "/notifications/subscriptions/{subscriptionId}"
+      },
+      "auth": [
+        "users"
+      ],
+      "uses": [
+        {
+          "kind": "dynamodb",
+          "name": "alerts-mart",
+          "access": "read"
+        }
+      ],
+      "publishes": [
+        "AvailabilityAlertClosed"
+      ]
+    },
+    {
+      "name": "analytics-get-kpis",
       "service": "analytics",
       "status": "planned",
-      "description": "System health: recent errors per function and pending failed events.",
+      "description": "Headline KPIs for a period.",
+      "entry": "analytics/src/main/java/com/urbanmove/analytics/GetKpisHandler.java",
+      "handler": "com.urbanmove.analytics.GetKpisHandler::handleRequest",
+      "trigger": {
+        "type": "http",
+        "method": "GET",
+        "path": "/analytics/kpis"
+      },
+      "auth": [
+        "staff",
+        "admin"
+      ],
+      "uses": [
+        {
+          "kind": "athena",
+          "name": "users-mart",
+          "access": "read"
+        },
+        {
+          "kind": "dynamodb",
+          "name": "booking-mart",
+          "access": "read"
+        },
+        {
+          "kind": "dynamodb",
+          "name": "rides-mart",
+          "access": "read"
+        },
+        {
+          "kind": "dynamodb",
+          "name": "fleet-mart",
+          "access": "read"
+        },
+        {
+          "kind": "athena",
+          "name": "maintenance-mart",
+          "access": "read"
+        },
+        {
+          "kind": "athena",
+          "name": "operations-mart",
+          "access": "read"
+        },
+        {
+          "kind": "athena",
+          "name": "demand-mart",
+          "access": "read"
+        }
+      ]
+    },
+    {
+      "name": "analytics-get-demand",
+      "service": "analytics",
+      "status": "planned",
+      "description": "Reservations, trips and supply per zone, hour and vehicle type.",
+      "entry": "analytics/src/main/java/com/urbanmove/analytics/GetDemandHandler.java",
+      "handler": "com.urbanmove.analytics.GetDemandHandler::handleRequest",
+      "trigger": {
+        "type": "http",
+        "method": "GET",
+        "path": "/analytics/demand"
+      },
+      "auth": [
+        "staff",
+        "admin"
+      ],
+      "uses": [
+        {
+          "kind": "athena",
+          "name": "demand-mart",
+          "access": "read"
+        }
+      ]
+    },
+    {
+      "name": "analytics-get-fleet-health",
+      "service": "analytics",
+      "status": "planned",
+      "description": "Fleet status breakdown.",
+      "entry": "analytics/src/main/java/com/urbanmove/analytics/GetFleetHealthHandler.java",
+      "handler": "com.urbanmove.analytics.GetFleetHealthHandler::handleRequest",
+      "trigger": {
+        "type": "http",
+        "method": "GET",
+        "path": "/analytics/fleet-health"
+      },
+      "auth": [
+        "staff",
+        "admin"
+      ],
+      "uses": [
+        {
+          "kind": "dynamodb",
+          "name": "fleet-mart",
+          "access": "read"
+        },
+        {
+          "kind": "athena",
+          "name": "maintenance-mart",
+          "access": "read"
+        }
+      ]
+    },
+    {
+      "name": "analytics-get-zone-flows",
+      "service": "analytics",
+      "status": "planned",
+      "description": "Busiest zone-to-zone flows.",
+      "entry": "analytics/src/main/java/com/urbanmove/analytics/GetZoneFlowsHandler.java",
+      "handler": "com.urbanmove.analytics.GetZoneFlowsHandler::handleRequest",
+      "trigger": {
+        "type": "http",
+        "method": "GET",
+        "path": "/analytics/zone-flows"
+      },
+      "auth": [
+        "staff",
+        "admin"
+      ],
+      "uses": [
+        {
+          "kind": "dynamodb",
+          "name": "rides-mart",
+          "access": "read"
+        }
+      ]
+    },
+    {
+      "name": "analytics-get-zone-balance",
+      "service": "analytics",
+      "status": "planned",
+      "description": "Zones with surplus or shortage of vehicles right now.",
+      "entry": "analytics/src/main/java/com/urbanmove/analytics/GetZoneBalanceHandler.java",
+      "handler": "com.urbanmove.analytics.GetZoneBalanceHandler::handleRequest",
+      "trigger": {
+        "type": "http",
+        "method": "GET",
+        "path": "/analytics/zone-balance"
+      },
+      "auth": [
+        "staff",
+        "admin"
+      ],
+      "uses": [
+        {
+          "kind": "dynamodb",
+          "name": "fleet-mart",
+          "access": "read"
+        },
+        {
+          "kind": "athena",
+          "name": "demand-mart",
+          "access": "read"
+        }
+      ]
+    },
+    {
+      "name": "analytics-get-order-summary",
+      "service": "analytics",
+      "status": "planned",
+      "description": "Maintenance and relocation orders counted by status.",
+      "entry": "analytics/src/main/java/com/urbanmove/analytics/GetOrderSummaryHandler.java",
+      "handler": "com.urbanmove.analytics.GetOrderSummaryHandler::handleRequest",
+      "trigger": {
+        "type": "http",
+        "method": "GET",
+        "path": "/analytics/orders"
+      },
+      "auth": [
+        "staff",
+        "admin"
+      ],
+      "uses": [
+        {
+          "kind": "athena",
+          "name": "maintenance-mart",
+          "access": "read"
+        },
+        {
+          "kind": "athena",
+          "name": "operations-mart",
+          "access": "read"
+        }
+      ]
+    },
+    {
+      "name": "analytics-get-system-health",
+      "service": "analytics",
+      "status": "planned",
+      "description": "Status, recent failures and failed events per microservice.",
       "entry": "analytics/src/main/java/com/urbanmove/analytics/GetSystemHealthHandler.java",
       "handler": "com.urbanmove.analytics.GetSystemHealthHandler::handleRequest",
-      "trigger": {"type": "http", "method": "GET", "path": "/analytics/health"},
-      "auth": ["maintenance", "admin"],
+      "trigger": {
+        "type": "http",
+        "method": "GET",
+        "path": "/analytics/system-health"
+      },
+      "auth": [
+        "admin"
+      ],
       "uses": [
-        {"kind": "cloudwatch", "name": "metrics", "access": "read"},
-        {"kind": "sqs", "name": "dead-letter-queues", "access": "read"}
+        {
+          "kind": "cloudwatch",
+          "name": "metrics",
+          "access": "read"
+        },
+        {
+          "kind": "sqs",
+          "name": "dead-letter-queues",
+          "access": "read"
+        }
       ]
     },
     {
-      "name": "analytics-failed-events",
+      "name": "analytics-get-vandalism-by-zone",
       "service": "analytics",
       "status": "planned",
-      "description": "Lists the events that ended up in a dead-letter queue, with their correlationId.",
-      "entry": "analytics/src/main/java/com/urbanmove/analytics/ListFailedEventsHandler.java",
-      "handler": "com.urbanmove.analytics.ListFailedEventsHandler::handleRequest",
-      "trigger": {"type": "http", "method": "GET", "path": "/analytics/failed-events"},
-      "auth": ["admin"],
+      "description": "Vandalism per zone.",
+      "entry": "analytics/src/main/java/com/urbanmove/analytics/GetVandalismByZoneHandler.java",
+      "handler": "com.urbanmove.analytics.GetVandalismByZoneHandler::handleRequest",
+      "trigger": {
+        "type": "http",
+        "method": "GET",
+        "path": "/analytics/vandalism"
+      },
+      "auth": [
+        "staff",
+        "admin"
+      ],
       "uses": [
-        {"kind": "sqs", "name": "dead-letter-queues", "access": "read"}
+        {
+          "kind": "athena",
+          "name": "maintenance-mart",
+          "access": "read"
+        },
+        {
+          "kind": "dynamodb",
+          "name": "fleet-mart",
+          "access": "read"
+        }
       ]
     },
     {
-      "name": "analytics-replay-failed-events",
-      "service": "analytics",
+      "name": "identity-on-registration-confirmed",
+      "service": "identity",
       "status": "planned",
-      "description": "Sends the events of a dead-letter queue back to their origin queue so they are reprocessed.",
-      "entry": "analytics/src/main/java/com/urbanmove/analytics/ReplayFailedEventsHandler.java",
-      "handler": "com.urbanmove.analytics.ReplayFailedEventsHandler::handleRequest",
-      "trigger": {"type": "http", "method": "POST", "path": "/analytics/failed-events/replay"},
-      "auth": ["admin"],
+      "description": "Cognito PostConfirmation trigger: adds the user to the users group and emits UserRegistered (userId only).",
+      "entry": "identity/src/main/java/com/urbanmove/identity/PostConfirmationHandler.java",
+      "handler": "com.urbanmove.identity.PostConfirmationHandler::handleRequest",
+      "trigger": {
+        "type": "cognito",
+        "event": "PostConfirmation"
+      },
       "uses": [
-        {"kind": "sqs", "name": "dead-letter-queues", "access": "readwrite"}
+        {
+          "kind": "cognito",
+          "name": "user-pool",
+          "access": "write"
+        }
+      ],
+      "publishes": [
+        "UserRegistered"
+      ]
+    },
+    {
+      "name": "identity-on-profile-deactivated",
+      "service": "identity",
+      "status": "planned",
+      "description": "Disables the Cognito user and signs them out of every device when the profile is deactivated.",
+      "entry": "identity/src/main/java/com/urbanmove/identity/DisableUserOnDeactivationHandler.java",
+      "handler": "com.urbanmove.identity.DisableUserOnDeactivationHandler::handleRequest",
+      "trigger": {
+        "type": "sqs",
+        "queue": "identity-events"
+      },
+      "uses": [
+        {
+          "kind": "cognito",
+          "name": "user-pool",
+          "access": "write"
+        }
+      ],
+      "consumes": [
+        "ProfileDeactivated"
+      ]
+    },
+    {
+      "name": "telemetry-authorize-device",
+      "service": "telemetry",
+      "status": "planned",
+      "description": "Lambda REQUEST authorizer for POST /telemetry/readings: checks the x-api-key header against the hashed device keys (result cached 300 s).",
+      "entry": "telemetry/src/main/java/com/urbanmove/telemetry/AuthorizeDeviceHandler.java",
+      "handler": "com.urbanmove.telemetry.AuthorizeDeviceHandler::handleRequest",
+      "trigger": {
+        "type": "authorizer"
+      },
+      "uses": [
+        {
+          "kind": "secret",
+          "name": "device-keys",
+          "access": "read"
+        }
+      ]
+    },
+    {
+      "name": "telemetry-apply-rules",
+      "service": "telemetry",
+      "status": "planned",
+      "description": "Judges each reading against the previous one and the open ride; emits VehicleBatteryLow or VehicleAnomalyDetected.",
+      "entry": "telemetry/src/main/java/com/urbanmove/telemetry/ApplyTelemetryRulesHandler.java",
+      "handler": "com.urbanmove.telemetry.ApplyTelemetryRulesHandler::handleRequest",
+      "trigger": {
+        "type": "kinesis",
+        "stream": "telemetry"
+      },
+      "uses": [
+        {
+          "kind": "dynamodb",
+          "name": "fleet-mart",
+          "access": "read"
+        },
+        {
+          "kind": "dynamodb",
+          "name": "rides-mart",
+          "access": "read"
+        },
+        {
+          "kind": "s3",
+          "name": "zone-catalog",
+          "access": "read"
+        }
+      ],
+      "consumes": [
+        "TelemetryReported"
+      ],
+      "publishes": [
+        "VehicleBatteryLow",
+        "VehicleAnomalyDetected"
+      ]
+    },
+    {
+      "name": "reservations-convert-reservation",
+      "service": "reservations",
+      "status": "planned",
+      "description": "Called by Rides to start a ride: active (or, for ride-now, a new reservation) becomes converted; the item stays until RideFinished.",
+      "entry": "reservations/src/main/java/com/urbanmove/reservations/ConvertReservationHandler.java",
+      "handler": "com.urbanmove.reservations.ConvertReservationHandler::handleRequest",
+      "trigger": {
+        "type": "invoke"
+      },
+      "uses": [
+        {
+          "kind": "dynamodb",
+          "name": "reservations",
+          "access": "readwrite"
+        },
+        {
+          "kind": "dynamodb",
+          "name": "fleet-mart",
+          "access": "read"
+        },
+        {
+          "kind": "scheduler",
+          "name": "reservation-expiry",
+          "access": "write"
+        }
+      ],
+      "publishes": [
+        "VehicleReserved",
+        "ReservationConfirmed"
+      ]
+    },
+    {
+      "name": "reservations-expire-reservation",
+      "service": "reservations",
+      "status": "planned",
+      "description": "Invoked by the reservation's one-time schedule; releases the item only if it is still that reservation and it has expired.",
+      "entry": "reservations/src/main/java/com/urbanmove/reservations/ExpireReservationHandler.java",
+      "handler": "com.urbanmove.reservations.ExpireReservationHandler::handleRequest",
+      "trigger": {
+        "type": "scheduler"
+      },
+      "uses": [
+        {
+          "kind": "dynamodb",
+          "name": "reservations",
+          "access": "readwrite"
+        }
+      ],
+      "publishes": [
+        "ReservationExpired"
+      ]
+    },
+    {
+      "name": "reservations-on-ride-finished",
+      "service": "reservations",
+      "status": "planned",
+      "description": "Deletes the vehicle item when its ride finishes, only if the reservationId matches.",
+      "entry": "reservations/src/main/java/com/urbanmove/reservations/ReleaseOnRideFinishedHandler.java",
+      "handler": "com.urbanmove.reservations.ReleaseOnRideFinishedHandler::handleRequest",
+      "trigger": {
+        "type": "sqs",
+        "queue": "reservations-ride-events"
+      },
+      "uses": [
+        {
+          "kind": "dynamodb",
+          "name": "reservations",
+          "access": "readwrite"
+        },
+        {
+          "kind": "scheduler",
+          "name": "reservation-expiry",
+          "access": "write"
+        }
+      ],
+      "consumes": [
+        "RideFinished"
+      ]
+    },
+    {
+      "name": "reservations-compensate",
+      "service": "reservations",
+      "status": "planned",
+      "description": "Cancels a reservation whose vehicle or user was withdrawn, and reserves a similar vehicle nearby if one is free.",
+      "entry": "reservations/src/main/java/com/urbanmove/reservations/CompensateReservationHandler.java",
+      "handler": "com.urbanmove.reservations.CompensateReservationHandler::handleRequest",
+      "trigger": {
+        "type": "sqs",
+        "queue": "reservations-compensation-events"
+      },
+      "uses": [
+        {
+          "kind": "dynamodb",
+          "name": "reservations",
+          "access": "readwrite"
+        },
+        {
+          "kind": "dynamodb",
+          "name": "fleet-mart",
+          "access": "read"
+        },
+        {
+          "kind": "scheduler",
+          "name": "reservation-expiry",
+          "access": "write"
+        }
+      ],
+      "consumes": [
+        "VehicleWithdrawnForMaintenance",
+        "RelocationOrderUpdated",
+        "VehicleStatusChanged",
+        "VehicleRetired",
+        "ProfileDeactivated"
+      ],
+      "publishes": [
+        "ReservationCancelled",
+        "VehicleReserved"
+      ]
+    },
+    {
+      "name": "maintenance-orders-detect",
+      "service": "maintenance-orders",
+      "status": "planned",
+      "description": "Opens a recharge or repair order from telemetry rules and incidents, at most one open order per vehicle.",
+      "entry": "maintenance-orders/src/main/java/com/urbanmove/maintenanceorders/DetectMaintenanceHandler.java",
+      "handler": "com.urbanmove.maintenanceorders.DetectMaintenanceHandler::handleRequest",
+      "trigger": {
+        "type": "sqs",
+        "queue": "maintenance-detection-events"
+      },
+      "uses": [
+        {
+          "kind": "dynamodb",
+          "name": "maintenance-orders",
+          "access": "readwrite"
+        },
+        {
+          "kind": "dynamodb",
+          "name": "fleet-mart",
+          "access": "read"
+        }
+      ],
+      "consumes": [
+        "VehicleBatteryLow",
+        "VehicleAnomalyDetected",
+        "IncidentReported"
+      ],
+      "publishes": [
+        "VehicleWithdrawnForMaintenance"
+      ]
+    },
+    {
+      "name": "maintenance-orders-detect-mileage",
+      "service": "maintenance-orders",
+      "status": "planned",
+      "description": "Opens scheduled-maintenance orders for vehicles past the kilometre threshold since their last maintenance.",
+      "entry": "maintenance-orders/src/main/java/com/urbanmove/maintenanceorders/DetectMileageMaintenanceHandler.java",
+      "handler": "com.urbanmove.maintenanceorders.DetectMileageMaintenanceHandler::handleRequest",
+      "trigger": {
+        "type": "schedule",
+        "expression": "rate(1 hour)"
+      },
+      "uses": [
+        {
+          "kind": "dynamodb",
+          "name": "maintenance-orders",
+          "access": "readwrite"
+        },
+        {
+          "kind": "dynamodb",
+          "name": "fleet-mart",
+          "access": "read"
+        },
+        {
+          "kind": "athena",
+          "name": "maintenance-mart",
+          "access": "read"
+        }
+      ],
+      "publishes": [
+        "VehicleWithdrawnForMaintenance"
+      ]
+    },
+    {
+      "name": "relocation-orders-detect-hotspots",
+      "service": "relocation-orders",
+      "status": "planned",
+      "description": "Compares free vehicles with each parking zone's capacity and expected demand; emits DemandHotspotDetected and proposes orders.",
+      "entry": "relocation-orders/src/main/java/com/urbanmove/relocationorders/DetectDemandHotspotsHandler.java",
+      "handler": "com.urbanmove.relocationorders.DetectDemandHotspotsHandler::handleRequest",
+      "trigger": {
+        "type": "schedule",
+        "expression": "rate(15 minutes)"
+      },
+      "uses": [
+        {
+          "kind": "dynamodb",
+          "name": "relocation-orders",
+          "access": "readwrite"
+        },
+        {
+          "kind": "athena",
+          "name": "demand-mart",
+          "access": "read"
+        },
+        {
+          "kind": "dynamodb",
+          "name": "fleet-mart",
+          "access": "read"
+        },
+        {
+          "kind": "dynamodb",
+          "name": "rides-mart",
+          "access": "read"
+        },
+        {
+          "kind": "s3",
+          "name": "zone-catalog",
+          "access": "read"
+        }
+      ],
+      "publishes": [
+        "DemandHotspotDetected",
+        "RelocationOrderCreated"
+      ]
+    },
+    {
+      "name": "notifications-dispatch",
+      "service": "notifications",
+      "status": "planned",
+      "description": "Turns domain events into messages for users, staff and operations; closes availability alerts when a vehicle frees up.",
+      "entry": "notifications/src/main/java/com/urbanmove/notifications/DispatchNotificationsHandler.java",
+      "handler": "com.urbanmove.notifications.DispatchNotificationsHandler::handleRequest",
+      "trigger": {
+        "type": "sqs",
+        "queue": "notifications-events"
+      },
+      "uses": [
+        {
+          "kind": "cognito",
+          "name": "user-pool",
+          "access": "read"
+        },
+        {
+          "kind": "dynamodb",
+          "name": "alerts-mart",
+          "access": "read"
+        },
+        {
+          "kind": "athena",
+          "name": "users-mart",
+          "access": "read"
+        },
+        {
+          "kind": "sns",
+          "name": "push-endpoints",
+          "access": "write"
+        }
+      ],
+      "consumes": [
+        "UserRegistered",
+        "VehicleStatusChanged",
+        "VehicleBatteryLow",
+        "VehicleAnomalyDetected",
+        "VehicleReserved",
+        "ReservationCancelled",
+        "ReservationExpired",
+        "RideFinished",
+        "IncidentReported",
+        "VehicleWithdrawnForMaintenance",
+        "MaintenanceOrderUpdated",
+        "VehicleReturnedToService",
+        "DemandHotspotDetected",
+        "RelocationOrderCreated",
+        "RelocationOrderCompleted"
+      ],
+      "publishes": [
+        "AvailabilityAlertClosed"
+      ]
+    },
+    {
+      "name": "data-platform-ingest",
+      "service": "data-platform",
+      "status": "planned",
+      "description": "Writes every bus event in batches to raw/, partitioned by date and event type, and registers the partitions in Glue.",
+      "entry": "data-platform/src/main/java/com/urbanmove/dataplatform/IngestEventsHandler.java",
+      "handler": "com.urbanmove.dataplatform.IngestEventsHandler::handleRequest",
+      "trigger": {
+        "type": "sqs",
+        "queue": "ingest-events"
+      },
+      "uses": [
+        {
+          "kind": "s3",
+          "name": "datalake",
+          "access": "write"
+        }
+      ],
+      "consumes": [
+        "UserRegistered",
+        "ProfileUpdated",
+        "ProfileDeactivated",
+        "ZoneChanged",
+        "VehiclePurchased",
+        "VehicleRetired",
+        "VehicleStatusChanged",
+        "VehicleBatteryLow",
+        "VehicleAnomalyDetected",
+        "VehicleReserved",
+        "ReservationConfirmed",
+        "ReservationCancelled",
+        "ReservationExpired",
+        "RideStarted",
+        "RideFinished",
+        "IncidentReported",
+        "VehicleWithdrawnForMaintenance",
+        "MaintenanceOrderUpdated",
+        "VehicleReturnedToService",
+        "DemandHotspotDetected",
+        "RelocationOrderCreated",
+        "RelocationOrderUpdated",
+        "RelocationOrderCompleted",
+        "AvailabilityAlertCreated",
+        "AvailabilityAlertClosed"
+      ]
+    },
+    {
+      "name": "data-platform-validate-to-trusted",
+      "service": "data-platform",
+      "status": "planned",
+      "description": "Validates new raw/ objects against events.schema.json; valid events go to trusted/, invalid ones are set aside.",
+      "entry": "data-platform/src/main/java/com/urbanmove/dataplatform/ValidateToTrustedHandler.java",
+      "handler": "com.urbanmove.dataplatform.ValidateToTrustedHandler::handleRequest",
+      "trigger": {
+        "type": "s3",
+        "bucket": "datalake",
+        "prefix": "raw/"
+      },
+      "uses": [
+        {
+          "kind": "s3",
+          "name": "datalake",
+          "access": "readwrite"
+        }
+      ]
+    },
+    {
+      "name": "data-platform-curate",
+      "service": "data-platform",
+      "status": "planned",
+      "description": "Writes trusted/ events as Parquet by domain under curated/ and registers them in the Glue catalog.",
+      "entry": "data-platform/src/main/java/com/urbanmove/dataplatform/CurateTrustedHandler.java",
+      "handler": "com.urbanmove.dataplatform.CurateTrustedHandler::handleRequest",
+      "trigger": {
+        "type": "s3",
+        "bucket": "datalake",
+        "prefix": "trusted/"
+      },
+      "uses": [
+        {
+          "kind": "s3",
+          "name": "datalake",
+          "access": "readwrite"
+        }
+      ]
+    },
+    {
+      "name": "data-platform-build-analytical-marts",
+      "service": "data-platform",
+      "status": "planned",
+      "description": "Refreshes the Users, Maintenance, Operations and Demand marts with Athena queries over curated/.",
+      "entry": "data-platform/src/main/java/com/urbanmove/dataplatform/BuildAnalyticalMartsHandler.java",
+      "handler": "com.urbanmove.dataplatform.BuildAnalyticalMartsHandler::handleRequest",
+      "trigger": {
+        "type": "schedule",
+        "expression": "rate(5 minutes)"
+      },
+      "uses": [
+        {
+          "kind": "s3",
+          "name": "datalake",
+          "access": "readwrite"
+        },
+        {
+          "kind": "athena",
+          "name": "users-mart",
+          "access": "readwrite"
+        },
+        {
+          "kind": "athena",
+          "name": "maintenance-mart",
+          "access": "readwrite"
+        },
+        {
+          "kind": "athena",
+          "name": "operations-mart",
+          "access": "readwrite"
+        },
+        {
+          "kind": "athena",
+          "name": "demand-mart",
+          "access": "readwrite"
+        }
+      ]
+    },
+    {
+      "name": "data-platform-build-fleet-mart",
+      "service": "data-platform",
+      "status": "planned",
+      "description": "Idempotent upserts of vehicle status, zone, asset record and order state into the Fleet mart.",
+      "entry": "data-platform/src/main/java/com/urbanmove/dataplatform/BuildFleetMartHandler.java",
+      "handler": "com.urbanmove.dataplatform.BuildFleetMartHandler::handleRequest",
+      "trigger": {
+        "type": "sqs",
+        "queue": "fleet-mart-events"
+      },
+      "uses": [
+        {
+          "kind": "dynamodb",
+          "name": "fleet-mart",
+          "access": "readwrite"
+        }
+      ],
+      "consumes": [
+        "VehiclePurchased",
+        "VehicleRetired",
+        "VehicleStatusChanged",
+        "VehicleReserved",
+        "ReservationCancelled",
+        "ReservationExpired",
+        "RideStarted",
+        "RideFinished",
+        "VehicleWithdrawnForMaintenance",
+        "MaintenanceOrderUpdated",
+        "VehicleReturnedToService",
+        "RelocationOrderUpdated",
+        "RelocationOrderCompleted"
+      ]
+    },
+    {
+      "name": "data-platform-build-fleet-mart-telemetry",
+      "service": "data-platform",
+      "status": "planned",
+      "description": "Keeps the latest location, battery and odometer of each vehicle in the Fleet mart.",
+      "entry": "data-platform/src/main/java/com/urbanmove/dataplatform/BuildFleetMartFromTelemetryHandler.java",
+      "handler": "com.urbanmove.dataplatform.BuildFleetMartFromTelemetryHandler::handleRequest",
+      "trigger": {
+        "type": "kinesis",
+        "stream": "telemetry"
+      },
+      "uses": [
+        {
+          "kind": "dynamodb",
+          "name": "fleet-mart",
+          "access": "readwrite"
+        }
+      ],
+      "consumes": [
+        "TelemetryReported"
+      ]
+    },
+    {
+      "name": "data-platform-build-rides-mart",
+      "service": "data-platform",
+      "status": "planned",
+      "description": "Idempotent upserts of rides into the Rides mart.",
+      "entry": "data-platform/src/main/java/com/urbanmove/dataplatform/BuildRidesMartHandler.java",
+      "handler": "com.urbanmove.dataplatform.BuildRidesMartHandler::handleRequest",
+      "trigger": {
+        "type": "sqs",
+        "queue": "rides-mart-events"
+      },
+      "uses": [
+        {
+          "kind": "dynamodb",
+          "name": "rides-mart",
+          "access": "readwrite"
+        }
+      ],
+      "consumes": [
+        "RideStarted",
+        "RideFinished"
+      ]
+    },
+    {
+      "name": "data-platform-build-booking-mart",
+      "service": "data-platform",
+      "status": "planned",
+      "description": "Idempotent upserts of reservations into the Booking mart.",
+      "entry": "data-platform/src/main/java/com/urbanmove/dataplatform/BuildBookingMartHandler.java",
+      "handler": "com.urbanmove.dataplatform.BuildBookingMartHandler::handleRequest",
+      "trigger": {
+        "type": "sqs",
+        "queue": "booking-mart-events"
+      },
+      "uses": [
+        {
+          "kind": "dynamodb",
+          "name": "booking-mart",
+          "access": "readwrite"
+        }
+      ],
+      "consumes": [
+        "VehicleReserved",
+        "ReservationConfirmed",
+        "ReservationCancelled",
+        "ReservationExpired"
+      ]
+    },
+    {
+      "name": "data-platform-build-alerts-mart",
+      "service": "data-platform",
+      "status": "planned",
+      "description": "Idempotent upserts of availability alerts into the Alerts mart.",
+      "entry": "data-platform/src/main/java/com/urbanmove/dataplatform/BuildAlertsMartHandler.java",
+      "handler": "com.urbanmove.dataplatform.BuildAlertsMartHandler::handleRequest",
+      "trigger": {
+        "type": "sqs",
+        "queue": "alerts-mart-events"
+      },
+      "uses": [
+        {
+          "kind": "dynamodb",
+          "name": "alerts-mart",
+          "access": "readwrite"
+        }
+      ],
+      "consumes": [
+        "AvailabilityAlertCreated",
+        "AvailabilityAlertClosed"
+      ]
+    },
+    {
+      "name": "data-platform-build-zone-catalog",
+      "service": "data-platform",
+      "status": "planned",
+      "description": "Rebuilds the zone catalog in curated/zones from ZoneChanged events.",
+      "entry": "data-platform/src/main/java/com/urbanmove/dataplatform/BuildZoneCatalogHandler.java",
+      "handler": "com.urbanmove.dataplatform.BuildZoneCatalogHandler::handleRequest",
+      "trigger": {
+        "type": "sqs",
+        "queue": "zone-catalog-events"
+      },
+      "uses": [
+        {
+          "kind": "s3",
+          "name": "zone-catalog",
+          "access": "readwrite"
+        }
+      ],
+      "consumes": [
+        "ZoneChanged"
+      ]
+    },
+    {
+      "name": "data-platform-build-profiles-snapshot",
+      "service": "data-platform",
+      "status": "planned",
+      "description": "Rewrites the restricted curated/profiles table from Cognito (own prefix and KMS key).",
+      "entry": "data-platform/src/main/java/com/urbanmove/dataplatform/BuildProfilesSnapshotHandler.java",
+      "handler": "com.urbanmove.dataplatform.BuildProfilesSnapshotHandler::handleRequest",
+      "trigger": {
+        "type": "sqs",
+        "queue": "profiles-snapshot-events"
+      },
+      "uses": [
+        {
+          "kind": "cognito",
+          "name": "user-pool",
+          "access": "read"
+        },
+        {
+          "kind": "s3",
+          "name": "curated-profiles",
+          "access": "write"
+        }
+      ],
+      "consumes": [
+        "UserRegistered",
+        "ProfileUpdated",
+        "ProfileDeactivated"
       ]
     }
   ]
