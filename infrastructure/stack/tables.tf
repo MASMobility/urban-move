@@ -22,7 +22,7 @@ locals {
 }
 
 module "table" {
-  source   = "../../modules/dynamodb_table"
+  source   = "../modules/dynamodb_table"
   for_each = local.service_tables
 
   name                     = "${local.name_prefix}-${each.key}"
@@ -31,11 +31,11 @@ module "table" {
   global_secondary_indexes = each.value.indexes
   ttl_attribute            = each.value.ttl
   stream_view_type         = "NEW_IMAGE"
-  tags                     = local.tags
+  tags                     = var.tags
 }
 
 module "outbox" {
-  source   = "../../modules/outbox_pipe"
+  source   = "../modules/outbox_pipe"
   for_each = local.service_tables
 
   name          = "${local.name_prefix}-${each.key}-outbox"
@@ -44,5 +44,5 @@ module "outbox" {
   event_source  = "urbanmove.${each.key}"
   role_arn      = local.execution_role_arn
   alarm_actions = [aws_sns_topic.alarms.arn]
-  tags          = local.tags
+  tags          = var.tags
 }

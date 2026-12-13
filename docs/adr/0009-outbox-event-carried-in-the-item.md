@@ -57,6 +57,6 @@ event it is, and it costs no extra function.
 
 - `infrastructure/modules/outbox_pipe/`: the Pipe, its filter (`INSERT`/`MODIFY` with `outbox.detailType`), input
   template, DLQ and alarm.
-- `infrastructure/envs/dev/main.tf`: `module "table"` and `module "outbox"` for `reservations`,
+- `infrastructure/stack/tables.tf`: `module "table"` and `module "outbox"` for `reservations`,
   `maintenance-orders` and `relocation-orders`.
 - `db/README.md`: the `outbox` format and the conditional writes that use it.

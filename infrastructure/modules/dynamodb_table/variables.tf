@@ -1,5 +1,5 @@
 variable "name" {
-  description = "Full table name, already prefixed (e.g. urbanmove-sergio-dev-reservations)."
+  description = "Full table name, already prefixed (e.g. urbanmove-<owner>-dev-reservations)."
   type        = string
 }
 

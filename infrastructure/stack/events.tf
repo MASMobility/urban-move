@@ -1,9 +1,9 @@
 module "bus" {
-  source = "../../modules/event_bus"
+  source = "../modules/event_bus"
 
   name                   = "${local.name_prefix}-bus"
   archive_retention_days = var.bus_archive_retention_days
-  tags                   = local.tags
+  tags                   = var.tags
 }
 
 resource "aws_sns_topic" "alarms" {

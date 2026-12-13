@@ -2,13 +2,6 @@ locals {
   name_prefix = "urbanmove-${var.owner}-${var.environment}"
 
   ssm_prefix = "/urbanmove/${var.owner}/${var.environment}"
-
-  tags = {
-    Project     = "urbanmove"
-    Owner       = var.owner
-    Environment = var.environment
-    ManagedBy   = "terraform"
-  }
 }
 
 data "aws_iam_role" "lab" {
