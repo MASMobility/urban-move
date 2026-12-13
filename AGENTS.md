@@ -45,7 +45,7 @@ Run from the repo root. Run the checks of every layer you touched before calling
 | Layer | Check |
 |---|---|
 | Function registry | `node .claude/skills/functions-registry/scripts/functions.mjs check` |
-| Registry tool | `node --test .claude/skills/functions-registry/scripts/` |
+| Registry tool | `node --test ".claude/skills/functions-registry/scripts/*.test.mjs"` |
 | Agent harness (skills, agents, config) | `python scripts/check_harness.py` |
 | Backend (Java) | `./mvnw test` inside `backend/` (`mvnw.cmd` on Windows) |
 | Infrastructure | `terraform -chdir=infrastructure fmt -check -recursive`; `terraform -chdir=<stack> validate` for `bootstrap` and `envs/dev` (after `init -backend=false`); `terraform -chdir=infrastructure/modules/<module> test` for each module |

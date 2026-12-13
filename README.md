@@ -66,7 +66,7 @@ Harness checks (CI runs them too, in `.github/workflows/harness.yml`):
 ```bash
 python scripts/check_harness.py                                    # skills, agents and config are consistent
 node .claude/skills/functions-registry/scripts/functions.mjs check # functions.json valid and README up to date
-node --test .claude/skills/functions-registry/scripts/             # tests of the validator
+node --test ".claude/skills/functions-registry/scripts/*.test.mjs"  # tests of the validator
 ```
 
 ## Architecture decisions
