@@ -58,7 +58,9 @@ terraform -chdir=infrastructure/bootstrap destroy
 - **AWS Academy:** keep `lab_role_name = "LabRole"`; modules use it instead of creating roles. A new lab session
   may wipe the bucket: run the bootstrap again.
 - **Secrets:** pass them as `TF_VAR_secrets='{"name"="value"}'`; they become SSM `SecureString` parameters
-  under `/urbanmove/<owner>/<env>/`. `backend.hcl` and `terraform.tfvars` are git-ignored.
+  under `/urbanmove/<owner>/<env>/`. Lambdas read them by name at runtime, so a secret never sits in code or in
+  an environment variable in plain text. The same path holds `name-prefix` (not secret), for other stacks and the
+  frontend build. `backend.hcl` and `terraform.tfvars` are git-ignored.
 
 ## Reusable modules
 

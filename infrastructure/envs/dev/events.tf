@@ -1,4 +1,3 @@
-# TF-05: the domain event bus, with an archive for replay.
 module "bus" {
   source = "../../modules/event_bus"
 
@@ -7,7 +6,6 @@ module "bus" {
   tags                   = local.tags
 }
 
-# Operational alarms (one per consumer DLQ) notify this topic.
 resource "aws_sns_topic" "alarms" {
   name              = "${local.name_prefix}-alarms"
   kms_master_key_id = "alias/aws/sns"

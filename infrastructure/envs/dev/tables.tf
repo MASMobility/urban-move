@@ -1,17 +1,15 @@
-# TF-06: the only three service tables (ADR-0004), keys from db/README.md.
-# Each one publishes through its own outbox Pipe (stream -> bus).
 locals {
   service_tables = {
     reservations = {
       hash_key   = "vehicleId"
       attributes = { vehicleId = "S", userId = "S" }
       indexes    = [{ name = "by-user", hash_key = "userId" }]
-      ttl        = "ttl" # cleanup safety net only; Scheduler expires reservations (ADR-0005)
+      ttl        = "ttl"
     }
     maintenance-orders = {
-      hash_key   = "orderId" # order items and VEHICLE#<id> lock items
+      hash_key   = "orderId"
       attributes = { orderId = "S", status = "S" }
-      indexes    = [{ name = "by-status", hash_key = "status" }] # sparse: lock items have no status
+      indexes    = [{ name = "by-status", hash_key = "status" }]
       ttl        = null
     }
     relocation-orders = {
