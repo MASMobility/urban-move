@@ -1,2 +1,4 @@
 # Concurrent appends to the shared memory merge without conflicts (local merge/rebase/pull).
 MEMORY.md merge=union
+# The Maven wrapper is a shell script: CRLF line endings break it on Linux, macOS and Git Bash.
+applications/backend/mvnw text eol=lf

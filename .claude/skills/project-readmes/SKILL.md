@@ -1,6 +1,6 @@
 ---
 name: project-readmes
-description: "Writes and updates the UrbanMove READMEs (root, backend/, db/, frontend/, infrastructure/) in the style of the reference repo betta-tech/jornadas-cloud-2026: one README per folder that explains the why of each decision, with a folder tree, tables and decisions/pending sections. Use it when creating, redoing or reviewing any README, or when a code change leaves a README out of date."
+description: "Writes and updates the UrbanMove READMEs (root, applications/backend/, applications/db/, applications/frontend/, applications/infra-core/) in the style of the reference repo betta-tech/jornadas-cloud-2026: one README per folder that explains the why of each decision, with a folder tree, tables and decisions/pending sections. Use it when creating, redoing or reviewing any README, or when a code change leaves a README out of date."
 ---
 
 # One README per folder, in the style of the reference repo
@@ -13,10 +13,10 @@ events and a Data Lake). READMEs are written in English.
 | README | Template | Data that comes from elsewhere |
 |---|---|---|
 | `README.md` (root) | `references/root.md` | real folders and real scripts |
-| `backend/README.md` | `references/backend.md` | **tables generated from `backend/functions.json`** |
-| `db/README.md` | `references/db.md` | keys and accesses of the code in `db/` |
-| `frontend/README.md` | `references/frontend.md` | HTTP routes of `backend/functions.json` |
-| `infrastructure/README.md` | `references/infrastructure.md` | Terraform modules and variables |
+| `applications/backend/README.md` | `references/backend.md` | **tables generated from `applications/backend/functions.json`** |
+| `applications/db/README.md` | `references/db.md` | keys and accesses of the code in `applications/db/` |
+| `applications/frontend/README.md` | `references/frontend.md` | HTTP routes of `applications/backend/functions.json` |
+| `applications/infra-core/README.md` | `references/infrastructure.md` | Terraform modules and variables |
 
 Open only the template of the README you are working on.
 
@@ -24,7 +24,7 @@ Open only the template of the README you are working on.
 
 1. **Read the code before writing.** Every claim (command, route, table name, number of functions) comes from a
    file you have opened. What does not exist yet goes under "Pending"; nothing is invented.
-2. **Backend: the registry rules.** Before touching `backend/README.md`, apply the `functions-registry` skill and
+2. **Backend: the registry rules.** Before touching `applications/backend/README.md`, apply the `functions-registry` skill and
    run `node .claude/skills/functions-registry/scripts/functions.mjs sync`. The tables between
    `<!-- functions:...:start -->` and `<!-- functions:...:end -->` are not edited by hand; write around them.
 3. **Write** following the template and the style rules below. Keep the existing own text: edit sections, do not
@@ -54,20 +54,20 @@ Open only the template of the README you are working on.
 - **Callouts** with `>` for traps that cost time (deletion times, enabling cost tags...).
 - **Real commands** in `bash` blocks, in the order they run, with a one-line comment.
 - **Figures with units and origin**: cost per month, latency, limits. If it is an estimate, say so.
-- **Exact references**: `infrastructure/modules/api/main.tf`, not "the API module".
+- **Exact references**: `applications/infra-core/modules/api/main.tf`, not "the API module".
 
 ## Which README serves which deliverable of the course statement
 
 | Deliverable | Home |
 |---|---|
 | Local run instructions (9) | root `README.md`, "Run" |
-| API documentation: endpoints, methods, codes (5) | `backend/README.md`, generated route table (+ contracts in `docs/`) |
-| Events: producer, consumers, schema (6) | `backend/README.md`, generated event table (+ schemas in `docs/`) |
-| Resource lifecycle and who validates each transition (section 5) | `backend/README.md` |
-| Data ownership and data marts (7) | `db/README.md` |
-| Deployment and infrastructure reproduction (10) | `infrastructure/README.md` |
-| Resources created, deleted, still active, cost, credentials (17) | `infrastructure/README.md`, "Clean up" |
-| Observability: logs, metrics, alarms, dashboard (12) | `backend/README.md` (what is emitted) and `infrastructure/README.md` (where it is seen) |
+| API documentation: endpoints, methods, codes (5) | `applications/backend/README.md`, generated route table (+ contracts in `docs/`) |
+| Events: producer, consumers, schema (6) | `applications/backend/README.md`, generated event table (+ schemas in `docs/`) |
+| Resource lifecycle and who validates each transition (section 5) | `applications/backend/README.md` |
+| Data ownership and data marts (7) | `applications/db/README.md` |
+| Deployment and infrastructure reproduction (10) | `applications/infra-core/README.md` |
+| Resources created, deleted, still active, cost, credentials (17) | `applications/infra-core/README.md`, "Clean up" |
+| Observability: logs, metrics, alarms, dashboard (12) | `applications/backend/README.md` (what is emitted) and `applications/infra-core/README.md` (where it is seen) |
 | CI/CD: tests, images or artifacts, validations (11) | root `README.md`, "Pipeline" section |
 | Fault tolerance and scalability | decisions in the README of the affected layer, and an ADR (`write-adr`) |
 
