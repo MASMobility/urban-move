@@ -467,7 +467,7 @@
       "channel": {
         "$ref": "#/channels/userRegistered"
       },
-      "summary": "Ingest Lambda (every bus event to S3 raw/, Glue partition registered) consumes UserRegistered",
+      "summary": "Ingest Lambda (every bus event to S3 raw/) consumes UserRegistered",
       "messages": [
         {
           "$ref": "#/channels/userRegistered/messages/UserRegistered"
@@ -518,7 +518,7 @@
       "channel": {
         "$ref": "#/channels/profileUpdated"
       },
-      "summary": "Ingest Lambda (every bus event to S3 raw/, Glue partition registered) consumes ProfileUpdated",
+      "summary": "Ingest Lambda (every bus event to S3 raw/) consumes ProfileUpdated",
       "messages": [
         {
           "$ref": "#/channels/profileUpdated/messages/ProfileUpdated"
@@ -603,7 +603,7 @@
       "channel": {
         "$ref": "#/channels/profileDeactivated"
       },
-      "summary": "Ingest Lambda (every bus event to S3 raw/, Glue partition registered) consumes ProfileDeactivated",
+      "summary": "Ingest Lambda (every bus event to S3 raw/) consumes ProfileDeactivated",
       "messages": [
         {
           "$ref": "#/channels/profileDeactivated/messages/ProfileDeactivated"
@@ -654,7 +654,7 @@
       "channel": {
         "$ref": "#/channels/zoneChanged"
       },
-      "summary": "Ingest Lambda (every bus event to S3 raw/, Glue partition registered) consumes ZoneChanged",
+      "summary": "Ingest Lambda (every bus event to S3 raw/) consumes ZoneChanged",
       "messages": [
         {
           "$ref": "#/channels/zoneChanged/messages/ZoneChanged"
@@ -705,7 +705,7 @@
       "channel": {
         "$ref": "#/channels/vehiclePurchased"
       },
-      "summary": "Ingest Lambda (every bus event to S3 raw/, Glue partition registered) consumes VehiclePurchased",
+      "summary": "Ingest Lambda (every bus event to S3 raw/) consumes VehiclePurchased",
       "messages": [
         {
           "$ref": "#/channels/vehiclePurchased/messages/VehiclePurchased"
@@ -773,7 +773,7 @@
       "channel": {
         "$ref": "#/channels/vehicleRetired"
       },
-      "summary": "Ingest Lambda (every bus event to S3 raw/, Glue partition registered) consumes VehicleRetired",
+      "summary": "Ingest Lambda (every bus event to S3 raw/) consumes VehicleRetired",
       "messages": [
         {
           "$ref": "#/channels/vehicleRetired/messages/VehicleRetired"
@@ -858,7 +858,7 @@
       "channel": {
         "$ref": "#/channels/vehicleStatusChanged"
       },
-      "summary": "Ingest Lambda (every bus event to S3 raw/, Glue partition registered) consumes VehicleStatusChanged",
+      "summary": "Ingest Lambda (every bus event to S3 raw/) consumes VehicleStatusChanged",
       "messages": [
         {
           "$ref": "#/channels/vehicleStatusChanged/messages/VehicleStatusChanged"
@@ -1011,7 +1011,7 @@
       "channel": {
         "$ref": "#/channels/vehicleBatteryLow"
       },
-      "summary": "Ingest Lambda (every bus event to S3 raw/, Glue partition registered) consumes VehicleBatteryLow",
+      "summary": "Ingest Lambda (every bus event to S3 raw/) consumes VehicleBatteryLow",
       "messages": [
         {
           "$ref": "#/channels/vehicleBatteryLow/messages/VehicleBatteryLow"
@@ -1079,7 +1079,7 @@
       "channel": {
         "$ref": "#/channels/vehicleAnomalyDetected"
       },
-      "summary": "Ingest Lambda (every bus event to S3 raw/, Glue partition registered) consumes VehicleAnomalyDetected",
+      "summary": "Ingest Lambda (every bus event to S3 raw/) consumes VehicleAnomalyDetected",
       "messages": [
         {
           "$ref": "#/channels/vehicleAnomalyDetected/messages/VehicleAnomalyDetected"
@@ -1164,7 +1164,7 @@
       "channel": {
         "$ref": "#/channels/vehicleReserved"
       },
-      "summary": "Ingest Lambda (every bus event to S3 raw/, Glue partition registered) consumes VehicleReserved",
+      "summary": "Ingest Lambda (every bus event to S3 raw/) consumes VehicleReserved",
       "messages": [
         {
           "$ref": "#/channels/vehicleReserved/messages/VehicleReserved"
@@ -1215,7 +1215,7 @@
       "channel": {
         "$ref": "#/channels/reservationConfirmed"
       },
-      "summary": "Ingest Lambda (every bus event to S3 raw/, Glue partition registered) consumes ReservationConfirmed",
+      "summary": "Ingest Lambda (every bus event to S3 raw/) consumes ReservationConfirmed",
       "messages": [
         {
           "$ref": "#/channels/reservationConfirmed/messages/ReservationConfirmed"
@@ -1300,7 +1300,7 @@
       "channel": {
         "$ref": "#/channels/reservationCancelled"
       },
-      "summary": "Ingest Lambda (every bus event to S3 raw/, Glue partition registered) consumes ReservationCancelled",
+      "summary": "Ingest Lambda (every bus event to S3 raw/) consumes ReservationCancelled",
       "messages": [
         {
           "$ref": "#/channels/reservationCancelled/messages/ReservationCancelled"
@@ -1385,7 +1385,7 @@
       "channel": {
         "$ref": "#/channels/reservationExpired"
       },
-      "summary": "Ingest Lambda (every bus event to S3 raw/, Glue partition registered) consumes ReservationExpired",
+      "summary": "Ingest Lambda (every bus event to S3 raw/) consumes ReservationExpired",
       "messages": [
         {
           "$ref": "#/channels/reservationExpired/messages/ReservationExpired"
@@ -1453,7 +1453,7 @@
       "channel": {
         "$ref": "#/channels/rideStarted"
       },
-      "summary": "Ingest Lambda (every bus event to S3 raw/, Glue partition registered) consumes RideStarted",
+      "summary": "Ingest Lambda (every bus event to S3 raw/) consumes RideStarted",
       "messages": [
         {
           "$ref": "#/channels/rideStarted/messages/RideStarted"
@@ -1555,7 +1555,7 @@
       "channel": {
         "$ref": "#/channels/rideFinished"
       },
-      "summary": "Ingest Lambda (every bus event to S3 raw/, Glue partition registered) consumes RideFinished",
+      "summary": "Ingest Lambda (every bus event to S3 raw/) consumes RideFinished",
       "messages": [
         {
           "$ref": "#/channels/rideFinished/messages/RideFinished"
@@ -1623,7 +1623,7 @@
       "channel": {
         "$ref": "#/channels/incidentReported"
       },
-      "summary": "Ingest Lambda (every bus event to S3 raw/, Glue partition registered) consumes IncidentReported",
+      "summary": "Ingest Lambda (every bus event to S3 raw/) consumes IncidentReported",
       "messages": [
         {
           "$ref": "#/channels/incidentReported/messages/IncidentReported"
@@ -1708,7 +1708,7 @@
       "channel": {
         "$ref": "#/channels/vehicleWithdrawnForMaintenance"
       },
-      "summary": "Ingest Lambda (every bus event to S3 raw/, Glue partition registered) consumes VehicleWithdrawnForMaintenance",
+      "summary": "Ingest Lambda (every bus event to S3 raw/) consumes VehicleWithdrawnForMaintenance",
       "messages": [
         {
           "$ref": "#/channels/vehicleWithdrawnForMaintenance/messages/VehicleWithdrawnForMaintenance"
@@ -1776,7 +1776,7 @@
       "channel": {
         "$ref": "#/channels/maintenanceOrderUpdated"
       },
-      "summary": "Ingest Lambda (every bus event to S3 raw/, Glue partition registered) consumes MaintenanceOrderUpdated",
+      "summary": "Ingest Lambda (every bus event to S3 raw/) consumes MaintenanceOrderUpdated",
       "messages": [
         {
           "$ref": "#/channels/maintenanceOrderUpdated/messages/MaintenanceOrderUpdated"
@@ -1844,7 +1844,7 @@
       "channel": {
         "$ref": "#/channels/vehicleReturnedToService"
       },
-      "summary": "Ingest Lambda (every bus event to S3 raw/, Glue partition registered) consumes VehicleReturnedToService",
+      "summary": "Ingest Lambda (every bus event to S3 raw/) consumes VehicleReturnedToService",
       "messages": [
         {
           "$ref": "#/channels/vehicleReturnedToService/messages/VehicleReturnedToService"
@@ -1895,7 +1895,7 @@
       "channel": {
         "$ref": "#/channels/demandHotspotDetected"
       },
-      "summary": "Ingest Lambda (every bus event to S3 raw/, Glue partition registered) consumes DemandHotspotDetected",
+      "summary": "Ingest Lambda (every bus event to S3 raw/) consumes DemandHotspotDetected",
       "messages": [
         {
           "$ref": "#/channels/demandHotspotDetected/messages/DemandHotspotDetected"
@@ -1946,7 +1946,7 @@
       "channel": {
         "$ref": "#/channels/relocationOrderCreated"
       },
-      "summary": "Ingest Lambda (every bus event to S3 raw/, Glue partition registered) consumes RelocationOrderCreated",
+      "summary": "Ingest Lambda (every bus event to S3 raw/) consumes RelocationOrderCreated",
       "messages": [
         {
           "$ref": "#/channels/relocationOrderCreated/messages/RelocationOrderCreated"
@@ -2014,7 +2014,7 @@
       "channel": {
         "$ref": "#/channels/relocationOrderUpdated"
       },
-      "summary": "Ingest Lambda (every bus event to S3 raw/, Glue partition registered) consumes RelocationOrderUpdated",
+      "summary": "Ingest Lambda (every bus event to S3 raw/) consumes RelocationOrderUpdated",
       "messages": [
         {
           "$ref": "#/channels/relocationOrderUpdated/messages/RelocationOrderUpdated"
@@ -2082,7 +2082,7 @@
       "channel": {
         "$ref": "#/channels/relocationOrderCompleted"
       },
-      "summary": "Ingest Lambda (every bus event to S3 raw/, Glue partition registered) consumes RelocationOrderCompleted",
+      "summary": "Ingest Lambda (every bus event to S3 raw/) consumes RelocationOrderCompleted",
       "messages": [
         {
           "$ref": "#/channels/relocationOrderCompleted/messages/RelocationOrderCompleted"
@@ -2133,7 +2133,7 @@
       "channel": {
         "$ref": "#/channels/availabilityAlertCreated"
       },
-      "summary": "Ingest Lambda (every bus event to S3 raw/, Glue partition registered) consumes AvailabilityAlertCreated",
+      "summary": "Ingest Lambda (every bus event to S3 raw/) consumes AvailabilityAlertCreated",
       "messages": [
         {
           "$ref": "#/channels/availabilityAlertCreated/messages/AvailabilityAlertCreated"
@@ -2184,7 +2184,7 @@
       "channel": {
         "$ref": "#/channels/availabilityAlertClosed"
       },
-      "summary": "Ingest Lambda (every bus event to S3 raw/, Glue partition registered) consumes AvailabilityAlertClosed",
+      "summary": "Ingest Lambda (every bus event to S3 raw/) consumes AvailabilityAlertClosed",
       "messages": [
         {
           "$ref": "#/channels/availabilityAlertClosed/messages/AvailabilityAlertClosed"
@@ -2575,7 +2575,7 @@
         "x-consumers": [
           "Notifications (welcome email; address read from Cognito)",
           "Profiles snapshot builder (rewrites curated/profiles from Cognito)",
-          "Ingest Lambda (every bus event to S3 raw/, Glue partition registered)"
+          "Ingest Lambda (every bus event to S3 raw/)"
         ],
         "x-feeds-marts": [
           "Users"
@@ -2683,7 +2683,7 @@
         "x-producer": "Profiles",
         "x-consumers": [
           "Profiles snapshot builder (rewrites curated/profiles from Cognito)",
-          "Ingest Lambda (every bus event to S3 raw/, Glue partition registered)"
+          "Ingest Lambda (every bus event to S3 raw/)"
         ],
         "x-feeds-marts": [
           "Users"
@@ -2790,7 +2790,7 @@
           "Identity (disables the Cognito user and signs out every session)",
           "Reservations (compensation: cancels affected reservations)",
           "Profiles snapshot builder (rewrites curated/profiles from Cognito)",
-          "Ingest Lambda (every bus event to S3 raw/, Glue partition registered)"
+          "Ingest Lambda (every bus event to S3 raw/)"
         ],
         "x-feeds-marts": [
           "Users"
@@ -2924,7 +2924,7 @@
         "x-producer": "Zones",
         "x-consumers": [
           "Zone catalog builder (fast, from the bus)",
-          "Ingest Lambda (every bus event to S3 raw/, Glue partition registered)"
+          "Ingest Lambda (every bus event to S3 raw/)"
         ],
         "x-feeds-marts": [
           "Demand",
@@ -3053,7 +3053,7 @@
         "x-producer": "Acquisitions",
         "x-consumers": [
           "Fleet mart builder (fast, from the bus) (adds the vehicle and its asset record, available)",
-          "Ingest Lambda (every bus event to S3 raw/, Glue partition registered)"
+          "Ingest Lambda (every bus event to S3 raw/)"
         ],
         "x-feeds-marts": [
           "Fleet",
@@ -3161,7 +3161,7 @@
         "x-consumers": [
           "Fleet mart builder (fast, from the bus)",
           "Reservations (compensation: cancels affected reservations)",
-          "Ingest Lambda (every bus event to S3 raw/, Glue partition registered)"
+          "Ingest Lambda (every bus event to S3 raw/)"
         ],
         "x-feeds-marts": [
           "Fleet",
@@ -3278,7 +3278,7 @@
           "Fleet mart builder (fast, from the bus)",
           "Reservations (compensation: cancels affected reservations) (removed)",
           "Notifications (availability alerts: checks the Alerts mart for the zone) (available)",
-          "Ingest Lambda (every bus event to S3 raw/, Glue partition registered)"
+          "Ingest Lambda (every bus event to S3 raw/)"
         ],
         "x-feeds-marts": [
           "Fleet",
@@ -3513,7 +3513,7 @@
           "Fleet mart builder (fast, from the bus) (available -> low_battery)",
           "Maintenance detection Lambda (Maintenance orders) (opens a recharge order)",
           "Notifications (staff alert)",
-          "Ingest Lambda (every bus event to S3 raw/, Glue partition registered)"
+          "Ingest Lambda (every bus event to S3 raw/)"
         ],
         "x-feeds-marts": [
           "Fleet",
@@ -3628,7 +3628,7 @@
         "x-consumers": [
           "Maintenance detection Lambda (Maintenance orders) (opens a repair order for fault_code)",
           "Notifications (staff alert)",
-          "Ingest Lambda (every bus event to S3 raw/, Glue partition registered)"
+          "Ingest Lambda (every bus event to S3 raw/)"
         ],
         "x-feeds-marts": [
           "Maintenance"
@@ -3751,7 +3751,7 @@
           "Fleet mart builder (fast, from the bus)",
           "Booking mart builder (fast, from the bus)",
           "Notifications",
-          "Ingest Lambda (every bus event to S3 raw/, Glue partition registered)"
+          "Ingest Lambda (every bus event to S3 raw/)"
         ],
         "x-feeds-marts": [
           "Fleet",
@@ -3862,7 +3862,7 @@
         "x-producer": "Reservations",
         "x-consumers": [
           "Booking mart builder (fast, from the bus)",
-          "Ingest Lambda (every bus event to S3 raw/, Glue partition registered)"
+          "Ingest Lambda (every bus event to S3 raw/)"
         ],
         "x-feeds-marts": [
           "Booking",
@@ -3989,7 +3989,7 @@
           "Booking mart builder (fast, from the bus)",
           "Notifications (only when the system cancelled it)",
           "Notifications (availability alerts: checks the Alerts mart for the zone)",
-          "Ingest Lambda (every bus event to S3 raw/, Glue partition registered)"
+          "Ingest Lambda (every bus event to S3 raw/)"
         ],
         "x-feeds-marts": [
           "Fleet",
@@ -4106,7 +4106,7 @@
           "Booking mart builder (fast, from the bus)",
           "Notifications",
           "Notifications (availability alerts: checks the Alerts mart for the zone)",
-          "Ingest Lambda (every bus event to S3 raw/, Glue partition registered)"
+          "Ingest Lambda (every bus event to S3 raw/)"
         ],
         "x-feeds-marts": [
           "Fleet",
@@ -4227,7 +4227,7 @@
         "x-consumers": [
           "Fleet mart builder (fast, from the bus)",
           "Rides mart builder (fast, from the bus)",
-          "Ingest Lambda (every bus event to S3 raw/, Glue partition registered)"
+          "Ingest Lambda (every bus event to S3 raw/)"
         ],
         "x-feeds-marts": [
           "Fleet",
@@ -4373,7 +4373,7 @@
           "Rides mart builder (fast, from the bus)",
           "Notifications (receipt)",
           "Notifications (availability alerts: checks the Alerts mart for the zone)",
-          "Ingest Lambda (every bus event to S3 raw/, Glue partition registered)"
+          "Ingest Lambda (every bus event to S3 raw/)"
         ],
         "x-feeds-marts": [
           "Fleet",
@@ -4500,7 +4500,7 @@
         "x-consumers": [
           "Maintenance detection Lambda (Maintenance orders) (opens an order for damage, brakes, battery, vandalism)",
           "Notifications (staff alert)",
-          "Ingest Lambda (every bus event to S3 raw/, Glue partition registered)"
+          "Ingest Lambda (every bus event to S3 raw/)"
         ],
         "x-feeds-marts": [
           "Maintenance"
@@ -4616,7 +4616,7 @@
           "Fleet mart builder (fast, from the bus) (low_battery if the reason is battery_low; if not, charging, in_repair or maintenance)",
           "Reservations (compensation: cancels affected reservations)",
           "Notifications (staff)",
-          "Ingest Lambda (every bus event to S3 raw/, Glue partition registered)"
+          "Ingest Lambda (every bus event to S3 raw/)"
         ],
         "x-feeds-marts": [
           "Fleet",
@@ -4749,7 +4749,7 @@
         "x-consumers": [
           "Notifications (tells the assigned mechanic)",
           "Fleet mart builder (fast, from the bus) (in_progress -> charging, in_repair or maintenance; ready -> ready_for_service; cancelled -> available again)",
-          "Ingest Lambda (every bus event to S3 raw/, Glue partition registered)"
+          "Ingest Lambda (every bus event to S3 raw/)"
         ],
         "x-feeds-marts": [
           "Fleet",
@@ -4875,7 +4875,7 @@
         "x-consumers": [
           "Fleet mart builder (fast, from the bus) (available again)",
           "Notifications (availability alerts: checks the Alerts mart for the zone)",
-          "Ingest Lambda (every bus event to S3 raw/, Glue partition registered)"
+          "Ingest Lambda (every bus event to S3 raw/)"
         ],
         "x-feeds-marts": [
           "Fleet",
@@ -4997,7 +4997,7 @@
         "x-producer": "Relocation Lambda (Relocation orders, scheduled over the Demand mart)",
         "x-consumers": [
           "Notifications (operations alert)",
-          "Ingest Lambda (every bus event to S3 raw/, Glue partition registered)"
+          "Ingest Lambda (every bus event to S3 raw/)"
         ],
         "x-feeds-marts": [
           "Operations",
@@ -5125,7 +5125,7 @@
         "x-producer": "Relocation orders",
         "x-consumers": [
           "Notifications (crews)",
-          "Ingest Lambda (every bus event to S3 raw/, Glue partition registered)"
+          "Ingest Lambda (every bus event to S3 raw/)"
         ],
         "x-feeds-marts": [
           "Operations"
@@ -5243,7 +5243,7 @@
         "x-consumers": [
           "Fleet mart builder (fast, from the bus) (in_progress -> relocating; cancelled -> available)",
           "Reservations (compensation: cancels affected reservations) (in_progress)",
-          "Ingest Lambda (every bus event to S3 raw/, Glue partition registered)"
+          "Ingest Lambda (every bus event to S3 raw/)"
         ],
         "x-feeds-marts": [
           "Fleet",
@@ -5362,7 +5362,7 @@
         "x-consumers": [
           "Fleet mart builder (fast, from the bus) (available again, in the destination zone)",
           "Notifications (availability alerts: checks the Alerts mart for the zone)",
-          "Ingest Lambda (every bus event to S3 raw/, Glue partition registered)"
+          "Ingest Lambda (every bus event to S3 raw/)"
         ],
         "x-feeds-marts": [
           "Fleet",
@@ -5477,7 +5477,7 @@
         "x-producer": "Notifications",
         "x-consumers": [
           "Alerts mart builder (fast, from the bus)",
-          "Ingest Lambda (every bus event to S3 raw/, Glue partition registered)"
+          "Ingest Lambda (every bus event to S3 raw/)"
         ],
         "x-feeds-marts": [
           "Alerts"
@@ -5590,7 +5590,7 @@
         "x-producer": "Notifications",
         "x-consumers": [
           "Alerts mart builder (fast, from the bus)",
-          "Ingest Lambda (every bus event to S3 raw/, Glue partition registered)"
+          "Ingest Lambda (every bus event to S3 raw/)"
         ],
         "x-feeds-marts": [
           "Alerts"

@@ -460,7 +460,7 @@
       "x-consumers": [
         "Notifications (welcome email; address read from Cognito)",
         "Profiles snapshot builder (rewrites curated/profiles from Cognito)",
-        "Ingest Lambda (every bus event to S3 raw/, Glue partition registered)"
+        "Ingest Lambda (every bus event to S3 raw/)"
       ],
       "x-feeds-marts": [
         "Users"
@@ -568,7 +568,7 @@
       "x-producer": "Profiles",
       "x-consumers": [
         "Profiles snapshot builder (rewrites curated/profiles from Cognito)",
-        "Ingest Lambda (every bus event to S3 raw/, Glue partition registered)"
+        "Ingest Lambda (every bus event to S3 raw/)"
       ],
       "x-feeds-marts": [
         "Users"
@@ -675,7 +675,7 @@
         "Identity (disables the Cognito user and signs out every session)",
         "Reservations (compensation: cancels affected reservations)",
         "Profiles snapshot builder (rewrites curated/profiles from Cognito)",
-        "Ingest Lambda (every bus event to S3 raw/, Glue partition registered)"
+        "Ingest Lambda (every bus event to S3 raw/)"
       ],
       "x-feeds-marts": [
         "Users"
@@ -809,7 +809,7 @@
       "x-producer": "Zones",
       "x-consumers": [
         "Zone catalog builder (fast, from the bus)",
-        "Ingest Lambda (every bus event to S3 raw/, Glue partition registered)"
+        "Ingest Lambda (every bus event to S3 raw/)"
       ],
       "x-feeds-marts": [
         "Demand",
@@ -938,7 +938,7 @@
       "x-producer": "Acquisitions",
       "x-consumers": [
         "Fleet mart builder (fast, from the bus) (adds the vehicle and its asset record, available)",
-        "Ingest Lambda (every bus event to S3 raw/, Glue partition registered)"
+        "Ingest Lambda (every bus event to S3 raw/)"
       ],
       "x-feeds-marts": [
         "Fleet",
@@ -1046,7 +1046,7 @@
       "x-consumers": [
         "Fleet mart builder (fast, from the bus)",
         "Reservations (compensation: cancels affected reservations)",
-        "Ingest Lambda (every bus event to S3 raw/, Glue partition registered)"
+        "Ingest Lambda (every bus event to S3 raw/)"
       ],
       "x-feeds-marts": [
         "Fleet",
@@ -1163,7 +1163,7 @@
         "Fleet mart builder (fast, from the bus)",
         "Reservations (compensation: cancels affected reservations) (removed)",
         "Notifications (availability alerts: checks the Alerts mart for the zone) (available)",
-        "Ingest Lambda (every bus event to S3 raw/, Glue partition registered)"
+        "Ingest Lambda (every bus event to S3 raw/)"
       ],
       "x-feeds-marts": [
         "Fleet",
@@ -1398,7 +1398,7 @@
         "Fleet mart builder (fast, from the bus) (available -> low_battery)",
         "Maintenance detection Lambda (Maintenance orders) (opens a recharge order)",
         "Notifications (staff alert)",
-        "Ingest Lambda (every bus event to S3 raw/, Glue partition registered)"
+        "Ingest Lambda (every bus event to S3 raw/)"
       ],
       "x-feeds-marts": [
         "Fleet",
@@ -1513,7 +1513,7 @@
       "x-consumers": [
         "Maintenance detection Lambda (Maintenance orders) (opens a repair order for fault_code)",
         "Notifications (staff alert)",
-        "Ingest Lambda (every bus event to S3 raw/, Glue partition registered)"
+        "Ingest Lambda (every bus event to S3 raw/)"
       ],
       "x-feeds-marts": [
         "Maintenance"
@@ -1636,7 +1636,7 @@
         "Fleet mart builder (fast, from the bus)",
         "Booking mart builder (fast, from the bus)",
         "Notifications",
-        "Ingest Lambda (every bus event to S3 raw/, Glue partition registered)"
+        "Ingest Lambda (every bus event to S3 raw/)"
       ],
       "x-feeds-marts": [
         "Fleet",
@@ -1747,7 +1747,7 @@
       "x-producer": "Reservations",
       "x-consumers": [
         "Booking mart builder (fast, from the bus)",
-        "Ingest Lambda (every bus event to S3 raw/, Glue partition registered)"
+        "Ingest Lambda (every bus event to S3 raw/)"
       ],
       "x-feeds-marts": [
         "Booking",
@@ -1874,7 +1874,7 @@
         "Booking mart builder (fast, from the bus)",
         "Notifications (only when the system cancelled it)",
         "Notifications (availability alerts: checks the Alerts mart for the zone)",
-        "Ingest Lambda (every bus event to S3 raw/, Glue partition registered)"
+        "Ingest Lambda (every bus event to S3 raw/)"
       ],
       "x-feeds-marts": [
         "Fleet",
@@ -1991,7 +1991,7 @@
         "Booking mart builder (fast, from the bus)",
         "Notifications",
         "Notifications (availability alerts: checks the Alerts mart for the zone)",
-        "Ingest Lambda (every bus event to S3 raw/, Glue partition registered)"
+        "Ingest Lambda (every bus event to S3 raw/)"
       ],
       "x-feeds-marts": [
         "Fleet",
@@ -2112,7 +2112,7 @@
       "x-consumers": [
         "Fleet mart builder (fast, from the bus)",
         "Rides mart builder (fast, from the bus)",
-        "Ingest Lambda (every bus event to S3 raw/, Glue partition registered)"
+        "Ingest Lambda (every bus event to S3 raw/)"
       ],
       "x-feeds-marts": [
         "Fleet",
@@ -2258,7 +2258,7 @@
         "Rides mart builder (fast, from the bus)",
         "Notifications (receipt)",
         "Notifications (availability alerts: checks the Alerts mart for the zone)",
-        "Ingest Lambda (every bus event to S3 raw/, Glue partition registered)"
+        "Ingest Lambda (every bus event to S3 raw/)"
       ],
       "x-feeds-marts": [
         "Fleet",
@@ -2385,7 +2385,7 @@
       "x-consumers": [
         "Maintenance detection Lambda (Maintenance orders) (opens an order for damage, brakes, battery, vandalism)",
         "Notifications (staff alert)",
-        "Ingest Lambda (every bus event to S3 raw/, Glue partition registered)"
+        "Ingest Lambda (every bus event to S3 raw/)"
       ],
       "x-feeds-marts": [
         "Maintenance"
@@ -2501,7 +2501,7 @@
         "Fleet mart builder (fast, from the bus) (low_battery if the reason is battery_low; if not, charging, in_repair or maintenance)",
         "Reservations (compensation: cancels affected reservations)",
         "Notifications (staff)",
-        "Ingest Lambda (every bus event to S3 raw/, Glue partition registered)"
+        "Ingest Lambda (every bus event to S3 raw/)"
       ],
       "x-feeds-marts": [
         "Fleet",
@@ -2634,7 +2634,7 @@
       "x-consumers": [
         "Notifications (tells the assigned mechanic)",
         "Fleet mart builder (fast, from the bus) (in_progress -> charging, in_repair or maintenance; ready -> ready_for_service; cancelled -> available again)",
-        "Ingest Lambda (every bus event to S3 raw/, Glue partition registered)"
+        "Ingest Lambda (every bus event to S3 raw/)"
       ],
       "x-feeds-marts": [
         "Fleet",
@@ -2760,7 +2760,7 @@
       "x-consumers": [
         "Fleet mart builder (fast, from the bus) (available again)",
         "Notifications (availability alerts: checks the Alerts mart for the zone)",
-        "Ingest Lambda (every bus event to S3 raw/, Glue partition registered)"
+        "Ingest Lambda (every bus event to S3 raw/)"
       ],
       "x-feeds-marts": [
         "Fleet",
@@ -2882,7 +2882,7 @@
       "x-producer": "Relocation Lambda (Relocation orders, scheduled over the Demand mart)",
       "x-consumers": [
         "Notifications (operations alert)",
-        "Ingest Lambda (every bus event to S3 raw/, Glue partition registered)"
+        "Ingest Lambda (every bus event to S3 raw/)"
       ],
       "x-feeds-marts": [
         "Operations",
@@ -3010,7 +3010,7 @@
       "x-producer": "Relocation orders",
       "x-consumers": [
         "Notifications (crews)",
-        "Ingest Lambda (every bus event to S3 raw/, Glue partition registered)"
+        "Ingest Lambda (every bus event to S3 raw/)"
       ],
       "x-feeds-marts": [
         "Operations"
@@ -3128,7 +3128,7 @@
       "x-consumers": [
         "Fleet mart builder (fast, from the bus) (in_progress -> relocating; cancelled -> available)",
         "Reservations (compensation: cancels affected reservations) (in_progress)",
-        "Ingest Lambda (every bus event to S3 raw/, Glue partition registered)"
+        "Ingest Lambda (every bus event to S3 raw/)"
       ],
       "x-feeds-marts": [
         "Fleet",
@@ -3247,7 +3247,7 @@
       "x-consumers": [
         "Fleet mart builder (fast, from the bus) (available again, in the destination zone)",
         "Notifications (availability alerts: checks the Alerts mart for the zone)",
-        "Ingest Lambda (every bus event to S3 raw/, Glue partition registered)"
+        "Ingest Lambda (every bus event to S3 raw/)"
       ],
       "x-feeds-marts": [
         "Fleet",
@@ -3362,7 +3362,7 @@
       "x-producer": "Notifications",
       "x-consumers": [
         "Alerts mart builder (fast, from the bus)",
-        "Ingest Lambda (every bus event to S3 raw/, Glue partition registered)"
+        "Ingest Lambda (every bus event to S3 raw/)"
       ],
       "x-feeds-marts": [
         "Alerts"
@@ -3475,7 +3475,7 @@
       "x-producer": "Notifications",
       "x-consumers": [
         "Alerts mart builder (fast, from the bus)",
-        "Ingest Lambda (every bus event to S3 raw/, Glue partition registered)"
+        "Ingest Lambda (every bus event to S3 raw/)"
       ],
       "x-feeds-marts": [
         "Alerts"
