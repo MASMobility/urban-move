@@ -292,7 +292,8 @@
       "additionalProperties": false,
       "properties": {
         "restrictionId": {
-          "type": "string"
+          "type": "string",
+          "minLength": 1
         },
         "type": {
           "$ref": "#/$defs/RestrictionType"
@@ -349,14 +350,16 @@
         },
         "correlationId": {
           "type": "string",
-          "description": "Shared by every event of one flow (reservation -> ride -> finish)."
+          "description": "Shared by every event of one flow (reservation -> ride -> finish).",
+          "minLength": 1
         },
         "causationId": {
           "type": [
             "string",
             "null"
           ],
-          "description": "eventId of the event that caused this one, if any."
+          "description": "eventId of the event that caused this one, if any.",
+          "minLength": 1
         }
       },
       "required": [
@@ -374,7 +377,8 @@
       "additionalProperties": false,
       "properties": {
         "userId": {
-          "type": "string"
+          "type": "string",
+          "minLength": 1
         },
         "role": {
           "$ref": "#/$defs/Role"
@@ -472,7 +476,8 @@
       "additionalProperties": false,
       "properties": {
         "userId": {
-          "type": "string"
+          "type": "string",
+          "minLength": 1
         },
         "changedFields": {
           "type": "array",
@@ -580,7 +585,8 @@
       "additionalProperties": false,
       "properties": {
         "userId": {
-          "type": "string"
+          "type": "string",
+          "minLength": 1
         },
         "requestedBy": {
           "type": "string",
@@ -687,7 +693,8 @@
       "additionalProperties": false,
       "properties": {
         "zoneId": {
-          "type": "string"
+          "type": "string",
+          "minLength": 1
         },
         "changeType": {
           "type": "string",
@@ -712,7 +719,8 @@
             "string",
             "null"
           ],
-          "description": "Operating area that contains a parking zone; null for operating areas."
+          "description": "Operating area that contains a parking zone; null for operating areas.",
+          "minLength": 1
         },
         "geometry": {
           "$ref": "#/$defs/GeoJsonPolygon"
@@ -823,10 +831,12 @@
       "properties": {
         "vehicleId": {
           "type": "string",
-          "description": "UUIDv5 of the serial number."
+          "description": "UUIDv5 of the serial number.",
+          "minLength": 1
         },
         "acquisitionId": {
-          "type": "string"
+          "type": "string",
+          "minLength": 1
         },
         "type": {
           "$ref": "#/$defs/VehicleType"
@@ -851,7 +861,8 @@
           "$ref": "#/$defs/Money"
         },
         "initialZoneId": {
-          "type": "string"
+          "type": "string",
+          "minLength": 1
         }
       },
       "required": [
@@ -951,7 +962,8 @@
       "additionalProperties": false,
       "properties": {
         "vehicleId": {
-          "type": "string"
+          "type": "string",
+          "minLength": 1
         },
         "reason": {
           "type": "string",
@@ -1059,7 +1071,8 @@
       "additionalProperties": false,
       "properties": {
         "vehicleId": {
-          "type": "string"
+          "type": "string",
+          "minLength": 1
         },
         "previousStatus": {
           "$ref": "#/$defs/VehicleStatus"
@@ -1077,7 +1090,8 @@
         },
         "changedBy": {
           "type": "string",
-          "description": "userId of the staff member."
+          "description": "userId of the staff member.",
+          "minLength": 1
         }
       },
       "required": [
@@ -1176,7 +1190,8 @@
       "additionalProperties": false,
       "properties": {
         "vehicleId": {
-          "type": "string"
+          "type": "string",
+          "minLength": 1
         },
         "recordedAt": {
           "type": "string",
@@ -1300,7 +1315,8 @@
       "additionalProperties": false,
       "properties": {
         "vehicleId": {
-          "type": "string"
+          "type": "string",
+          "minLength": 1
         },
         "batteryLevel": {
           "type": "integer",
@@ -1411,7 +1427,8 @@
       "additionalProperties": false,
       "properties": {
         "vehicleId": {
-          "type": "string"
+          "type": "string",
+          "minLength": 1
         },
         "anomalyType": {
           "type": "string",
@@ -1525,16 +1542,20 @@
       "additionalProperties": false,
       "properties": {
         "reservationId": {
-          "type": "string"
+          "type": "string",
+          "minLength": 1
         },
         "userId": {
-          "type": "string"
+          "type": "string",
+          "minLength": 1
         },
         "vehicleId": {
-          "type": "string"
+          "type": "string",
+          "minLength": 1
         },
         "zoneId": {
-          "type": "string"
+          "type": "string",
+          "minLength": 1
         },
         "status": {
           "const": "pending"
@@ -1548,7 +1569,8 @@
             "string",
             "null"
           ],
-          "description": "Set when Reservations rebooked a similar vehicle after cancelling one (compensation)."
+          "description": "Set when Reservations rebooked a similar vehicle after cancelling one (compensation).",
+          "minLength": 1
         }
       },
       "required": [
@@ -1650,16 +1672,20 @@
       "additionalProperties": false,
       "properties": {
         "reservationId": {
-          "type": "string"
+          "type": "string",
+          "minLength": 1
         },
         "userId": {
-          "type": "string"
+          "type": "string",
+          "minLength": 1
         },
         "vehicleId": {
-          "type": "string"
+          "type": "string",
+          "minLength": 1
         },
         "zoneId": {
-          "type": "string"
+          "type": "string",
+          "minLength": 1
         },
         "expiresAt": {
           "type": "string",
@@ -1760,16 +1786,20 @@
       "additionalProperties": false,
       "properties": {
         "reservationId": {
-          "type": "string"
+          "type": "string",
+          "minLength": 1
         },
         "userId": {
-          "type": "string"
+          "type": "string",
+          "minLength": 1
         },
         "vehicleId": {
-          "type": "string"
+          "type": "string",
+          "minLength": 1
         },
         "zoneId": {
-          "type": "string"
+          "type": "string",
+          "minLength": 1
         },
         "reason": {
           "type": "string",
@@ -1787,7 +1817,8 @@
             "string",
             "null"
           ],
-          "description": "Reservation for a similar vehicle created in its place, if any."
+          "description": "Reservation for a similar vehicle created in its place, if any.",
+          "minLength": 1
         }
       },
       "required": [
@@ -1888,16 +1919,20 @@
       "additionalProperties": false,
       "properties": {
         "reservationId": {
-          "type": "string"
+          "type": "string",
+          "minLength": 1
         },
         "userId": {
-          "type": "string"
+          "type": "string",
+          "minLength": 1
         },
         "vehicleId": {
-          "type": "string"
+          "type": "string",
+          "minLength": 1
         },
         "zoneId": {
-          "type": "string"
+          "type": "string",
+          "minLength": 1
         },
         "statusAtExpiry": {
           "type": "string",
@@ -2006,19 +2041,24 @@
       "properties": {
         "rideId": {
           "type": "string",
-          "description": "UUIDv5 of the reservationId."
+          "description": "UUIDv5 of the reservationId.",
+          "minLength": 1
         },
         "reservationId": {
-          "type": "string"
+          "type": "string",
+          "minLength": 1
         },
         "userId": {
-          "type": "string"
+          "type": "string",
+          "minLength": 1
         },
         "vehicleId": {
-          "type": "string"
+          "type": "string",
+          "minLength": 1
         },
         "startZoneId": {
-          "type": "string"
+          "type": "string",
+          "minLength": 1
         },
         "startLocation": {
           "$ref": "#/$defs/GeoPoint"
@@ -2126,22 +2166,28 @@
       "additionalProperties": false,
       "properties": {
         "rideId": {
-          "type": "string"
+          "type": "string",
+          "minLength": 1
         },
         "reservationId": {
-          "type": "string"
+          "type": "string",
+          "minLength": 1
         },
         "userId": {
-          "type": "string"
+          "type": "string",
+          "minLength": 1
         },
         "vehicleId": {
-          "type": "string"
+          "type": "string",
+          "minLength": 1
         },
         "startZoneId": {
-          "type": "string"
+          "type": "string",
+          "minLength": 1
         },
         "endZoneId": {
-          "type": "string"
+          "type": "string",
+          "minLength": 1
         },
         "endLocation": {
           "$ref": "#/$defs/GeoPoint"
@@ -2273,14 +2319,17 @@
       "additionalProperties": false,
       "properties": {
         "incidentId": {
-          "type": "string"
+          "type": "string",
+          "minLength": 1
         },
         "vehicleId": {
-          "type": "string"
+          "type": "string",
+          "minLength": 1
         },
         "reportedBy": {
           "type": "string",
-          "description": "userId of the reporter."
+          "description": "userId of the reporter.",
+          "minLength": 1
         },
         "reporterRole": {
           "$ref": "#/$defs/Role"
@@ -2299,7 +2348,8 @@
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "minLength": 1
         }
       },
       "required": [
@@ -2397,10 +2447,12 @@
       "additionalProperties": false,
       "properties": {
         "orderId": {
-          "type": "string"
+          "type": "string",
+          "minLength": 1
         },
         "vehicleId": {
-          "type": "string"
+          "type": "string",
+          "minLength": 1
         },
         "taskType": {
           "$ref": "#/$defs/MaintenanceTaskType"
@@ -2412,10 +2464,12 @@
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "minLength": 1
         },
         "zoneId": {
-          "type": "string"
+          "type": "string",
+          "minLength": 1
         }
       },
       "required": [
@@ -2514,10 +2568,12 @@
       "additionalProperties": false,
       "properties": {
         "orderId": {
-          "type": "string"
+          "type": "string",
+          "minLength": 1
         },
         "vehicleId": {
-          "type": "string"
+          "type": "string",
+          "minLength": 1
         },
         "changedFields": {
           "type": "array",
@@ -2647,10 +2703,12 @@
       "additionalProperties": false,
       "properties": {
         "orderId": {
-          "type": "string"
+          "type": "string",
+          "minLength": 1
         },
         "vehicleId": {
-          "type": "string"
+          "type": "string",
+          "minLength": 1
         },
         "taskType": {
           "$ref": "#/$defs/MaintenanceTaskType"
@@ -2667,7 +2725,8 @@
           "maximum": 100
         },
         "zoneId": {
-          "type": "string"
+          "type": "string",
+          "minLength": 1
         },
         "odometerKm": {
           "type": [
@@ -2773,7 +2832,8 @@
       "additionalProperties": false,
       "properties": {
         "zoneId": {
-          "type": "string"
+          "type": "string",
+          "minLength": 1
         },
         "windowStart": {
           "type": "string",
@@ -2796,7 +2856,8 @@
           "minimum": 1
         },
         "suggestedSourceZoneId": {
-          "type": "string"
+          "type": "string",
+          "minLength": 1
         }
       },
       "required": [
@@ -2895,18 +2956,22 @@
       "additionalProperties": false,
       "properties": {
         "orderId": {
-          "type": "string"
+          "type": "string",
+          "minLength": 1
         },
         "fromZoneId": {
-          "type": "string"
+          "type": "string",
+          "minLength": 1
         },
         "toZoneId": {
-          "type": "string"
+          "type": "string",
+          "minLength": 1
         },
         "vehicleIds": {
           "type": "array",
           "items": {
-            "type": "string"
+            "type": "string",
+            "minLength": 1
           },
           "minItems": 1,
           "uniqueItems": true
@@ -2925,7 +2990,8 @@
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "minLength": 1
         }
       },
       "required": [
@@ -3022,7 +3088,8 @@
       "additionalProperties": false,
       "properties": {
         "orderId": {
-          "type": "string"
+          "type": "string",
+          "minLength": 1
         },
         "status": {
           "type": "string",
@@ -3041,7 +3108,8 @@
         "vehicleIds": {
           "type": "array",
           "items": {
-            "type": "string"
+            "type": "string",
+            "minLength": 1
           },
           "minItems": 1,
           "uniqueItems": true
@@ -3141,18 +3209,22 @@
       "additionalProperties": false,
       "properties": {
         "orderId": {
-          "type": "string"
+          "type": "string",
+          "minLength": 1
         },
         "fromZoneId": {
-          "type": "string"
+          "type": "string",
+          "minLength": 1
         },
         "toZoneId": {
-          "type": "string"
+          "type": "string",
+          "minLength": 1
         },
         "vehicleIds": {
           "type": "array",
           "items": {
-            "type": "string"
+            "type": "string",
+            "minLength": 1
           },
           "minItems": 1
         },
@@ -3260,13 +3332,16 @@
       "additionalProperties": false,
       "properties": {
         "subscriptionId": {
-          "type": "string"
+          "type": "string",
+          "minLength": 1
         },
         "userId": {
-          "type": "string"
+          "type": "string",
+          "minLength": 1
         },
         "zoneId": {
-          "type": "string"
+          "type": "string",
+          "minLength": 1
         },
         "vehicleType": {
           "$ref": "#/$defs/VehicleType"
@@ -3374,10 +3449,12 @@
       "additionalProperties": false,
       "properties": {
         "subscriptionId": {
-          "type": "string"
+          "type": "string",
+          "minLength": 1
         },
         "userId": {
-          "type": "string"
+          "type": "string",
+          "minLength": 1
         },
         "reason": {
           "type": "string",
@@ -3392,7 +3469,8 @@
             "string",
             "null"
           ],
-          "description": "Vehicle announced, when fulfilled."
+          "description": "Vehicle announced, when fulfilled.",
+          "minLength": 1
         }
       },
       "required": [
