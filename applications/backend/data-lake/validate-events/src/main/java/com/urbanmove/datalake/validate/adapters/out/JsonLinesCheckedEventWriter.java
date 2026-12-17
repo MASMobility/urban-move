@@ -8,7 +8,7 @@ import com.urbanmove.shared.adapters.JsonSerializer;
 import com.urbanmove.shared.ports.out.ObjectWriter;
 import java.util.List;
 
-public record JsonLinesEventWriter(ObjectWriter lake) implements CheckedEventWriter {
+public record JsonLinesCheckedEventWriter(ObjectWriter lake) implements CheckedEventWriter {
 
   @Override
   public void writeTrusted(EventFile file, List<TrustedCheckedEvent> events) {

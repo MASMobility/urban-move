@@ -1,7 +1,7 @@
 package com.urbanmove.datalake.validate.configuration;
 
 import com.urbanmove.datalake.shared.configuration.LakeStoreFactory;
-import com.urbanmove.datalake.validate.adapters.out.JsonLinesEventWriter;
+import com.urbanmove.datalake.validate.adapters.out.JsonLinesCheckedEventWriter;
 import com.urbanmove.datalake.validate.adapters.out.SchemaEventChecker;
 import com.urbanmove.datalake.validate.application.RawFileValidator;
 import com.urbanmove.datalake.validate.domain.rules.OccurrenceLimit;
@@ -24,6 +24,6 @@ public record FileValidatorFactory(ObjectStore lake, EventChecker checker, Activ
 
   public FileValidator validator() {
     OccurrenceLimit limit = new OccurrenceLimit(ALLOWED_CLOCK_DIFFERENCE);
-    return new RawFileValidator(lake, checker, limit, new JsonLinesEventWriter(lake), log);
+    return new RawFileValidator(lake, checker, limit, new JsonLinesCheckedEventWriter(lake), log);
   }
 }

@@ -9,7 +9,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.urbanmove.datalake.ingest.application.RawEventArchive;
 import com.urbanmove.datalake.shared.domain.model.EventFile;
 import com.urbanmove.shared.InMemoryObjectStore;
-import com.urbanmove.shared.RecordingLog;
+import com.urbanmove.shared.RecordingActivityLog;
 import com.urbanmove.shared.SampleSqsEvent;
 import java.util.List;
 import java.util.Set;
@@ -22,7 +22,7 @@ class IngestEventsHandlerTest {
   private static final String BATTERY = vehicleBatteryLow(eventId(3));
 
   private final InMemoryObjectStore lake = new InMemoryObjectStore();
-  private final RecordingLog log = new RecordingLog();
+  private final RecordingActivityLog log = new RecordingActivityLog();
   private final IngestEventsHandler handler =
       new IngestEventsHandler(new RawEventArchive(lake, log), log);
 

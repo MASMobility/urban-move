@@ -3,14 +3,14 @@ package com.urbanmove.shared.application;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
-import com.urbanmove.shared.RecordingLog;
+import com.urbanmove.shared.RecordingActivityLog;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
 class BatchOutcomeTest {
 
-  private final RecordingLog log = new RecordingLog();
+  private final RecordingActivityLog log = new RecordingActivityLog();
 
   @Test
   void anItemThatFailsDoesNotStopTheOthers() {

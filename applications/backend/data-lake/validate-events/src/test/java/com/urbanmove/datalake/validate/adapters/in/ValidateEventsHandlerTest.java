@@ -7,12 +7,12 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.urbanmove.datalake.validate.adapters.out.JsonLinesEventWriter;
+import com.urbanmove.datalake.validate.adapters.out.JsonLinesCheckedEventWriter;
 import com.urbanmove.datalake.validate.adapters.out.SchemaEventChecker;
 import com.urbanmove.datalake.validate.application.RawFileValidator;
 import com.urbanmove.datalake.validate.domain.rules.OccurrenceLimit;
 import com.urbanmove.shared.InMemoryObjectStore;
-import com.urbanmove.shared.RecordingLog;
+import com.urbanmove.shared.RecordingActivityLog;
 import com.urbanmove.shared.SampleSqsEvent;
 import java.time.Duration;
 import java.util.List;
@@ -29,10 +29,12 @@ class ValidateEventsHandlerTest {
   private static final String INVALID = VALID.replace("\"rideId\":\"ride-1\",", "");
 
   private final InMemoryObjectStore lake = new InMemoryObjectStore();
-  private final RecordingLog log = new RecordingLog();
+  private final RecordingActivityLog log = new RecordingActivityLog();
   private final ValidateEventsHandler handler =
       new ValidateEventsHandler(
-          new RawFileValidator(lake, CONTRACT, LIMIT, new JsonLinesEventWriter(lake), log), log);
+          new RawFileValidator(
+              lake, CONTRACT, LIMIT, new JsonLinesCheckedEventWriter(lake), log),
+          log);
 
   @Test
   void aValidEventIsTrustedWithOneColumnPerField() throws Exception {

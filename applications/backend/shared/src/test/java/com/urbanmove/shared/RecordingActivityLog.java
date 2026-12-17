@@ -4,7 +4,7 @@ import com.urbanmove.shared.ports.out.ActivityLog;
 import java.util.ArrayList;
 import java.util.List;
 
-public final class RecordingLog implements ActivityLog {
+public final class RecordingActivityLog implements ActivityLog {
 
   public final List<String> warnings = new ArrayList<>();
   public final List<String> errors = new ArrayList<>();
