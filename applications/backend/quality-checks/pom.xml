@@ -8,32 +8,41 @@
     <groupId>com.urbanmove</groupId>
     <artifactId>backend</artifactId>
     <version>1.0.0</version>
-    <relativePath>../../pom.xml</relativePath>
+    <relativePath>../pom.xml</relativePath>
   </parent>
 
-  <artifactId>validate-events</artifactId>
+  <artifactId>quality-checks</artifactId>
 
   <dependencies>
     <dependency>
       <groupId>com.urbanmove</groupId>
       <artifactId>shared</artifactId>
       <version>${project.version}</version>
+      <scope>provided</scope>
     </dependency>
     <dependency>
       <groupId>com.urbanmove</groupId>
       <artifactId>data-lake-shared</artifactId>
       <version>${project.version}</version>
-    </dependency>
-    <dependency>
-      <groupId>com.networknt</groupId>
-      <artifactId>json-schema-validator</artifactId>
+      <scope>provided</scope>
     </dependency>
     <dependency>
       <groupId>com.urbanmove</groupId>
-      <artifactId>shared</artifactId>
+      <artifactId>ingest-events</artifactId>
       <version>${project.version}</version>
-      <type>test-jar</type>
-      <scope>test</scope>
+      <scope>provided</scope>
+    </dependency>
+    <dependency>
+      <groupId>com.urbanmove</groupId>
+      <artifactId>validate-events</artifactId>
+      <version>${project.version}</version>
+      <scope>provided</scope>
+    </dependency>
+    <dependency>
+      <groupId>com.urbanmove</groupId>
+      <artifactId>curate-events</artifactId>
+      <version>${project.version}</version>
+      <scope>provided</scope>
     </dependency>
     <dependency>
       <groupId>org.junit.jupiter</groupId>
@@ -43,18 +52,25 @@
   </dependencies>
 
   <build>
-    <resources>
-      <resource>
-        <directory>${project.basedir}/../../../../docs/contracts</directory>
-        <includes>
-          <include>events.schema.json</include>
-        </includes>
-        <targetPath>contracts</targetPath>
-      </resource>
-    </resources>
     <plugins>
       <plugin>
-        <artifactId>maven-shade-plugin</artifactId>
+        <groupId>org.jacoco</groupId>
+        <artifactId>jacoco-maven-plugin</artifactId>
+        <executions>
+          <execution>
+            <id>report-every-module-together</id>
+            <phase>package</phase>
+            <goals>
+              <goal>report-aggregate</goal>
+            </goals>
+          </execution>
+        </executions>
+      </plugin>
+      <plugin>
+        <artifactId>maven-jar-plugin</artifactId>
+        <configuration>
+          <skipIfEmpty>true</skipIfEmpty>
+        </configuration>
       </plugin>
     </plugins>
   </build>

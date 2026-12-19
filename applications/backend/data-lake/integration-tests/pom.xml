@@ -11,36 +11,54 @@
     <relativePath>../../pom.xml</relativePath>
   </parent>
 
-  <artifactId>curate-events</artifactId>
+  <artifactId>data-lake-integration-tests</artifactId>
 
   <dependencies>
     <dependency>
       <groupId>com.urbanmove</groupId>
       <artifactId>shared</artifactId>
       <version>${project.version}</version>
+      <scope>test</scope>
     </dependency>
     <dependency>
       <groupId>com.urbanmove</groupId>
       <artifactId>data-lake-shared</artifactId>
       <version>${project.version}</version>
+      <scope>test</scope>
     </dependency>
     <dependency>
-      <groupId>software.amazon.awssdk</groupId>
-      <artifactId>athena</artifactId>
+      <groupId>com.urbanmove</groupId>
+      <artifactId>ingest-events</artifactId>
+      <version>${project.version}</version>
+      <scope>test</scope>
     </dependency>
     <dependency>
-      <groupId>software.amazon.awssdk</groupId>
-      <artifactId>glue</artifactId>
+      <groupId>com.urbanmove</groupId>
+      <artifactId>validate-events</artifactId>
+      <version>${project.version}</version>
+      <scope>test</scope>
     </dependency>
     <dependency>
-      <groupId>software.amazon.awssdk</groupId>
-      <artifactId>lambda</artifactId>
+      <groupId>com.urbanmove</groupId>
+      <artifactId>curate-events</artifactId>
+      <version>${project.version}</version>
+      <scope>test</scope>
     </dependency>
     <dependency>
       <groupId>com.urbanmove</groupId>
       <artifactId>shared</artifactId>
       <version>${project.version}</version>
       <type>test-jar</type>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>software.amazon.awssdk</groupId>
+      <artifactId>eventbridge</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>software.amazon.awssdk</groupId>
+      <artifactId>sqs</artifactId>
       <scope>test</scope>
     </dependency>
     <dependency>
@@ -51,18 +69,12 @@
   </dependencies>
 
   <build>
-    <testResources>
-      <testResource>
-        <directory>${project.basedir}/../../../../docs/contracts</directory>
-        <includes>
-          <include>events.schema.json</include>
-        </includes>
-        <targetPath>contracts</targetPath>
-      </testResource>
-    </testResources>
     <plugins>
       <plugin>
-        <artifactId>maven-shade-plugin</artifactId>
+        <artifactId>maven-jar-plugin</artifactId>
+        <configuration>
+          <skipIfEmpty>true</skipIfEmpty>
+        </configuration>
       </plugin>
     </plugins>
   </build>

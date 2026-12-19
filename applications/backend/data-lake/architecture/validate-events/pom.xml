@@ -8,10 +8,10 @@
     <groupId>com.urbanmove</groupId>
     <artifactId>backend</artifactId>
     <version>1.0.0</version>
-    <relativePath>../../pom.xml</relativePath>
+    <relativePath>../../../pom.xml</relativePath>
   </parent>
 
-  <artifactId>ingest-events</artifactId>
+  <artifactId>validate-events</artifactId>
 
   <dependencies>
     <dependency>
@@ -23,6 +23,10 @@
       <groupId>com.urbanmove</groupId>
       <artifactId>data-lake-shared</artifactId>
       <version>${project.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>com.networknt</groupId>
+      <artifactId>json-schema-validator</artifactId>
     </dependency>
     <dependency>
       <groupId>com.urbanmove</groupId>
@@ -39,6 +43,15 @@
   </dependencies>
 
   <build>
+    <resources>
+      <resource>
+        <directory>${project.basedir}/../../../../../docs/contracts</directory>
+        <includes>
+          <include>events.schema.json</include>
+        </includes>
+        <targetPath>contracts</targetPath>
+      </resource>
+    </resources>
     <plugins>
       <plugin>
         <artifactId>maven-shade-plugin</artifactId>

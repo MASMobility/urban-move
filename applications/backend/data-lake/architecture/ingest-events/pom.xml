@@ -8,10 +8,10 @@
     <groupId>com.urbanmove</groupId>
     <artifactId>backend</artifactId>
     <version>1.0.0</version>
-    <relativePath>../../pom.xml</relativePath>
+    <relativePath>../../../pom.xml</relativePath>
   </parent>
 
-  <artifactId>data-lake-shared</artifactId>
+  <artifactId>ingest-events</artifactId>
 
   <dependencies>
     <dependency>
@@ -20,9 +20,29 @@
       <version>${project.version}</version>
     </dependency>
     <dependency>
+      <groupId>com.urbanmove</groupId>
+      <artifactId>data-lake-shared</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>com.urbanmove</groupId>
+      <artifactId>shared</artifactId>
+      <version>${project.version}</version>
+      <type>test-jar</type>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
       <groupId>org.junit.jupiter</groupId>
       <artifactId>junit-jupiter</artifactId>
       <scope>test</scope>
     </dependency>
   </dependencies>
+
+  <build>
+    <plugins>
+      <plugin>
+        <artifactId>maven-shade-plugin</artifactId>
+      </plugin>
+    </plugins>
+  </build>
 </project>
