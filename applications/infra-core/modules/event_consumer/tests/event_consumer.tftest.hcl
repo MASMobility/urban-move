@@ -18,23 +18,8 @@ variables {
   detail_types   = ["UserRegistered"]
 }
 
-run "queue_dlq_rule_and_mapping" {
+run "rule_sends_the_consumed_events_to_the_queue" {
   command = plan
-
-  assert {
-    condition     = aws_sqs_queue.dlq.name == "urbanmove-test-dev-profiles-events-dlq"
-    error_message = "DLQ must be named <queue>-dlq."
-  }
-
-  assert {
-    condition     = aws_sqs_queue.this.visibility_timeout_seconds == 120
-    error_message = "Visibility timeout must be 6x the function timeout."
-  }
-
-  assert {
-    condition     = aws_sqs_queue.this.sqs_managed_sse_enabled && aws_sqs_queue.dlq.sqs_managed_sse_enabled
-    error_message = "Both queues must be encrypted at rest."
-  }
 
   assert {
     condition     = jsondecode(aws_cloudwatch_event_rule.this.event_pattern)["detail-type"] == ["UserRegistered"]
@@ -42,31 +27,8 @@ run "queue_dlq_rule_and_mapping" {
   }
 
   assert {
-    condition     = contains(aws_lambda_event_source_mapping.this.function_response_types, "ReportBatchItemFailures")
-    error_message = "Partial batch failures must be enabled."
-  }
-}
-
-run "dlq_alarm" {
-  command = plan
-
-  variables {
-    alarm_actions = ["arn:aws:sns:us-east-1:000000000000:alarms"]
-  }
-
-  assert {
-    condition     = aws_cloudwatch_metric_alarm.dlq.dimensions["QueueName"] == "urbanmove-test-dev-profiles-events-dlq"
-    error_message = "Alarm must watch the DLQ."
-  }
-
-  assert {
-    condition     = aws_cloudwatch_metric_alarm.dlq.threshold == 0 && aws_cloudwatch_metric_alarm.dlq.comparison_operator == "GreaterThanThreshold"
-    error_message = "Alarm must fire on the first message."
-  }
-
-  assert {
-    condition     = aws_cloudwatch_metric_alarm.dlq.alarm_actions == toset(["arn:aws:sns:us-east-1:000000000000:alarms"])
-    error_message = "Alarm must notify the given actions."
+    condition     = one(data.aws_iam_policy_document.queue.statement[0].principals).identifiers == toset(["events.amazonaws.com"])
+    error_message = "Only EventBridge may send messages to the queue."
   }
 }
 

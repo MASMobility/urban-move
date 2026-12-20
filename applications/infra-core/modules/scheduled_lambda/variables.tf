@@ -1,9 +1,13 @@
 variable "function" {
-  description = "Lambda settings, one-to-one with a backend/functions.json entry (see modules/lambda_function for each field)."
+  description = "Lambda settings, one-to-one with a applications/backend/functions.json entry (see modules/lambda_function for each field)."
   type = object({
-    name                 = string
-    handler              = string
-    package_file         = string
+    name         = string
+    handler      = string
+    package_file = string
+    package_s3 = optional(object({
+      bucket = string
+      key    = string
+    }))
     runtime              = optional(string, "java21")
     memory_mb            = optional(number, 512)
     timeout_seconds      = optional(number, 15)
@@ -13,6 +17,11 @@ variable "function" {
     policy_statements = optional(list(object({
       actions   = list(string)
       resources = list(string)
+      conditions = optional(list(object({
+        test     = string
+        variable = string
+        values   = list(string)
+      })), [])
     })), [])
   })
 }
@@ -64,4 +73,10 @@ variable "log_archive" {
     role_arn     = string
   })
   default = null
+}
+
+variable "alarm_actions" {
+  description = "ARNs notified when every attempt of a run fails (e.g. an SNS topic); empty keeps the alarm in the console only."
+  type        = list(string)
+  default     = []
 }

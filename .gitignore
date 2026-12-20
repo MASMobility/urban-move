@@ -30,8 +30,8 @@ target/
 .terraform/
 *.tfstate
 *.tfstate.*
-# Reusable modules (modules/*, stack) do not pin providers; only the roots (bootstrap, envs/*) commit their lock file
-applications/infra-core/modules/**/.terraform.lock.hcl
+# Reusable modules (modules/*, stack) do not pin providers; only the roots (bootstrap, envs/*, backend/**/infra) commit their lock file
+applications/**/modules/**/.terraform.lock.hcl
 applications/infra-core/stack/.terraform.lock.hcl
 *.tfvars
 !*.tfvars.example

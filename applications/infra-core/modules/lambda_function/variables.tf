@@ -4,13 +4,22 @@ variable "name" {
 }
 
 variable "handler" {
-  description = "Java handler, as in backend/functions.json (package.Class::method)."
+  description = "Java handler, as in applications/backend/functions.json (package.Class::method)."
   type        = string
 }
 
 variable "package_file" {
-  description = "Path to the deployable jar/zip of the service (backend/<service>/target/...)."
+  description = "Path to the deployable jar/zip (applications/backend/<services, data-lake or data-marts>/<module>/target/...)."
   type        = string
+}
+
+variable "package_s3" {
+  description = "Where package_file is already uploaded. Null uploads it with the function, which AWS allows up to 50 MB and AWS Emulator rejects from 20 MB."
+  type = object({
+    bucket = string
+    key    = string
+  })
+  default = null
 }
 
 variable "runtime" {
@@ -54,6 +63,11 @@ variable "policy_statements" {
   type = list(object({
     actions   = list(string)
     resources = list(string)
+    conditions = optional(list(object({
+      test     = string
+      variable = string
+      values   = list(string)
+    })), [])
   }))
   default = []
 }

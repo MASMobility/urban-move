@@ -9,6 +9,7 @@ module "function" {
   name                 = var.function.name
   handler              = var.function.handler
   package_file         = var.function.package_file
+  package_s3           = var.function.package_s3
   runtime              = var.function.runtime
   memory_mb            = var.function.memory_mb
   timeout_seconds      = var.function.timeout_seconds

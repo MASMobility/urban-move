@@ -1,9 +1,13 @@
 # backend
 
-Java Lambdas, one Maven module per microservice (`backend/<service>/`), one Lambda per handler (ADR-0002).
-The design is in `docs/adr/` and `docs/contracts/`: 15 microservices plus the data platform (`data-platform`:
-ingest, lake validation and curation, mart builders, zone catalog and profiles snapshot). Every service is
-stateless; only `reservations`, `maintenance-orders` and `relocation-orders` own a DynamoDB table (ADR-0003).
+Java Lambdas, one Lambda per handler (ADR-0002). There are two kinds:
+
+- **Lambdas of a microservice**: 15 services, one Maven module each (`services/<service>/architecture/`).
+- **Independent Lambdas**: one Maven module each (`data-lake/architecture/<name>/` and
+  `data-marts/architecture/<name>/`). They belong to no microservice and have no API: something happens (an event, a new file, the clock) and they run. They are the three steps of the data lake and the
+  mart builders, including the zone catalog and the profiles snapshot.
+
+The design is in `docs/adr/` and `docs/contracts/`. Every service is stateless; only `reservations`, `maintenance-orders` and `relocation-orders` own a DynamoDB table (ADR-0003).
 Users and roles live in Cognito (ADR-0004), and roles are the Cognito groups `users`, `staff` and `admin`.
 
 HTTP routes, roles, mart reads and emitted events follow `docs/contracts/api.json` (`x-roles`,
@@ -15,9 +19,158 @@ HTTP routes, roles, mart reads and emitted events follow `docs/contracts/api.jso
 - `UserRegistered` is emitted by the Cognito PostConfirmation trigger (`identity-on-confirmation`),
   not by `POST /identity/register/confirm`, so it is published once.
 
+## Layout, build and tests
+
+```text
+applications/backend/
+├── functions.json    # every function: trigger, permissions, events
+├── pom.xml           # versions and plugins shared by all the modules
+├── mvnw, mvnw.cmd    # Maven Wrapper: no need to install Maven
+├── services/<service>/       # one folder per microservice (no Java yet; the three with a table have their infra/)
+│   ├── architecture/         # its code: one Maven module and one jar, with a Lambda per handler
+│   ├── infra/                # its Terraform
+│   └── integration-tests/    # its Lambdas together, against real resources
+├── data-lake/
+│   ├── architecture/         # the steps of the lake, one folder and one jar each
+│   │   ├── ingest-events/    # bus events to raw/
+│   │   ├── validate-events/  # raw/ to trusted/ or rejected/
+│   │   ├── curate-events/    # trusted/ to curated/, and when it is worth doing
+│   │   └── shared/           # library of the lake: how its files are named (EventFile, LakeZone) and access to its bucket
+│   ├── infra/                # its Terraform: bucket, catalog, Athena and the three Lambdas
+│   └── integration-tests/    # the three steps together (below)
+├── data-marts/       # the mart builders, with the same folders (none written yet)
+├── quality-checks/   # what looks at the whole backend: the hexagonal structure and the coverage report
+└── shared/           # library for any Lambda: access to S3, JSON, log, queue messages. Nothing about one part of the system
+```
+
+Every component has the same three folders: `architecture/` is what it does, `infra/` is where it runs, and
+`integration-tests/` checks both together.
+
+**Where a Lambda goes.** If it works with the data of a service, it belongs to that service, also when an event or the clock
+starts it: `reservations-expire-reservation` changes the table of Reservations, and nobody else may touch it (ADR-0003). If it
+belongs to no service, it goes in `data-lake/` or `data-marts/`. Its folder and its name do not end in `-lambda`, because every
+function of `functions.json` is one; what marks it in the code is its class, which ends in `Handler`.
+
+Do not confuse two layers with similar names: `adapters/out` (inside `architecture/`) is Java code that talks to AWS, and `infra/` is the Terraform that
+creates what it talks to. Every microservice and the data lake have their own `infra/`
+([ADR-0008](../../docs/adr/0008-give-each-component-its-own-terraform.md)).
+
+Inside a Lambda, AWS calls only the class whose name ends in `Handler`. The other classes travel in the same jar and the
+handler uses them.
+
+## Hexagonal structure
+
+Every Lambda has the same packages, and every microservice will have them too. Dependencies point inwards: AWS knows our
+rules, our rules do not know AWS.
+
+```text
+com.urbanmove.datalake.<name>/    # com.urbanmove.<service>/ in a service, com.urbanmove.datamarts.<name>/ in a mart builder
+├── domain/model/    # what we talk about: CurationRun, DayWindow, TrustedCheckedEvent
+├── domain/rules/    # decisions that need only data: RebuildThreshold, RunRetention
+├── ports/in/        # what others can ask this Lambda to do: EventCurator
+├── ports/out/       # what it needs from outside, in its own words: CuratedCatalog, CuratedDayWriter
+├── application/     # the use case: applies the rules and calls the ports
+├── adapters/in/     # who calls: the handler, and the translation of queue messages and requests
+├── adapters/out/    # who answers: S3, Athena, Glue, Lambda, the JSON files
+└── configuration/   # reads the environment and chooses the adapter of each port
+```
+
+| Package | May use |
+|---|---|
+| `domain` | Java and `domain` |
+| `ports` | the above and `ports` |
+| `application` | the above and `application` |
+| `adapters/in`, `adapters/out` | anything except each other |
+| `configuration` | anything |
+
+A package exists only if it has something: `ingest-events` has no `domain/rules`. The two `shared` follow them too; the general one adds
+`adapters/` for what both sides use (JSON and files of the jar). `HexagonalStructureTest` checks the whole
+backend: it fails if a class breaks the table or is outside these packages.
+
+## How the code is written
+
+- **It reads like a book.** Methods have 1 to 4 lines and a name that says what they do. Classes are immutable (records),
+  with streams instead of loops. There are no comments: the reasons are in this file and in the ADRs. Longer methods are
+  only `try`/`catch` or one call to AWS split over several lines.
+- **An interface where something can change.** A job has an interface when AWS is behind it, when it could be done in
+  another way, or when the handler depends on it. A class with a single possible version is used directly.
+- **A class name says its job.** It is a singular noun with two words or more: `JsonSerializer`, not `Json`;
+  `LambdaConfiguration`, not `Settings`.
+- **A class that implements one of our interfaces ends with the whole name of the interface.** `RebuildPolicy` is implemented by
+  `TrafficOrTimeRebuildPolicy`, not `TrafficOrTimePolicy`; the same goes for the test doubles.
+
+| Principle | Where it shows |
+|---|---|
+| Single responsibility | In `curate-events`, `RebuildPolicy` decides when to rebuild a day, `DayRebuilder` rebuilds it, `ReplacedRunCleaner` deletes old files and `MartRefresher` starts the marts. |
+| Open/closed | Another reason to rebuild is another `RebuildPolicy`; moving from Athena to Glue is another `CuratedDayWriter`. `LakeEventCurator` does not change. |
+| Liskov substitution | The tests replace S3 with `InMemoryObjectStore` and everything behaves the same. |
+| Interface segregation | `ObjectReader`, `ObjectWriter`, `ObjectLister` and `ObjectRemover` are separate, so `ingest-events` can only write: the same limit as its IAM policy. |
+| Dependency inversion | Only the factories in `configuration` choose AWS classes. The rules are tested in milliseconds, without an account. |
+
+```bash
+cd applications/backend
+./mvnw test      # unit tests
+./mvnw package   # tests and the jars that Terraform uploads: <module>/target/<name>.jar
+```
+
+**The event contract is part of the jar.** `validate-events` copies `docs/contracts/events.schema.json` when it is built, so a
+change in the contract takes effect with the next deployment. A test fails if an event type of the contract has no
+`event_domain` in `curate-day.sql`.
+
+**A warning stops the build** (`-Xlint:all -Werror`). It is easier to keep at zero than to reduce later.
+
+**Coverage (JaCoCo).** `./mvnw package` writes one report for all the modules together:
+`quality-checks/target/site/jacoco-aggregate/index.html`. CI publishes it as the artifact `coverage-report`. No
+minimum stops the build. `domain` and `application` should stay close to 100 %, because they need no AWS; `configuration`
+stays low, because it only runs with a real environment. A new module must be added as a `provided` dependency in
+`quality-checks/pom.xml`, or the report leaves it out.
+
+### Which test goes where
+
+| Test | What it checks | Where |
+|---|---|---|
+| Unit | One Lambda alone, without AWS | `src/test` of its module |
+| Integration (its name ends in `IT`) | Several Lambdas of a component together, with real queues, buckets and tables | `integration-tests/` of the component, not one per Lambda |
+| Structure and coverage | The whole backend | `quality-checks/` |
+
+### Integration test of the data lake
+
+`LakePipelineIT` publishes events on the deployed bus and checks what arrives at `curated_events`: duplicates removed,
+invalid events in `rejected/`, nothing rebuilt when nothing is new. It only runs on AWS Emulator and only when
+`LAKE_PREFIX` is set; `./mvnw test` skips it. The emulator does not run Java functions, so the test disables their triggers and
+calls the handlers itself.
+
+With the environment deployed on the emulator (`applications/infra-core/README.md`) and its `AWS_ENDPOINT_URL`, region and
+credentials exported:
+
+```bash
+# Java does not read AWS_CA_BUNDLE: give it the emulator's certificate once
+keytool -importcert -noprompt -alias emulator -file <ca.pem> -keystore <truststore.p12> -storetype PKCS12 -storepass changeit
+export JAVA_TOOL_OPTIONS="-Djavax.net.ssl.trustStore=<truststore.p12> -Djavax.net.ssl.trustStorePassword=changeit"
+
+export LAKE_PREFIX=urbanmove-<owner>-dev
+export BUCKET_DATALAKE=$LAKE_PREFIX-datalake-000000000000
+export LAKE_DATABASE=urbanmove_<owner>_dev_lake ATHENA_WORKGROUP=$LAKE_PREFIX-lake
+export CURATE_MIN_NEW_EVENTS=1 CURATE_MAX_AGE_MINUTES=15
+./mvnw -pl data-lake/integration-tests -am test -Dtest=LakePipelineIT -Dsurefire.failIfNoSpecifiedTests=false
+```
+
+### Rebuilding past days of the lake
+
+`curate-events` looks at the last 7 days by itself. For older days (events that arrived very late, or a fix in
+the SQL), call it with a window of up to 31 days, both included:
+
+```bash
+aws lambda invoke --function-name urbanmove-<owner>-dev-curate-events:live \
+  --cli-binary-format raw-in-base64-out --cli-read-timeout 660 \
+  --payload '{"from": "2026-12-01", "to": "2026-12-07"}' rebuilt.json
+```
+
+Each rebuild keeps the files it replaces until the next time that day is looked at: a few MB that readers do not see.
+
 ## Writing handlers for SnapStart
 
-On AWS every Lambda starts from a snapshot of its initialized code (SnapStart, see `infrastructure/README.md`), and
+On AWS every Lambda starts from a snapshot of its initialized code (SnapStart, see `applications/infra-core/README.md`), and
 many copies start from the same snapshot:
 
 - Create SDK clients and load configuration in the constructor or in static fields: that work is then in the snapshot.
@@ -116,25 +269,25 @@ Generated from `functions.json` (`node .claude/skills/functions-registry/scripts
 | `identity-on-profile-deactivated` | identity | SQS `identity-events` | `ProfileDeactivated` | — | planned | Disables the Cognito user and signs them out of every device when the profile is deactivated. |
 | `telemetry-authorize-device` | telemetry | API Gateway authorizer | — | — | planned | Lambda REQUEST authorizer for POST /telemetry/readings: checks the x-api-key header against the hashed device keys (result cached 300 s). |
 | `telemetry-apply-rules` | telemetry | Kinesis `telemetry` | `TelemetryReported` | `VehicleBatteryLow`, `VehicleAnomalyDetected` | planned | Judges each reading against the previous one and the open ride; emits VehicleBatteryLow or VehicleAnomalyDetected. |
-| `reservations-convert-reservation` | reservations | Direct invoke from another service | — | `VehicleReserved`, `ReservationConfirmed` | planned | Called by Rides to start a ride: active (or, for ride-now, a new reservation) becomes converted; the item stays until RideFinished. |
+| `reservations-convert-reservation` | reservations | Direct invoke from another function | — | `VehicleReserved`, `ReservationConfirmed` | planned | Called by Rides to start a ride: active (or, for ride-now, a new reservation) becomes converted; the item stays until RideFinished. |
 | `reservations-expire-reservation` | reservations | EventBridge Scheduler (one schedule per item) | — | `ReservationExpired` | planned | Invoked by the reservation's one-time schedule; releases the item only if it is still that reservation and it has expired. |
 | `reservations-on-ride-finished` | reservations | SQS `reservations-ride-events` | `RideFinished` | — | planned | Deletes the vehicle item when its ride finishes, only if the reservationId matches. |
 | `reservations-compensate` | reservations | SQS `reservations-compensation-events` | `VehicleWithdrawnForMaintenance`, `RelocationOrderUpdated`, `VehicleStatusChanged`, `VehicleRetired`, `ProfileDeactivated` | `ReservationCancelled`, `VehicleReserved` | planned | Cancels a reservation whose vehicle or user was withdrawn, and reserves a similar vehicle nearby if one is free. |
 | `maintenance-orders-detect` | maintenance-orders | SQS `maintenance-detection-events` | `VehicleBatteryLow`, `VehicleAnomalyDetected`, `IncidentReported` | `VehicleWithdrawnForMaintenance` | planned | Opens a recharge or repair order from telemetry rules and incidents, at most one open order per vehicle. |
 | `maintenance-orders-check-mileage` | maintenance-orders | Scheduled `rate(1 hour)` | — | `VehicleWithdrawnForMaintenance` | planned | Opens scheduled-maintenance orders for vehicles past the kilometre threshold since their last maintenance. |
-| `relocation-orders-find-hotspots` | relocation-orders | Scheduled `rate(15 minutes)` | — | `DemandHotspotDetected`, `RelocationOrderCreated` | planned | Compares free vehicles with each parking zone's capacity and expected demand; emits DemandHotspotDetected and proposes orders. |
+| `relocation-orders-find-hotspots` | relocation-orders | Scheduled `rate(5 minutes)` | — | `DemandHotspotDetected`, `RelocationOrderCreated` | planned | Compares free vehicles with each parking zone's capacity and expected demand; emits DemandHotspotDetected and proposes orders, except for zones that already have an open one. |
 | `notifications-dispatch` | notifications | SQS `notifications-events` | `UserRegistered`, `VehicleStatusChanged`, `VehicleBatteryLow`, `VehicleAnomalyDetected`, `VehicleReserved`, `ReservationCancelled`, `ReservationExpired`, `RideFinished`, `IncidentReported`, `VehicleWithdrawnForMaintenance`, `MaintenanceOrderUpdated`, `VehicleReturnedToService`, `DemandHotspotDetected`, `RelocationOrderCreated`, `RelocationOrderCompleted` | `AvailabilityAlertClosed` | planned | Turns domain events into messages for users, staff and operations; closes availability alerts when a vehicle frees up. |
-| `data-platform-ingest` | data-platform | SQS `ingest-events` | `UserRegistered`, `ProfileUpdated`, `ProfileDeactivated`, `ZoneChanged`, `VehiclePurchased`, `VehicleRetired`, `VehicleStatusChanged`, `VehicleBatteryLow`, `VehicleAnomalyDetected`, `VehicleReserved`, `ReservationConfirmed`, `ReservationCancelled`, `ReservationExpired`, `RideStarted`, `RideFinished`, `IncidentReported`, `VehicleWithdrawnForMaintenance`, `MaintenanceOrderUpdated`, `VehicleReturnedToService`, `DemandHotspotDetected`, `RelocationOrderCreated`, `RelocationOrderUpdated`, `RelocationOrderCompleted`, `AvailabilityAlertCreated`, `AvailabilityAlertClosed` | — | planned | Writes every bus event in batches to raw/, partitioned by date and event type, and registers the partitions in Glue. |
-| `data-platform-validate` | data-platform | S3 `datalake/raw/` | — | — | planned | Validates new raw/ objects against events.schema.json; valid events go to trusted/, invalid ones are set aside. |
-| `data-platform-curate` | data-platform | S3 `datalake/trusted/` | — | — | planned | Writes trusted/ events as Parquet by domain under curated/ and registers them in the Glue catalog. |
-| `data-platform-build-analytics` | data-platform | Scheduled `rate(5 minutes)` | — | — | planned | Refreshes the Users, Maintenance, Operations and Demand marts with Athena queries over curated/. |
-| `data-platform-build-fleet-mart` | data-platform | SQS `fleet-mart-events` | `VehiclePurchased`, `VehicleRetired`, `VehicleStatusChanged`, `VehicleBatteryLow`, `VehicleReserved`, `ReservationCancelled`, `ReservationExpired`, `RideStarted`, `RideFinished`, `VehicleWithdrawnForMaintenance`, `MaintenanceOrderUpdated`, `VehicleReturnedToService`, `RelocationOrderUpdated`, `RelocationOrderCompleted` | — | planned | Idempotent upserts of vehicle status, zone, asset record and order state into the Fleet mart. |
-| `data-platform-build-telemetry` | data-platform | Kinesis `telemetry` | `TelemetryReported` | — | planned | Keeps the latest location, battery and odometer of each vehicle in the Fleet mart. |
-| `data-platform-build-rides-mart` | data-platform | SQS `rides-mart-events` | `RideStarted`, `RideFinished` | — | planned | Idempotent upserts of rides into the Rides mart. |
-| `data-platform-build-booking-mart` | data-platform | SQS `booking-mart-events` | `VehicleReserved`, `ReservationConfirmed`, `ReservationCancelled`, `ReservationExpired` | — | planned | Idempotent upserts of reservations into the Booking mart. |
-| `data-platform-build-alerts-mart` | data-platform | SQS `alerts-mart-events` | `AvailabilityAlertCreated`, `AvailabilityAlertClosed` | — | planned | Idempotent upserts of availability alerts into the Alerts mart. |
-| `data-platform-build-zone-catalog` | data-platform | SQS `zone-catalog-events` | `ZoneChanged` | — | planned | Idempotent upserts of each zone into the zone catalog; ignores versions older than the stored one. |
-| `data-platform-build-profiles` | data-platform | SQS `profiles-snapshot-events` | `UserRegistered`, `ProfileUpdated`, `ProfileDeactivated` | — | planned | Rewrites the restricted curated/profiles table from Cognito (own prefix and KMS key). |
+| `ingest-events` | — | SQS `ingest-events` | `UserRegistered`, `ProfileUpdated`, `ProfileDeactivated`, `ZoneChanged`, `VehiclePurchased`, `VehicleRetired`, `VehicleStatusChanged`, `VehicleBatteryLow`, `VehicleAnomalyDetected`, `VehicleReserved`, `ReservationConfirmed`, `ReservationCancelled`, `ReservationExpired`, `RideStarted`, `RideFinished`, `IncidentReported`, `VehicleWithdrawnForMaintenance`, `MaintenanceOrderUpdated`, `VehicleReturnedToService`, `DemandHotspotDetected`, `RelocationOrderCreated`, `RelocationOrderUpdated`, `RelocationOrderCompleted`, `AvailabilityAlertCreated`, `AvailabilityAlertClosed` | — | implemented | Groups the bus events in files and writes them to raw/ as they arrive, by day of arrival and event type. |
+| `validate-events` | — | S3 `datalake/raw/events/` | — | — | implemented | Checks every event of a new raw/ file against events.schema.json: valid events go to trusted/, the others to rejected/ with the reason. |
+| `curate-events` | — | Scheduled `rate(5 minutes)` | — | — | implemented | Rebuilds the last 7 days in curated/ as Parquet with Athena, each one only when it has 500 new events, or any new event and 15 minutes have passed; it can also rebuild a window of days. |
+| `build-analytics` | — | Direct invoke from another function | — | — | planned | Refreshes the Users, Maintenance, Operations and Demand marts with Athena queries over curated/. curate-events calls it when curated/ changes. |
+| `build-fleet-mart` | — | SQS `fleet-mart-events` | `VehiclePurchased`, `VehicleRetired`, `VehicleStatusChanged`, `VehicleBatteryLow`, `VehicleReserved`, `ReservationCancelled`, `ReservationExpired`, `RideStarted`, `RideFinished`, `VehicleWithdrawnForMaintenance`, `MaintenanceOrderUpdated`, `VehicleReturnedToService`, `RelocationOrderUpdated`, `RelocationOrderCompleted` | — | planned | Idempotent upserts of vehicle status, zone, asset record and order state into the Fleet mart. |
+| `build-telemetry` | — | Kinesis `telemetry` | `TelemetryReported` | — | planned | Keeps the latest location, battery and odometer of each vehicle in the Fleet mart. |
+| `build-rides-mart` | — | SQS `rides-mart-events` | `RideStarted`, `RideFinished` | — | planned | Idempotent upserts of rides into the Rides mart. |
+| `build-booking-mart` | — | SQS `booking-mart-events` | `VehicleReserved`, `ReservationConfirmed`, `ReservationCancelled`, `ReservationExpired` | — | planned | Idempotent upserts of reservations into the Booking mart. |
+| `build-alerts-mart` | — | SQS `alerts-mart-events` | `AvailabilityAlertCreated`, `AvailabilityAlertClosed` | — | planned | Idempotent upserts of availability alerts into the Alerts mart. |
+| `build-zone-catalog` | — | SQS `zone-catalog-events` | `ZoneChanged` | — | planned | Idempotent upserts of each zone into the zone catalog; ignores versions older than the stored one. |
+| `build-profiles` | — | SQS `profiles-snapshot-events` | `UserRegistered`, `ProfileUpdated`, `ProfileDeactivated` | — | planned | Rewrites the restricted curated/profiles table from Cognito (own prefix and KMS key). |
 <!-- functions:triggers:end -->
 
 ### Permissions per function
@@ -225,17 +378,17 @@ Generated from `functions.json` (`node .claude/skills/functions-registry/scripts
 | `maintenance-orders-check-mileage` | maintenance-orders (DynamoDB: read and write), fleet-mart (DynamoDB: read), maintenance-mart (Athena: read) | yes |
 | `relocation-orders-find-hotspots` | relocation-orders (DynamoDB: read and write), demand-mart (Athena: read), fleet-mart (DynamoDB: read), rides-mart (DynamoDB: read), zone-catalog (DynamoDB: read) | yes |
 | `notifications-dispatch` | user-pool (Cognito: read), alerts-mart (DynamoDB: read), users-mart (Athena: read), push-endpoints (SNS: write) | yes |
-| `data-platform-ingest` | datalake (S3: write) | no |
-| `data-platform-validate` | datalake (S3: read and write) | no |
-| `data-platform-curate` | datalake (S3: read and write) | no |
-| `data-platform-build-analytics` | datalake (S3: read and write), users-mart (Athena: read and write), maintenance-mart (Athena: read and write), operations-mart (Athena: read and write), demand-mart (Athena: read and write) | no |
-| `data-platform-build-fleet-mart` | fleet-mart (DynamoDB: read and write) | no |
-| `data-platform-build-telemetry` | fleet-mart (DynamoDB: read and write) | no |
-| `data-platform-build-rides-mart` | rides-mart (DynamoDB: read and write) | no |
-| `data-platform-build-booking-mart` | booking-mart (DynamoDB: read and write) | no |
-| `data-platform-build-alerts-mart` | alerts-mart (DynamoDB: read and write) | no |
-| `data-platform-build-zone-catalog` | zone-catalog (DynamoDB: read and write) | no |
-| `data-platform-build-profiles` | user-pool (Cognito: read), curated-profiles (S3: write) | no |
+| `ingest-events` | datalake/raw/events/ (S3: write) | no |
+| `validate-events` | datalake/raw/events/ (S3: read), datalake/trusted/events/ (S3: write), datalake/rejected/events/ (S3: write) | no |
+| `curate-events` | datalake/trusted/events/ (S3: read), datalake/curated/events/ (S3: read and write), curated-events (Athena: read and write), build-analytics (Lambda: write) | no |
+| `build-analytics` | datalake (S3: read and write), users-mart (Athena: read and write), maintenance-mart (Athena: read and write), operations-mart (Athena: read and write), demand-mart (Athena: read and write) | no |
+| `build-fleet-mart` | fleet-mart (DynamoDB: read and write) | no |
+| `build-telemetry` | fleet-mart (DynamoDB: read and write) | no |
+| `build-rides-mart` | rides-mart (DynamoDB: read and write) | no |
+| `build-booking-mart` | booking-mart (DynamoDB: read and write) | no |
+| `build-alerts-mart` | alerts-mart (DynamoDB: read and write) | no |
+| `build-zone-catalog` | zone-catalog (DynamoDB: read and write) | no |
+| `build-profiles` | user-pool (Cognito: read), curated-profiles (S3: write) | no |
 <!-- functions:permissions:end -->
 
 ### Events
@@ -243,30 +396,30 @@ Generated from `functions.json` (`node .claude/skills/functions-registry/scripts
 <!-- functions:events:start -->
 | Event | Published by | Consumed by |
 | --- | --- | --- |
-| `AvailabilityAlertClosed` | `notifications-delete-alert`, `notifications-dispatch` | `data-platform-ingest`, `data-platform-build-alerts-mart` |
-| `AvailabilityAlertCreated` | `notifications-create-alert` | `data-platform-ingest`, `data-platform-build-alerts-mart` |
-| `DemandHotspotDetected` | `relocation-orders-find-hotspots` | `notifications-dispatch`, `data-platform-ingest` |
-| `IncidentReported` | `incidents-report-incident` | `maintenance-orders-detect`, `notifications-dispatch`, `data-platform-ingest` |
-| `MaintenanceOrderUpdated` | `maintenance-orders-update` | `notifications-dispatch`, `data-platform-ingest`, `data-platform-build-fleet-mart` |
-| `ProfileDeactivated` | `profiles-deactivate-my-profile`, `profiles-deactivate-profile` | `identity-on-profile-deactivated`, `reservations-compensate`, `data-platform-ingest`, `data-platform-build-profiles` |
-| `ProfileUpdated` | `profiles-update-my-profile` | `data-platform-ingest`, `data-platform-build-profiles` |
-| `RelocationOrderCompleted` | `relocation-orders-update` | `notifications-dispatch`, `data-platform-ingest`, `data-platform-build-fleet-mart` |
-| `RelocationOrderCreated` | `relocation-orders-create`, `relocation-orders-find-hotspots` | `notifications-dispatch`, `data-platform-ingest` |
-| `RelocationOrderUpdated` | `relocation-orders-update` | `reservations-compensate`, `data-platform-ingest`, `data-platform-build-fleet-mart` |
-| `ReservationCancelled` | `reservations-cancel-reservation`, `reservations-compensate` | `notifications-dispatch`, `data-platform-ingest`, `data-platform-build-fleet-mart`, `data-platform-build-booking-mart` |
-| `ReservationConfirmed` | `reservations-confirm-reservation`, `reservations-convert-reservation` | `data-platform-ingest`, `data-platform-build-booking-mart` |
-| `ReservationExpired` | `reservations-expire-reservation` | `notifications-dispatch`, `data-platform-ingest`, `data-platform-build-fleet-mart`, `data-platform-build-booking-mart` |
-| `RideFinished` | `rides-finish-ride` | `reservations-on-ride-finished`, `notifications-dispatch`, `data-platform-ingest`, `data-platform-build-fleet-mart`, `data-platform-build-rides-mart` |
-| `RideStarted` | `rides-start-ride` | `data-platform-ingest`, `data-platform-build-fleet-mart`, `data-platform-build-rides-mart` |
-| `TelemetryReported` | — | `telemetry-apply-rules`, `data-platform-build-telemetry` |
-| `UserRegistered` | `identity-on-confirmation` | `notifications-dispatch`, `data-platform-ingest`, `data-platform-build-profiles` |
-| `VehicleAnomalyDetected` | `telemetry-apply-rules` | `maintenance-orders-detect`, `notifications-dispatch`, `data-platform-ingest` |
-| `VehicleBatteryLow` | `telemetry-apply-rules` | `maintenance-orders-detect`, `notifications-dispatch`, `data-platform-ingest`, `data-platform-build-fleet-mart` |
-| `VehiclePurchased` | `acquisitions-register` | `data-platform-ingest`, `data-platform-build-fleet-mart` |
-| `VehicleReserved` | `reservations-create-reservation`, `reservations-convert-reservation`, `reservations-compensate` | `notifications-dispatch`, `data-platform-ingest`, `data-platform-build-fleet-mart`, `data-platform-build-booking-mart` |
-| `VehicleRetired` | `inventory-retire-vehicle` | `reservations-compensate`, `data-platform-ingest`, `data-platform-build-fleet-mart` |
-| `VehicleReturnedToService` | `maintenance-orders-update` | `notifications-dispatch`, `data-platform-ingest`, `data-platform-build-fleet-mart` |
-| `VehicleStatusChanged` | `availability-change-status` | `reservations-compensate`, `notifications-dispatch`, `data-platform-ingest`, `data-platform-build-fleet-mart` |
-| `VehicleWithdrawnForMaintenance` | `maintenance-orders-create`, `maintenance-orders-detect`, `maintenance-orders-check-mileage` | `reservations-compensate`, `notifications-dispatch`, `data-platform-ingest`, `data-platform-build-fleet-mart` |
-| `ZoneChanged` | `zones-upsert-zone`, `zones-delete-zone` | `data-platform-ingest`, `data-platform-build-zone-catalog` |
+| `AvailabilityAlertClosed` | `notifications-delete-alert`, `notifications-dispatch` | `ingest-events`, `build-alerts-mart` |
+| `AvailabilityAlertCreated` | `notifications-create-alert` | `ingest-events`, `build-alerts-mart` |
+| `DemandHotspotDetected` | `relocation-orders-find-hotspots` | `notifications-dispatch`, `ingest-events` |
+| `IncidentReported` | `incidents-report-incident` | `maintenance-orders-detect`, `notifications-dispatch`, `ingest-events` |
+| `MaintenanceOrderUpdated` | `maintenance-orders-update` | `notifications-dispatch`, `ingest-events`, `build-fleet-mart` |
+| `ProfileDeactivated` | `profiles-deactivate-my-profile`, `profiles-deactivate-profile` | `identity-on-profile-deactivated`, `reservations-compensate`, `ingest-events`, `build-profiles` |
+| `ProfileUpdated` | `profiles-update-my-profile` | `ingest-events`, `build-profiles` |
+| `RelocationOrderCompleted` | `relocation-orders-update` | `notifications-dispatch`, `ingest-events`, `build-fleet-mart` |
+| `RelocationOrderCreated` | `relocation-orders-create`, `relocation-orders-find-hotspots` | `notifications-dispatch`, `ingest-events` |
+| `RelocationOrderUpdated` | `relocation-orders-update` | `reservations-compensate`, `ingest-events`, `build-fleet-mart` |
+| `ReservationCancelled` | `reservations-cancel-reservation`, `reservations-compensate` | `notifications-dispatch`, `ingest-events`, `build-fleet-mart`, `build-booking-mart` |
+| `ReservationConfirmed` | `reservations-confirm-reservation`, `reservations-convert-reservation` | `ingest-events`, `build-booking-mart` |
+| `ReservationExpired` | `reservations-expire-reservation` | `notifications-dispatch`, `ingest-events`, `build-fleet-mart`, `build-booking-mart` |
+| `RideFinished` | `rides-finish-ride` | `reservations-on-ride-finished`, `notifications-dispatch`, `ingest-events`, `build-fleet-mart`, `build-rides-mart` |
+| `RideStarted` | `rides-start-ride` | `ingest-events`, `build-fleet-mart`, `build-rides-mart` |
+| `TelemetryReported` | — | `telemetry-apply-rules`, `build-telemetry` |
+| `UserRegistered` | `identity-on-confirmation` | `notifications-dispatch`, `ingest-events`, `build-profiles` |
+| `VehicleAnomalyDetected` | `telemetry-apply-rules` | `maintenance-orders-detect`, `notifications-dispatch`, `ingest-events` |
+| `VehicleBatteryLow` | `telemetry-apply-rules` | `maintenance-orders-detect`, `notifications-dispatch`, `ingest-events`, `build-fleet-mart` |
+| `VehiclePurchased` | `acquisitions-register` | `ingest-events`, `build-fleet-mart` |
+| `VehicleReserved` | `reservations-create-reservation`, `reservations-convert-reservation`, `reservations-compensate` | `notifications-dispatch`, `ingest-events`, `build-fleet-mart`, `build-booking-mart` |
+| `VehicleRetired` | `inventory-retire-vehicle` | `reservations-compensate`, `ingest-events`, `build-fleet-mart` |
+| `VehicleReturnedToService` | `maintenance-orders-update` | `notifications-dispatch`, `ingest-events`, `build-fleet-mart` |
+| `VehicleStatusChanged` | `availability-change-status` | `reservations-compensate`, `notifications-dispatch`, `ingest-events`, `build-fleet-mart` |
+| `VehicleWithdrawnForMaintenance` | `maintenance-orders-create`, `maintenance-orders-detect`, `maintenance-orders-check-mileage` | `reservations-compensate`, `notifications-dispatch`, `ingest-events`, `build-fleet-mart` |
+| `ZoneChanged` | `zones-upsert-zone`, `zones-delete-zone` | `ingest-events`, `build-zone-catalog` |
 <!-- functions:events:end -->

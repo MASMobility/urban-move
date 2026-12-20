@@ -1,7 +1,3 @@
-owner  = "yourname"
-region = "us-east-1"
-target = "aws" # or "emulator"
-
 # AWS Academy: keep LabRole. AWS Emulator / real AWS: set to null.
 lab_role_name = "LabRole"
 

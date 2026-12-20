@@ -47,6 +47,16 @@ data "aws_iam_policy_document" "this" {
     content {
       actions   = statement.value.actions
       resources = statement.value.resources
+
+      dynamic "condition" {
+        for_each = statement.value.conditions
+
+        content {
+          test     = condition.value.test
+          variable = condition.value.variable
+          values   = condition.value.values
+        }
+      }
     }
   }
 }
@@ -64,7 +74,9 @@ resource "aws_lambda_function" "this" {
   role                           = local.role_arn
   runtime                        = var.runtime
   handler                        = var.handler
-  filename                       = var.package_file
+  filename                       = var.package_s3 == null ? var.package_file : null
+  s3_bucket                      = try(var.package_s3.bucket, null)
+  s3_key                         = try(var.package_s3.key, null)
   source_code_hash               = filebase64sha256(var.package_file)
   memory_size                    = var.memory_mb
   timeout                        = var.timeout_seconds
@@ -73,7 +85,9 @@ resource "aws_lambda_function" "this" {
   tags                           = var.tags
 
   logging_config {
-    log_format = "JSON"
+    log_format            = "JSON"
+    application_log_level = "INFO"
+    system_log_level      = "INFO"
   }
 
   dynamic "environment" {

@@ -1,31 +1,31 @@
 output "function_name" {
   description = "Lambda function name."
-  value       = module.function.function_name
+  value       = module.consumer.function_name
 }
 
 output "function_arn" {
   description = "Lambda function ARN."
-  value       = module.function.function_arn
+  value       = module.consumer.function_arn
 }
 
 output "queue_arn" {
   description = "Consumer queue ARN."
-  value       = aws_sqs_queue.this.arn
+  value       = module.consumer.queue_arn
 }
 
 output "queue_url" {
   description = "Consumer queue URL."
-  value       = aws_sqs_queue.this.id
+  value       = module.consumer.queue_url
 }
 
 output "dlq_arn" {
   description = "Dead-letter queue ARN (it has an alarm; replay reads from it)."
-  value       = aws_sqs_queue.dlq.arn
+  value       = module.consumer.dlq_arn
 }
 
 output "dlq_name" {
   description = "Dead-letter queue name, for CloudWatch alarms."
-  value       = aws_sqs_queue.dlq.name
+  value       = module.consumer.dlq_name
 }
 
 output "rule_arn" {
@@ -35,5 +35,5 @@ output "rule_arn" {
 
 output "dlq_alarm_arn" {
   description = "CloudWatch alarm on the DLQ."
-  value       = aws_cloudwatch_metric_alarm.dlq.arn
+  value       = module.consumer.dlq_alarm_arn
 }

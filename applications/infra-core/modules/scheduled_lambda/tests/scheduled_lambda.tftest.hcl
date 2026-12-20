@@ -51,3 +51,21 @@ run "rejects_bad_expression" {
 
   expect_failures = [var.schedule_expression]
 }
+
+run "alarm_when_a_run_fails_in_all_its_attempts" {
+  command = plan
+
+  variables {
+    alarm_actions = ["arn:aws:sns:us-east-1:000000000000:alarms"]
+  }
+
+  assert {
+    condition     = aws_cloudwatch_metric_alarm.failing.metric_name == "Errors" && aws_cloudwatch_metric_alarm.failing.threshold == 3
+    error_message = "Alarm must fire after the first attempt and its two retries."
+  }
+
+  assert {
+    condition     = aws_cloudwatch_metric_alarm.failing.dimensions["FunctionName"] == "urbanmove-test-dev-reservations-expire"
+    error_message = "Alarm must watch this function."
+  }
+}
