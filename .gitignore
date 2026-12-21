@@ -28,8 +28,8 @@ replay_pid*
 *.tfstate
 *.tfstate.*
 # Reusable modules (modules/*, stack) do not pin providers; only the roots (bootstrap, envs/*) commit their lock file
-infrastructure/modules/**/.terraform.lock.hcl
-infrastructure/stack/.terraform.lock.hcl
+devops/infrastructure/modules/**/.terraform.lock.hcl
+devops/infrastructure/stack/.terraform.lock.hcl
 *.tfvars
 !*.tfvars.example
 crash.log

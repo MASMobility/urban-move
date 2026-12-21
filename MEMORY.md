@@ -38,6 +38,7 @@ How to write here (so merges do not clash):
 - 2026-12-13 (Alejandra): contracts now cover assignment §5 and §3.1: vehicle states `low_battery` and `ready_for_service`, maintenance order status `ready`, and `endZoneId` when finishing a ride. Every transition is in `docs/vehicle-states.md`.
 - 2026-12-13 (Alejandra): function names have at most 32 characters (the registry check enforces it): with the `urbanmove-<owner>-<env>-` prefix, longer ones pass AWS's limit of 64. 25 planned functions were renamed.
 - 2026-12-13 (Alejandra): SnapStart works now: every Lambda is published behind the alias `live` and every trigger calls the alias. On for `target = "aws"`, off on the emulator.
+- 2026-12-21 (Sergio): project layout is now `documents/` (was `docs/`; SDD specs go to `documents/specs/`), `devops/infrastructure/` (was `infrastructure/`) and `services/{backend,frontend,db}/`, to separate documentation, automation and our own code; older lines here keep the old paths.
 
 ## Pitfalls and lessons
 - 2026-10-24 (Marcial): OpenCode silently skips markdown agents with invalid frontmatter; define agents in `opencode.jsonc`, not in `.opencode/agents/`.

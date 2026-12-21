@@ -1,6 +1,6 @@
 ---
 name: project-readmes
-description: "Writes and updates the UrbanMove READMEs (root, backend/, db/, frontend/, infrastructure/) in the style of the reference repo betta-tech/jornadas-cloud-2026: one README per folder that explains the why of each decision, with a folder tree, tables and decisions/pending sections. Use it when creating, redoing or reviewing any README, or when a code change leaves a README out of date."
+description: "Writes and updates the UrbanMove READMEs (root, services/backend/, services/db/, services/frontend/, devops/infrastructure/) in the style of the reference repo betta-tech/jornadas-cloud-2026: one README per folder that explains the why of each decision, with a folder tree, tables and decisions/pending sections. Use it when creating, redoing or reviewing any README, or when a code change leaves a README out of date."
 ---
 
 # One README per folder, in the style of the reference repo
@@ -13,10 +13,10 @@ events and a Data Lake). READMEs are written in English.
 | README | Template | Data that comes from elsewhere |
 |---|---|---|
 | `README.md` (root) | `references/root.md` | real folders and real scripts |
-| `backend/README.md` | `references/backend.md` | **tables generated from `backend/functions.json`** |
-| `db/README.md` | `references/db.md` | keys and accesses of the code in `db/` |
-| `frontend/README.md` | `references/frontend.md` | HTTP routes of `backend/functions.json` |
-| `infrastructure/README.md` | `references/infrastructure.md` | Terraform modules and variables |
+| `services/backend/README.md` | `references/backend.md` | **tables generated from `services/backend/functions.json`** |
+| `services/db/README.md` | `references/db.md` | keys and accesses of the code in `services/db/` |
+| `services/frontend/README.md` | `references/frontend.md` | HTTP routes of `services/backend/functions.json` |
+| `devops/infrastructure/README.md` | `references/infrastructure.md` | Terraform modules and variables |
 
 Open only the template of the README you are working on.
 
@@ -24,7 +24,7 @@ Open only the template of the README you are working on.
 
 1. **Read the code before writing.** Every claim (command, route, table name, number of functions) comes from a
    file you have opened. What does not exist yet goes under "Pending"; nothing is invented.
-2. **Backend: the registry rules.** Before touching `backend/README.md`, apply the `functions-registry` skill and
+2. **Backend: the registry rules.** Before touching `services/backend/README.md`, apply the `functions-registry` skill and
    run `node .claude/skills/functions-registry/scripts/functions.mjs sync`. The tables between
    `<!-- functions:...:start -->` and `<!-- functions:...:end -->` are not edited by hand; write around them.
 3. **Write** following the template and the style rules below. Keep the existing own text: edit sections, do not
@@ -54,20 +54,20 @@ Open only the template of the README you are working on.
 - **Callouts** with `>` for traps that cost time (deletion times, enabling cost tags...).
 - **Real commands** in `bash` blocks, in the order they run, with a one-line comment.
 - **Figures with units and origin**: cost per month, latency, limits. If it is an estimate, say so.
-- **Exact references**: `infrastructure/modules/api/main.tf`, not "the API module".
+- **Exact references**: `devops/infrastructure/modules/api/main.tf`, not "the API module".
 
 ## Which README serves which deliverable of the course statement
 
 | Deliverable | Home |
 |---|---|
 | Local run instructions (9) | root `README.md`, "Run" |
-| API documentation: endpoints, methods, codes (5) | `backend/README.md`, generated route table (+ contracts in `docs/`) |
-| Events: producer, consumers, schema (6) | `backend/README.md`, generated event table (+ schemas in `docs/`) |
-| Resource lifecycle and who validates each transition (section 5) | `backend/README.md` |
-| Data ownership and data marts (7) | `db/README.md` |
-| Deployment and infrastructure reproduction (10) | `infrastructure/README.md` |
-| Resources created, deleted, still active, cost, credentials (17) | `infrastructure/README.md`, "Clean up" |
-| Observability: logs, metrics, alarms, dashboard (12) | `backend/README.md` (what is emitted) and `infrastructure/README.md` (where it is seen) |
+| API documentation: endpoints, methods, codes (5) | `services/backend/README.md`, generated route table (+ contracts in `documents/`) |
+| Events: producer, consumers, schema (6) | `services/backend/README.md`, generated event table (+ schemas in `documents/`) |
+| Resource lifecycle and who validates each transition (section 5) | `services/backend/README.md` |
+| Data ownership and data marts (7) | `services/db/README.md` |
+| Deployment and infrastructure reproduction (10) | `devops/infrastructure/README.md` |
+| Resources created, deleted, still active, cost, credentials (17) | `devops/infrastructure/README.md`, "Clean up" |
+| Observability: logs, metrics, alarms, dashboard (12) | `services/backend/README.md` (what is emitted) and `devops/infrastructure/README.md` (where it is seen) |
 | CI/CD: tests, images or artifacts, validations (11) | root `README.md`, "Pipeline" section |
 | Fault tolerance and scalability | decisions in the README of the affected layer, and an ADR (`write-adr`) |
 
@@ -77,4 +77,4 @@ The PDF is written from these READMEs: if a fact is missing here, it is missing 
 
 - Do not write credentials, account IDs, real ARNs or private URLs in any README (requirement 17).
 - Do not document what is not done as if it were: it goes under "Pending".
-- Diagrams live in `docs/*.drawio` (skill `aws-architecture-diagram`); the README links them.
+- Diagrams live in `documents/*.drawio` (skill `aws-architecture-diagram`); the README links them.

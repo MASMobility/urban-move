@@ -1,7 +1,7 @@
-# db/README.md
+# services/db/README.md
 
 Title: `# db — the data model`. Opening: which stores exist (DynamoDB per service, S3 for the Data Lake) and
-where the executable implementation is (keys, schemas). A mini tree of `db/`.
+where the executable implementation is (keys, schemas). A mini tree of `services/db/`.
 
 Sections:
 
@@ -21,4 +21,4 @@ Sections:
 8. **What was left half-done on purpose**: known limits (avoided Scans, in-memory aggregations...).
 9. **Initial load**: how data is seeded and reset (real commands).
 
-Source: code in `db/`, repositories in `backend/`, `functions.json` (`uses`) to know who touches which table.
+Source: code in `services/db/`, repositories in `services/backend/`, `functions.json` (`uses`) to know who touches which table.

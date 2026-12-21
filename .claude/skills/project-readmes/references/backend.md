@@ -1,6 +1,6 @@
-# backend/README.md
+# services/backend/README.md
 
-Title: `# backend — UrbanMove Lambdas`. Opening: how many microservices (modules `backend/<service>/`),
+Title: `# backend — UrbanMove Lambdas`. Opening: how many microservices (modules `services/backend/<service>/`),
 language and runtime (Java 21), and what is not there (heavy frameworks, in-memory state...). Do not state the
 number of functions: the generated table does.
 
@@ -26,4 +26,4 @@ Sections:
 9. **Packaging**: where each jar ends up and which handler it carries.
 10. **Pending**.
 
-Source: `backend/functions.json`, `pom.xml`, handler code, ADRs in `docs/adr/`.
+Source: `services/backend/functions.json`, `pom.xml`, handler code, ADRs in `documents/adr/`.

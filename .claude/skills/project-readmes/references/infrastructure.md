@@ -1,4 +1,4 @@
-# infrastructure/README.md
+# devops/infrastructure/README.md
 
 Title: `# infrastructure — deployment with Terraform`. Opening: which environment is the target (see the ADR on
 the environment) and why.
@@ -12,7 +12,7 @@ Sections:
 3. **Deploy**: real commands in order (`terraform init/plan/apply`, prior packaging, seeds) and what each
    prints in the outputs (URLs, names).
 4. **How it is built**: tree of the folder and the key sentence: "Terraform **does not list the Lambdas**: it
-   walks `backend/functions.json`; adding a function is adding an entry there" (skill `functions-registry`).
+   walks `services/backend/functions.json`; adding a function is adding an entry there" (skill `functions-registry`).
 5. **Events and queues**: bus, queues, DLQ, retries and the retention policy.
 6. **Observability**: log groups with retention, dashboard, alarms (with which metric and why) and where they
    are seen.
@@ -24,4 +24,4 @@ Sections:
    exposing credentials**. Keep it up to date at every real deployment.
 10. **Pending**.
 
-Source: `.tf` files, `terraform output`, `backend/functions.json`, ADRs in `docs/adr/`.
+Source: `.tf` files, `terraform output`, `services/backend/functions.json`, ADRs in `documents/adr/`.

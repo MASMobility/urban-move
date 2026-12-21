@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * Validates backend/functions.json and keeps the generated tables of
- * backend/README.md up to date.
+ * Validates services/backend/functions.json and keeps the generated tables of
+ * services/backend/README.md up to date.
  *
  *   node .claude/skills/functions-registry/scripts/functions.mjs check
  *   node .claude/skills/functions-registry/scripts/functions.mjs sync
@@ -52,13 +52,13 @@ const ENTRY = /^([a-z0-9-]+)\/src\/main\/java\/(.+)\/([A-Z][A-Za-z0-9_]*)\.java$
 const SCHEDULE = /^(rate\(\d+ (minute|minutes|hour|hours|day|days)\)|cron\(.+\))$/
 const SKIP_DIRS = new Set(['node_modules', 'target', 'build', 'dist', '.git', '.terraform'])
 
-export const REGISTRY = 'backend/functions.json'
-export const README = 'backend/README.md'
+export const REGISTRY = 'services/backend/functions.json'
+export const README = 'services/backend/README.md'
 
 const isObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v)
 const isStringArray = (v) => Array.isArray(v) && v.every((s) => typeof s === 'string')
 
-/** Validates the registry. `handlerFiles` are the *Handler.java files found in backend/ (relative paths, with "/"). */
+/** Validates the registry. `handlerFiles` are the *Handler.java files found in services/backend/ (relative paths, with "/"). */
 export function validate(registry, { backendDir, handlerFiles = [] }) {
   const errors = []
   const warnings = []
@@ -102,14 +102,14 @@ export function validate(registry, { backendDir, handlerFiles = [] }) {
 
     // Code
     if (typeof fn.entry !== 'string' || !ENTRY.test(fn.entry)) {
-      bad('"entry" must be <service>/src/main/java/<package>/<Class>.java, relative to backend/.')
+      bad('"entry" must be <service>/src/main/java/<package>/<Class>.java, relative to services/backend/.')
     } else {
       const [, module, pkgPath, cls] = fn.entry.match(ENTRY)
       if (module !== fn.service) bad(`"entry" must be in the module "${fn.service}/", it is in "${module}/".`)
       if (!cls.endsWith('Handler')) bad(`class "${cls}" must end in "Handler" (that is how unregistered handlers are detected).`)
       const present = existsSync(join(backendDir, fn.entry))
-      if (!planned && !present) bad(`"entry" does not exist: backend/${fn.entry} (if it is not written yet, mark the function with "status": "planned").`)
-      if (planned && present) warnings.push(`${label}: backend/${fn.entry} already exists; mark it as "implemented".`)
+      if (!planned && !present) bad(`"entry" does not exist: services/backend/${fn.entry} (if it is not written yet, mark the function with "status": "planned").`)
+      if (planned && present) warnings.push(`${label}: services/backend/${fn.entry} already exists; mark it as "implemented".`)
       if (entries.has(fn.entry)) bad(`the same "entry" is already used by ${entries.get(fn.entry)}: one function per handler.`)
       else entries.set(fn.entry, label)
 
@@ -191,7 +191,7 @@ export function validate(registry, { backendDir, handlerFiles = [] }) {
   // The registry must be complete: every *Handler.java is registered.
   const registered = new Set(entries.keys())
   for (const file of handlerFiles) {
-    if (!registered.has(file)) errors.push(`unregistered handler: backend/${file} (add it to functions.json, or rename it if it is not a handler).`)
+    if (!registered.has(file)) errors.push(`unregistered handler: services/backend/${file} (add it to functions.json, or rename it if it is not a handler).`)
   }
 
   return { errors, warnings }
@@ -262,7 +262,7 @@ function describeTrigger(t) {
   }
 }
 
-/** The four blocks that `sync` maintains in backend/README.md. */
+/** The four blocks that `sync` maintains in services/backend/README.md. */
 export function renderBlocks(functions) {
   const http = functions.filter((f) => f.trigger.type === 'http')
   const async = functions.filter((f) => f.trigger.type !== 'http')
@@ -319,11 +319,11 @@ export function applyBlocks(readme, blocks) {
     text = `${text.replace(/\n*$/, '\n')}\n## Functions\n\n${intro}\n\n${body}\n`
   } else if (present.length < SECTIONS.length) {
     const missing = SECTIONS.filter((s) => !present.includes(s)).map(([block]) => block)
-    throw new Error(`backend/README.md has incomplete markers (missing: ${missing.join(', ')}). Restore them or delete them all.`)
+    throw new Error(`services/backend/README.md has incomplete markers (missing: ${missing.join(', ')}). Restore them or delete them all.`)
   } else {
     for (const [block] of SECTIONS) {
       const pattern = new RegExp(`${escapeRegExp(marker(block, 'start'))}[\\s\\S]*?${escapeRegExp(marker(block, 'end'))}`)
-      if (!pattern.test(text)) throw new Error(`The closing marker of "${block}" is missing in backend/README.md.`)
+      if (!pattern.test(text)) throw new Error(`The closing marker of "${block}" is missing in services/backend/README.md.`)
       text = text.replace(pattern, () => wrap(block, blocks[block]))
     }
   }
@@ -357,7 +357,7 @@ async function load(root) {
   } catch (error) {
     throw new Error(`${REGISTRY} is not valid JSON: ${error.message}`)
   }
-  const backendDir = join(root, 'backend')
+  const backendDir = join(root, 'services', 'backend')
   const result = validate(registry, { backendDir, handlerFiles: await findHandlers(backendDir) })
   return { registry, ...result }
 }

@@ -40,14 +40,14 @@ const record = {
 
 async function repo(functions, { extraHandlers = [], readme } = {}) {
   const root = await mkdtemp(join(tmpdir(), 'functions-'))
-  await mkdir(join(root, 'backend'), { recursive: true })
+  await mkdir(join(root, 'services', 'backend'), { recursive: true })
   const files = new Set([...functions.map((f) => f.entry), ...extraHandlers])
   for (const file of files) {
-    await mkdir(join(root, 'backend', file, '..'), { recursive: true })
-    await writeFile(join(root, 'backend', file), 'class X {}')
+    await mkdir(join(root, 'services', 'backend', file, '..'), { recursive: true })
+    await writeFile(join(root, 'services', 'backend', file), 'class X {}')
   }
-  await writeFile(join(root, 'backend/functions.json'), JSON.stringify({ functions }))
-  if (readme !== undefined) await writeFile(join(root, 'backend/README.md'), readme)
+  await writeFile(join(root, 'services/backend/functions.json'), JSON.stringify({ functions }))
+  if (readme !== undefined) await writeFile(join(root, 'services/backend/README.md'), readme)
   return root
 }
 
@@ -59,7 +59,7 @@ const quiet = async (fn) => {
 
 test('a correct registry gives no errors', async () => {
   const root = await repo([create, expire, record])
-  const { errors, warnings } = validate({ functions: [create, expire, record] }, { backendDir: join(root, 'backend') })
+  const { errors, warnings } = validate({ functions: [create, expire, record] }, { backendDir: join(root, 'services', 'backend') })
   assert.deepEqual(errors, [])
   assert.deepEqual(warnings, [])
   await rm(root, { recursive: true })
@@ -72,7 +72,7 @@ test('detects duplicates, typos and a handler that does not match entry', async 
     { ...create, name: 'reservations-create' },
     { ...expire, acces: 'x', handler: 'com.urbanmove.reservations.Otra::handleRequest' },
   ]
-  const { errors } = validate({ functions: broken }, { backendDir: join(root, 'backend') })
+  const { errors } = validate({ functions: broken }, { backendDir: join(root, 'services', 'backend') })
   const text = errors.join('\n')
   assert.match(text, /duplicate name/)
   assert.match(text, /is already served by/)
@@ -83,7 +83,7 @@ test('detects duplicates, typos and a handler that does not match entry', async 
 
 test('a name that would not fit in AWS with its prefix is an error', async () => {
   const root = await repo([create])
-  const named = (length) => validate({ functions: [{ ...create, name: 'reservations-'.padEnd(length, 'x') }] }, { backendDir: join(root, 'backend') }).errors
+  const named = (length) => validate({ functions: [{ ...create, name: 'reservations-'.padEnd(length, 'x') }] }, { backendDir: join(root, 'services', 'backend') }).errors
   assert.deepEqual(named(32), [])
   assert.match(named(33).join('\n'), /at most 32 characters/)
   await rm(root, { recursive: true })
@@ -93,7 +93,7 @@ test('requires auth for HTTP, consumes for SQS and a service that matches the mo
   const root = await repo([create, record])
   const { errors } = validate(
     { functions: [{ ...create, auth: undefined }, { ...record, consumes: undefined }, { ...expire, service: 'rides', name: 'rides-expire' }] },
-    { backendDir: join(root, 'backend') },
+    { backendDir: join(root, 'services', 'backend') },
   )
   const text = errors.join('\n')
   assert.match(text, /"auth" is required for HTTP/)
@@ -106,11 +106,11 @@ test('an unregistered handler is an error and an orphan consumer a warning', asy
   const root = await repo([create, record], { extraHandlers: [`${HANDLER_DIR}/LooseHandler.java`] })
   const registry = { functions: [create, record] }
   const { errors, warnings } = validate(registry, {
-    backendDir: join(root, 'backend'),
+    backendDir: join(root, 'services', 'backend'),
     handlerFiles: [create.entry, record.entry, `${HANDLER_DIR}/LooseHandler.java`],
   })
   assert.equal(errors.length, 1)
-  assert.match(errors[0], /unregistered handler: backend\/reservations\/.*LooseHandler/)
+  assert.match(errors[0], /unregistered handler: services\/backend\/reservations\/.*LooseHandler/)
   assert.match(warnings.join('\n'), /history-record: consumes ReservationExpired/)
   await rm(root, { recursive: true })
 })
@@ -118,17 +118,17 @@ test('an unregistered handler is an error and an orphan consumer a warning', asy
 test('a planned function does not need its file; if it exists, it warns', async () => {
   const root = await repo([create])
   const planned = { ...expire, status: 'planned' }
-  const ok = validate({ functions: [create, planned] }, { backendDir: join(root, 'backend') })
+  const ok = validate({ functions: [create, planned] }, { backendDir: join(root, 'services', 'backend') })
   assert.deepEqual(ok.errors, [])
   assert.deepEqual(ok.warnings, [])
 
-  const missing = validate({ functions: [create, expire] }, { backendDir: join(root, 'backend') })
+  const missing = validate({ functions: [create, expire] }, { backendDir: join(root, 'services', 'backend') })
   assert.match(missing.errors.join('\n'), /"entry" does not exist.*"status": "planned"/)
 
-  const stale = validate({ functions: [{ ...create, status: 'planned' }] }, { backendDir: join(root, 'backend') })
+  const stale = validate({ functions: [{ ...create, status: 'planned' }] }, { backendDir: join(root, 'services', 'backend') })
   assert.match(stale.warnings.join('\n'), /already exists; mark it as "implemented"/)
 
-  const wrong = validate({ functions: [{ ...create, status: 'done' }] }, { backendDir: join(root, 'backend') })
+  const wrong = validate({ functions: [{ ...create, status: 'done' }] }, { backendDir: join(root, 'services', 'backend') })
   assert.match(wrong.errors.join('\n'), /"status" must be/)
   await rm(root, { recursive: true })
 })
@@ -137,8 +137,8 @@ test('the authorizer and sqs/cloudwatch uses are valid; an authorizer does not a
   const root = await repo([create])
   const authorizer = { ...expire, name: 'reservations-authorize', status: 'planned', trigger: { type: 'authorizer' }, publishes: undefined,
     uses: [{ kind: 'sqs', name: 'dead-letter-queues', access: 'read' }, { kind: 'cloudwatch', name: 'metrics', access: 'read' }] }
-  assert.deepEqual(validate({ functions: [create, authorizer] }, { backendDir: join(root, 'backend') }).errors, [])
-  const bad = validate({ functions: [{ ...authorizer, auth: ['users'] }] }, { backendDir: join(root, 'backend') })
+  assert.deepEqual(validate({ functions: [create, authorizer] }, { backendDir: join(root, 'services', 'backend') }).errors, [])
+  const bad = validate({ functions: [{ ...authorizer, auth: ['users'] }] }, { backendDir: join(root, 'services', 'backend') })
   assert.match(bad.errors.join('\n'), /"auth" only applies to HTTP functions/)
   assert.match(renderBlocks([authorizer]).triggers, /API Gateway authorizer/)
   await rm(root, { recursive: true })
@@ -157,27 +157,27 @@ test('sync adds the section, check detects drift and sync is idempotent', async 
   assert.equal(await quiet(() => run('check', root)), 1)
 
   assert.equal(await quiet(() => run('sync', root)), 0)
-  const first = await readFile(join(root, 'backend/README.md'), 'utf8')
+  const first = await readFile(join(root, 'services/backend/README.md'), 'utf8')
   assert.match(first, /Own text\./)
   assert.match(first, /<!-- functions:routes:start -->/)
   assert.equal(await quiet(() => run('check', root)), 0)
 
   await quiet(() => run('sync', root))
-  assert.equal(await readFile(join(root, 'backend/README.md'), 'utf8'), first)
+  assert.equal(await readFile(join(root, 'services/backend/README.md'), 'utf8'), first)
 
-  await writeFile(join(root, 'backend/functions.json'), JSON.stringify({ functions: [create, expire, record, { ...create, name: 'reservations-cancel', entry: `${HANDLER_DIR}/CancelReservationHandler.java`, handler: 'com.urbanmove.reservations.CancelReservationHandler::handleRequest', trigger: { type: 'http', method: 'POST', path: '/reservations/{id}/cancel' } }] }))
-  await writeFile(join(root, 'backend', `${HANDLER_DIR}/CancelReservationHandler.java`), 'class X {}')
+  await writeFile(join(root, 'services/backend/functions.json'), JSON.stringify({ functions: [create, expire, record, { ...create, name: 'reservations-cancel', entry: `${HANDLER_DIR}/CancelReservationHandler.java`, handler: 'com.urbanmove.reservations.CancelReservationHandler::handleRequest', trigger: { type: 'http', method: 'POST', path: '/reservations/{id}/cancel' } }] }))
+  await writeFile(join(root, 'services', 'backend', `${HANDLER_DIR}/CancelReservationHandler.java`), 'class X {}')
   assert.equal(await quiet(() => run('check', root)), 1)
   await quiet(() => run('sync', root))
-  assert.match(await readFile(join(root, 'backend/README.md'), 'utf8'), /reservations-cancel/)
+  assert.match(await readFile(join(root, 'services/backend/README.md'), 'utf8'), /reservations-cancel/)
   await rm(root, { recursive: true })
 })
 
 test('sync does not touch the README if the registry is invalid', async () => {
   const root = await repo([create], { readme: '# backend\n' })
-  await writeFile(join(root, 'backend/functions.json'), JSON.stringify({ functions: [{ ...create, trigger: { type: 'http', method: 'POST' } }] }))
+  await writeFile(join(root, 'services/backend/functions.json'), JSON.stringify({ functions: [{ ...create, trigger: { type: 'http', method: 'POST' } }] }))
   assert.equal(await quiet(() => run('sync', root)), 1)
-  assert.equal(await readFile(join(root, 'backend/README.md'), 'utf8'), '# backend\n')
+  assert.equal(await readFile(join(root, 'services/backend/README.md'), 'utf8'), '# backend\n')
   await rm(root, { recursive: true })
 })
 
@@ -194,8 +194,8 @@ test('kinesis, cognito and scheduler triggers are valid; roles are Cognito group
   const post = mk('post', 'Post', { trigger: { type: 'cognito', event: 'PostConfirmation' }, publishes: ['UserRegistered'] })
   const once = mk('once', 'Once', { trigger: { type: 'scheduler' } })
   const call = mk('call', 'Call', { trigger: { type: 'invoke' }, uses: [{ kind: 'sns', name: 'push', access: 'write' }] })
-  assert.deepEqual(validate({ functions: [create, rules, post, once, call] }, { backendDir: join(root, 'backend') }).errors, [])
-  const bad = validate({ functions: [{ ...create, auth: ['maintenance'] }, { ...rules, consumes: undefined }, { ...post, trigger: { type: 'cognito', event: 'Nope' } }] }, { backendDir: join(root, 'backend') })
+  assert.deepEqual(validate({ functions: [create, rules, post, once, call] }, { backendDir: join(root, 'services', 'backend') }).errors, [])
+  const bad = validate({ functions: [{ ...create, auth: ['maintenance'] }, { ...rules, consumes: undefined }, { ...post, trigger: { type: 'cognito', event: 'Nope' } }] }, { backendDir: join(root, 'services', 'backend') })
   const text = bad.errors.join('\n')
   assert.match(text, /"auth" only accepts/)
   assert.match(text, /kinesis trigger needs "consumes"/)
