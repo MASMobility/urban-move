@@ -10,7 +10,7 @@ description: "Maintains services/backend/functions.json, the single registry of 
 | Consumer | What it takes from the registry |
 |---|---|
 | Packaging (Maven) | which module and which handler each function has |
-| `devops/infrastructure/` (Terraform) | the Lambdas, their API Gateway routes, their triggers and their IAM (`uses`, `publishes`) |
+| `devops/deployment/infrastructure/` (Terraform) | the Lambdas, their API Gateway routes, their triggers and their IAM (`uses`, `publishes`) |
 | `services/backend/README.md` | four generated tables: routes, event-driven functions, permissions, events |
 | The course PDF | event contracts (who publishes, who consumes) and data ownership |
 

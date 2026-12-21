@@ -1,5 +1,5 @@
 # Copy to backend.hcl (git-ignored) and fill in with the output of
-# `terraform -chdir=devops/infrastructure/bootstrap output -raw backend_hcl`.
+# `terraform -chdir=devops/deployment/infrastructure/bootstrap output -raw backend_hcl`.
 bucket       = "urbanmove-tfstate-yourname-123456789012"
 key          = "dev/terraform.tfstate"
 region       = "us-east-1"

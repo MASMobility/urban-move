@@ -17,7 +17,7 @@ HTTP routes, roles, mart reads and emitted events follow `documents/contracts/ap
 
 ## Writing handlers for SnapStart
 
-On AWS every Lambda starts from a snapshot of its initialized code (SnapStart, see `devops/infrastructure/README.md`), and
+On AWS every Lambda starts from a snapshot of its initialized code (SnapStart, see `devops/deployment/infrastructure/README.md`), and
 many copies start from the same snapshot:
 
 - Create SDK clients and load configuration in the constructor or in static fields: that work is then in the snapshot.

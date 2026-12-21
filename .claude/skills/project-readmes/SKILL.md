@@ -1,6 +1,6 @@
 ---
 name: project-readmes
-description: "Writes and updates the UrbanMove READMEs (root, services/backend/, services/db/, services/frontend/, devops/infrastructure/) in the style of the reference repo betta-tech/jornadas-cloud-2026: one README per folder that explains the why of each decision, with a folder tree, tables and decisions/pending sections. Use it when creating, redoing or reviewing any README, or when a code change leaves a README out of date."
+description: "Writes and updates the UrbanMove READMEs (root, services/backend/, services/db/, services/frontend/, devops/deployment/infrastructure/) in the style of the reference repo betta-tech/jornadas-cloud-2026: one README per folder that explains the why of each decision, with a folder tree, tables and decisions/pending sections. Use it when creating, redoing or reviewing any README, or when a code change leaves a README out of date."
 ---
 
 # One README per folder, in the style of the reference repo
@@ -16,7 +16,7 @@ events and a Data Lake). READMEs are written in English.
 | `services/backend/README.md` | `references/backend.md` | **tables generated from `services/backend/functions.json`** |
 | `services/db/README.md` | `references/db.md` | keys and accesses of the code in `services/db/` |
 | `services/frontend/README.md` | `references/frontend.md` | HTTP routes of `services/backend/functions.json` |
-| `devops/infrastructure/README.md` | `references/infrastructure.md` | Terraform modules and variables |
+| `devops/deployment/infrastructure/README.md` | `references/infrastructure.md` | Terraform modules and variables |
 
 Open only the template of the README you are working on.
 
@@ -54,7 +54,7 @@ Open only the template of the README you are working on.
 - **Callouts** with `>` for traps that cost time (deletion times, enabling cost tags...).
 - **Real commands** in `bash` blocks, in the order they run, with a one-line comment.
 - **Figures with units and origin**: cost per month, latency, limits. If it is an estimate, say so.
-- **Exact references**: `devops/infrastructure/modules/api/main.tf`, not "the API module".
+- **Exact references**: `devops/deployment/infrastructure/modules/api/main.tf`, not "the API module".
 
 ## Which README serves which deliverable of the course statement
 
@@ -65,9 +65,9 @@ Open only the template of the README you are working on.
 | Events: producer, consumers, schema (6) | `services/backend/README.md`, generated event table (+ schemas in `documents/`) |
 | Resource lifecycle and who validates each transition (section 5) | `services/backend/README.md` |
 | Data ownership and data marts (7) | `services/db/README.md` |
-| Deployment and infrastructure reproduction (10) | `devops/infrastructure/README.md` |
-| Resources created, deleted, still active, cost, credentials (17) | `devops/infrastructure/README.md`, "Clean up" |
-| Observability: logs, metrics, alarms, dashboard (12) | `services/backend/README.md` (what is emitted) and `devops/infrastructure/README.md` (where it is seen) |
+| Deployment and infrastructure reproduction (10) | `devops/deployment/infrastructure/README.md` |
+| Resources created, deleted, still active, cost, credentials (17) | `devops/deployment/infrastructure/README.md`, "Clean up" |
+| Observability: logs, metrics, alarms, dashboard (12) | `services/backend/README.md` (what is emitted) and `devops/deployment/infrastructure/README.md` (where it is seen) |
 | CI/CD: tests, images or artifacts, validations (11) | root `README.md`, "Pipeline" section |
 | Fault tolerance and scalability | decisions in the README of the affected layer, and an ADR (`write-adr`) |
 

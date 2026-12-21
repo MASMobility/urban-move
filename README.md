@@ -14,7 +14,7 @@ design is in `documents/adr/` and `documents/contracts/`; the rules for this rep
 services/frontend/         Astro + Tailwind client apps: users, maintenance/operations and dashboard.
 services/backend/          Java Lambdas, one Maven module per microservice, and the registry functions.json.
 services/db/               The data model: the three service tables, the data lake and the data marts.
-devops/infrastructure/   Terraform. It walks services/backend/functions.json to create Lambdas, routes and IAM.
+devops/deployment/infrastructure/   Terraform. It walks services/backend/functions.json to create Lambdas, routes and IAM.
 documents/             The assignment (documents/assignment.md), architecture decision records (documents/adr/), diagrams, vehicle states (documents/vehicle-states.md) and contracts (documents/contracts/).
 ```
 

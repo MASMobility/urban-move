@@ -46,4 +46,4 @@ replay without leaving serverless.
 ## Where it shows in the code
 
 - `services/backend/functions.json`: the functions with `trigger.type = "sqs"` and their `consumes`.
-- `devops/infrastructure/`: the bus rule and one queue with a DLQ for each `queue` of the registry.
+- `devops/deployment/infrastructure/`: the bus rule and one queue with a DLQ for each `queue` of the registry.

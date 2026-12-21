@@ -44,4 +44,4 @@ to be set.
 - **API client:** a single interface with a test implementation (simulated data) and one against the real
   backend, chosen by an environment variable.
 - **Mobile performance budget** and the latest measurement.
-- **Deployment:** what is published and where (see `devops/infrastructure/README.md`).
+- **Deployment:** what is published and where (see `devops/deployment/infrastructure/README.md`).

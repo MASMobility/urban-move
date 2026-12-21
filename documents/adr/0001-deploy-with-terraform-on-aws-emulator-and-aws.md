@@ -3,7 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-10-24 (last changed 2026-12-13)
 - **Decided by:** UrbanMove team
-- **Related:** [ADR-0005](0005-one-http-api-with-device-authorizer.md), `devops/infrastructure/README.md`
+- **Related:** [ADR-0005](0005-one-http-api-with-device-authorizer.md), `devops/deployment/infrastructure/README.md`
 
 ## Problem
 
@@ -63,7 +63,7 @@ each deployment's state lives.
 Terraform is the only definition of the infrastructure, and the same code deploys to **AWS Emulator**
 (`target = "emulator"`) and to **AWS** (`target = "aws"`): only the provider configuration and SnapStart (on only on
 AWS) change. Each person deploys their own copy on demand, with their handle in every resource name, and destroys it afterwards. Its state
-lives in that person's own **S3 bucket with native locking**, created once by `devops/infrastructure/bootstrap`. State is
+lives in that person's own **S3 bucket with native locking**, created once by `devops/deployment/infrastructure/bootstrap`. State is
 never shared between people and never committed.
 
 ## Consequences
@@ -79,9 +79,9 @@ never shared between people and never committed.
 
 ## Where it shows in the code
 
-- `devops/infrastructure/bootstrap`: the per-person state bucket. Its own state stays local, because it creates the
+- `devops/deployment/infrastructure/bootstrap`: the per-person state bucket. Its own state stays local, because it creates the
   bucket.
-- `devops/infrastructure/envs/dev`: the provider for each target, `backend "s3" {}` filled from each person's
+- `devops/deployment/infrastructure/envs/dev`: the provider for each target, `backend "s3" {}` filled from each person's
   `backend.hcl`, and the `owner` handle that prefixes every resource name.
 - `.gitignore`: ignores `*.tfstate`, `*.tfvars` and `backend.hcl`.
 - `services/backend/functions.json`: what Terraform walks to create the Lambdas, the same on both targets.

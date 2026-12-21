@@ -5,13 +5,13 @@ Cognito JWT authorizer, Lambda for every service, an EventBridge bus with one SQ
 three DynamoDB tables (Reservations, Maintenance orders, Relocation orders) whose streams publish through
 EventBridge Pipes, EventBridge Scheduler for reservation expiry, Kinesis and Firehose for telemetry, and an S3
 data lake (`raw/`, `trusted/`, `curated/`) with fast marts in DynamoDB and analytical marts in Athena. The design
-is in [documents/adr/](../../documents/adr/README.md) (ADR-0003 to ADR-0006); the code so far covers TF-01, TF-02, TF-04, TF-05 and TF-06.
+is in [documents/adr/](../../../documents/adr/README.md) (ADR-0003 to ADR-0006); the code so far covers TF-01, TF-02, TF-04, TF-05 and TF-06.
 
 ## Environment
 
 The same Terraform code is deployed to **AWS Emulator** (local development and tests) and to **AWS** (Academy or
 real) when needed: what changes is the target, not the resources
-([ADR-0001](../../documents/adr/0001-deploy-with-terraform-on-aws-emulator-and-aws.md)). Each person keeps their own
+([ADR-0001](../../../documents/adr/0001-deploy-with-terraform-on-aws-emulator-and-aws.md)). Each person keeps their own
 Terraform state in their own S3 bucket (same ADR).
 
 Two things to keep in mind:
@@ -23,7 +23,7 @@ Two things to keep in mind:
 ## Layout and first deployment
 
 ```text
-devops/infrastructure/
+devops/deployment/infrastructure/
 ├── bootstrap/   # per-person S3 bucket for Terraform state (its own state stays local)
 ├── envs/dev/    # where and how to deploy: provider, state backend, per-person inputs, the dev values of the stack
 ├── stack/       # what UrbanMove is: wires Cognito, API, bus, tables, lake and Lambdas from the modules
@@ -43,19 +43,19 @@ state in a local file: it creates that bucket, so it cannot store its state ther
 
 ```sh
 # 1. Once per account/session: create the state bucket
-cp devops/infrastructure/bootstrap/terraform.tfvars.example devops/infrastructure/bootstrap/terraform.tfvars   # set owner
-terraform -chdir=devops/infrastructure/bootstrap init
-terraform -chdir=devops/infrastructure/bootstrap apply
-terraform -chdir=devops/infrastructure/bootstrap output -raw backend_hcl > devops/infrastructure/envs/dev/backend.hcl
+cp devops/deployment/infrastructure/bootstrap/terraform.tfvars.example devops/deployment/infrastructure/bootstrap/terraform.tfvars   # set owner
+terraform -chdir=devops/deployment/infrastructure/bootstrap init
+terraform -chdir=devops/deployment/infrastructure/bootstrap apply
+terraform -chdir=devops/deployment/infrastructure/bootstrap output -raw backend_hcl > devops/deployment/infrastructure/envs/dev/backend.hcl
 
 # 2. The environment
-cp devops/infrastructure/envs/dev/terraform.tfvars.example devops/infrastructure/envs/dev/terraform.tfvars     # set owner
-terraform -chdir=devops/infrastructure/envs/dev init -backend-config=backend.hcl
-terraform -chdir=devops/infrastructure/envs/dev apply
+cp devops/deployment/infrastructure/envs/dev/terraform.tfvars.example devops/deployment/infrastructure/envs/dev/terraform.tfvars     # set owner
+terraform -chdir=devops/deployment/infrastructure/envs/dev init -backend-config=backend.hcl
+terraform -chdir=devops/deployment/infrastructure/envs/dev apply
 
 # Clean up: dev first, then bootstrap
-terraform -chdir=devops/infrastructure/envs/dev destroy
-terraform -chdir=devops/infrastructure/bootstrap destroy
+terraform -chdir=devops/deployment/infrastructure/envs/dev destroy
+terraform -chdir=devops/deployment/infrastructure/bootstrap destroy
 ```
 
 - **AWS Emulator:** `export AWS_ENDPOINT_URL=https://127.0.0.1:9297` (plus `AWS_CA_BUNDLE`, see the skill
@@ -119,8 +119,8 @@ Not covered yet, on purpose: the `s3` trigger (TF-07), the `kinesis` trigger and
 route (TF-09/TF-10), the `cognito` trigger (TF-03), the `scheduler` trigger (one schedule per reservation, created
 by the Reservations Lambdas at runtime).
 
-Check them without AWS: `terraform -chdir=devops/infrastructure/modules/<module> init -backend=false` then
-`terraform -chdir=devops/infrastructure/modules/<module> test` (mock provider, nothing is created).
+Check them without AWS: `terraform -chdir=devops/deployment/infrastructure/modules/<module> init -backend=false` then
+`terraform -chdir=devops/deployment/infrastructure/modules/<module> test` (mock provider, nothing is created).
 
 ## Terraform does not list the Lambdas
 

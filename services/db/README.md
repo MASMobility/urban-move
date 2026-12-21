@@ -28,7 +28,7 @@ one extra item per event, in the same transaction as the change:
 | `outbox` | `{ detailType: "<event type>", detail: "<the {metadata, data} object as a JSON string>" }` |
 | `ttl` | 7 days later, in epoch seconds, so DynamoDB deletes it |
 
-The Pipe (`devops/infrastructure/modules/outbox_pipe`) forwards only records that carry `outbox`, with source
+The Pipe (`devops/deployment/infrastructure/modules/outbox_pipe`) forwards only records that carry `outbox`, with source
 `urbanmove.<table>`. Business items never carry `outbox`, and event items never carry `userId` or `status`, so the
 indexes do not see them.
 

@@ -19,7 +19,8 @@ A monorepo with three top-level folders: `documents/` (design and documentation)
 | `services/frontend/` | Astro + Tailwind CSS client apps: users, maintenance/operations, and dashboard. |
 | `services/backend/` | Java Lambdas, one Maven module per microservice (`services/backend/<service>/`), built with the Maven Wrapper (`./mvnw`). `services/backend/functions.json` registers every function. |
 | `services/db/` | The data model: the three service tables, the data lake zones and the marts, with keys, access patterns, and seeds. |
-| `devops/infrastructure/` | Terraform. It reads `services/backend/functions.json` to create Lambdas, routes and IAM; it does not list them by hand. |
+| `devops/` | Automation scripts in `documentation/`, `testing/`, `deployment/` and `monitoring/` (see `devops/README.md`). |
+| `devops/deployment/infrastructure/` | Terraform. It reads `services/backend/functions.json` to create Lambdas, routes and IAM; it does not list them by hand. |
 | `documents/` | The assignment (`documents/assignment.md`), `.drawio` diagrams, ADRs (`documents/adr/`), the vehicle states (`documents/vehicle-states.md`: which event and service control each change), and the contracts (`documents/contracts/`: `api.json`, `events.json`, `events.schema.json`). |
 
 Stack: Terraform, Java, Astro, Locust (Python load tests, named in assignment §15; location to be decided). Only serverless AWS services: Lambda, API Gateway (one HTTP API), Cognito, DynamoDB, SQS/SNS/EventBridge (with Pipes and Scheduler), Kinesis/Firehose, S3, Athena/Glue, CloudWatch. No EC2/ECS/RDS unless explicitly justified.
@@ -56,8 +57,8 @@ Run from the repo root. Run the checks of every layer you touched before calling
 | Function registry | `node .claude/skills/functions-registry/scripts/functions.mjs check` |
 | Registry tool | `node --test ".claude/skills/functions-registry/scripts/*.test.mjs"` |
 | Backend (Java) | `./mvnw test` inside `services/backend/` (`mvnw.cmd` on Windows) |
-| Infrastructure | `terraform -chdir=devops/infrastructure fmt -check -recursive`; `terraform -chdir=<stack> validate` for `bootstrap` and `envs/dev` (after `init -backend=false`); `terraform -chdir=devops/infrastructure/modules/<module> test` for each module |
-| Frontend | `npm --prefix frontend run build` (add the test script names here when `services/frontend/package.json` exists) |
+| Infrastructure | `terraform -chdir=devops/deployment/infrastructure fmt -check -recursive`; `terraform -chdir=<stack> validate` for `bootstrap` and `envs/dev` (after `init -backend=false`); `terraform -chdir=devops/deployment/infrastructure/modules/<module> test` for each module |
+| Frontend | `npm --prefix services/frontend run build` (add the test script names here when `services/frontend/package.json` exists) |
 
 `node --test` only covers the registry tool; backend tests are Java.
 
@@ -70,7 +71,7 @@ Run from the repo root. Run the checks of every layer you touched before calling
 
 ## Known pitfalls
 - **Target environment** (ADR-0001): the same Terraform runs on AWS Emulator (local development, `target = "emulator"`) and on AWS (Academy or real). AWS Academy cannot create IAM roles: use `LabRole`. LocalStack Hobby has no HTTP API, so it is not used.
-- **Terraform state** (ADR-0001) lives in each person's own S3 bucket (`devops/infrastructure/bootstrap`); never commit it.
+- **Terraform state** (ADR-0001) lives in each person's own S3 bucket (`devops/deployment/infrastructure/bootstrap`); never commit it.
 - **Lambdas** (ADR-0002): one per handler. Names have at most 32 characters (AWS allows 64 with the prefix). Triggers call the alias `live`, never the bare function, or SnapStart has no effect. A handler is the Java class/method Lambda runs; not every handler is an HTTP endpoint.
 - **API Gateway** HTTP APIs time out after 30 s; long jobs must be asynchronous.
 

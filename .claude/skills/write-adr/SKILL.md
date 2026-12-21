@@ -32,7 +32,7 @@ workaround. If in doubt: would you defend it in the defense with one sentence? T
 
 1. **Understand the decision.** If it is not clear from the code, the chat or `git log`, **ask** the user what
    was decided and why. Do not invent a decision or a reason: if it is only a proposal, the status is `Proposed`.
-2. **Gather real evidence.** Open the affected files (`devops/infrastructure/`, `services/backend/functions.json`, `services/db/`).
+2. **Gather real evidence.** Open the affected files (`devops/deployment/infrastructure/`, `services/backend/functions.json`, `services/db/`).
    Every claim about the system must be checkable there; figures (cost, latency, AWS Academy limits) carry a
    unit and an origin, or are marked as estimates.
 3. **Copy `template.md`** to `documents/adr/NNNN-...md` and fill it in. See `example.md` for the level of detail.
@@ -59,7 +59,7 @@ already decided: check `documents/adr/README.md` first. For the rest, ask the te
 
 | Topic | Typical alternatives | What it touches |
 |---|---|---|
-| Event bus and queues | EventBridge + SQS per consumer, SNS + SQS, Kafka | `functions.json` (`consumes`), `devops/infrastructure/` |
+| Event bus and queues | EventBridge + SQS per consumer, SNS + SQS, Kafka | `functions.json` (`consumes`), `devops/deployment/infrastructure/` |
 | Where everything runs and is deployed | AWS Academy, real AWS, AWS Emulator (decided: ADR-0001) | everything; conditions IAM (`LabRole`) |
 | One Lambda per route or per service | one per handler, one per microservice | `functions.json`, packaging |
 | Java cold start | SnapStart, Micronaut/GraalVM, more memory | `services/backend/`, `memoryMb` |

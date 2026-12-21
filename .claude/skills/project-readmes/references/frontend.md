@@ -18,7 +18,7 @@ Sections:
    and dashboard). If routes change, this table changes.
 5. **Mobile performance**: JavaScript budget, island hydration (`client:visible`/`idle`), optimized images,
    fonts. What is measured (mobile Lighthouse) and the latest figure.
-6. **Deploy**: what is published (static files on S3 + CloudFront) and the link to `devops/infrastructure/README.md`.
+6. **Deploy**: what is published (static files on S3 + CloudFront) and the link to `devops/deployment/infrastructure/README.md`.
    Include the hosting rewrite rule if there are dynamic routes.
 7. **Pending**.
 

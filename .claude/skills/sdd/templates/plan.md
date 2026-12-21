@@ -11,7 +11,7 @@
 |---|---|
 | services/backend/<service> | |
 | services/db/ | |
-| devops/infrastructure/ | |
+| devops/deployment/infrastructure/ | |
 | services/frontend/ | |
 | documents/ | |
 

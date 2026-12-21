@@ -1,4 +1,4 @@
-# devops/infrastructure/README.md
+# devops/deployment/infrastructure/README.md
 
 Title: `# infrastructure — deployment with Terraform`. Opening: which environment is the target (see the ADR on
 the environment) and why.

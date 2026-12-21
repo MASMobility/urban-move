@@ -7,7 +7,7 @@ Sections, in this order (skip the ones that do not apply yet):
 
 1. **Title and opening paragraph.** What UrbanMove is, that it is the final project of Cloud Computing, and that
    it is 100% serverless on AWS.
-2. **Folder map** in a code block, one line per folder (`services/frontend/`, `services/backend/`, `services/db/`, `devops/infrastructure/`,
+2. **Folder map** in a code block, one line per folder (`services/frontend/`, `services/backend/`, `services/db/`, `devops/deployment/infrastructure/`,
    `documents/`), and one sentence: every folder has its own README so it can be shown on its own.
 3. **Prerequisites** (the version table already exists; keep it up to date) and **Credentials** (never in the repo).
 4. **Run locally**: the minimal, reasonable flow of commands (the statement asks for a single one). Include

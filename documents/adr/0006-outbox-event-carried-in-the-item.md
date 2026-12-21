@@ -66,8 +66,8 @@ which events it causes, and it costs no extra function.
 
 ## Where it shows in the code
 
-- `devops/infrastructure/modules/outbox_pipe/`: the Pipe, its filter (records with `outbox.detailType`), input template, DLQ
+- `devops/deployment/infrastructure/modules/outbox_pipe/`: the Pipe, its filter (records with `outbox.detailType`), input template, DLQ
   and alarm.
-- `devops/infrastructure/stack/tables.tf`: `module "table"` (with TTL on `ttl`) and `module "outbox"` for `reservations`,
+- `devops/deployment/infrastructure/stack/tables.tf`: `module "table"` (with TTL on `ttl`) and `module "outbox"` for `reservations`,
   `maintenance-orders` and `relocation-orders`.
 - `services/db/README.md`: the format of the event items and the writes that use them.
