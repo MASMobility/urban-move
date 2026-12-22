@@ -63,6 +63,7 @@ How to write here (so merges do not clash):
 - 2026-12-09 (Sergio): docs/terraform-base-environment.drawio has no Kinesis/Firehose, Scheduler or Pipes yet; add them (and label "Service tables" as the 3 tables of ADR-0004) as their TF cards land.
 - 2026-12-10 (Sergio): TF-10 wires the `data-platform-build-*` consumers with `mart_builder`; IAM from `uses` for consumers lands with TF-06/07/10.
 - 2026-12-13 (Alejandra): known fixes left on purpose for later, with their reasons, are in `docs/terraform-cleanup.md` ("Fixes that do change behaviour"); the two that block the first Java service are wiring the HTTP routes in `stack` and accepting or changing ADR-0002.
+- 2026-12-22 (Sergio): with the first Java handler create `services/pom.xml` (parent), `services/mvnw` and the CI job `./mvnw test`; the jar rules (one shaded jar per service at `target/<service>.jar`, which Terraform expects) are in "Packaging" of `services/README.md`.
 
 ## Deferred (not done on purpose: implement when we know more about AWS and Terraform)
 The agent harness (skills, SDD agents, registry check, memory, CI file) is enough for now. Everything below waits.

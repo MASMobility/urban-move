@@ -81,6 +81,20 @@ The Pipe (`devops/deployment/infrastructure/modules/outbox_pipe`) forwards only 
 `urbanmove.<table>`. Business items never carry `outbox`, and event items never carry `userId` or `status`, so the
 indexes do not see them.
 
+## Packaging
+
+- **One Maven build for all services:** `services/pom.xml` is the parent (aggregator) and `services/mvnw` the only
+  Maven Wrapper; each microservice is a `<module>` of it, with `artifactId` equal to its folder name
+  (`reservations`, `maintenance-orders`...). `./mvnw test` and `./mvnw package` run from `services/`.
+- **One jar per service, with its dependencies:** each module builds a single self-contained jar (for example with
+  `maven-shade-plugin`), because Lambda loads only that file. All of a service's handlers go in the same jar.
+- **Fixed jar name:** `<finalName>${project.artifactId}</finalName>`, so the jar is `services/<service>/target/<service>.jar`.
+  Terraform reads it from there (`devops/deployment/infrastructure/stack/consumers.tf`); Maven's default name
+  (`<artifactId>-<version>.jar`) breaks the deployment.
+- **Java 21**, no heavy frameworks (cold start; SnapStart is described below). Versions and plugins are set once in
+  the parent `pom.xml`.
+- `services/frontend/` is not a Maven module: it builds with `npm` (see its README).
+
 ## Writing handlers for SnapStart
 
 On AWS every Lambda starts from a snapshot of its initialized code (SnapStart, see `devops/deployment/infrastructure/README.md`), and
@@ -336,3 +350,8 @@ Generated from `functions.json` (`node .claude/skills/functions-registry/scripts
 | `VehicleWithdrawnForMaintenance` | `maintenance-orders-create`, `maintenance-orders-detect`, `maintenance-orders-check-mileage` | `reservations-compensate`, `notifications-dispatch`, `data-platform-ingest`, `data-platform-build-fleet-mart` |
 | `ZoneChanged` | `zones-upsert-zone`, `zones-delete-zone` | `data-platform-ingest`, `data-platform-build-zone-catalog` |
 <!-- functions:events:end -->
+
+## Pending
+
+- `services/pom.xml` (parent), `services/mvnw` and the first module, created with the first handler (see "Packaging").
+- A CI job that runs `./mvnw test` from `services/` once the parent `pom.xml` exists.

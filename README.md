@@ -28,7 +28,7 @@ The whole team must have the same versions. Check with the commands in the last 
 |---|---|---|---|---|
 | Git | >= 2.40 | version control | `winget install Git.Git` / `brew install git` / `apt install git` | `git --version` |
 | JDK | 21 (Temurin) | Java Lambdas | `winget install EclipseAdoptium.Temurin.21.JDK` / `brew install --cask temurin@21` / `apt install openjdk-21-jdk` | `java -version` |
-| Maven | *do not install* | use the wrapper `./mvnw` (`mvnw.cmd` on Windows) committed in each module | n/a | `./mvnw -v` |
+| Maven | *do not install* | use the wrapper `./mvnw` (`mvnw.cmd` on Windows) committed once in `services/`, next to the parent `pom.xml` | n/a | `./mvnw -v` |
 | Terraform | >= 1.10 | infrastructure as code | `winget install Hashicorp.Terraform` / `brew install terraform` / see releases.hashicorp.com | `terraform -version` |
 | AWS CLI | v2 | credentials and manual tests | `winget install Amazon.AWSCLI` / `brew install awscli` | `aws --version` |
 | Node.js | >= 22.20 | frontend (Astro) and skills CLI | `winget install OpenJS.NodeJS.LTS` / `brew install node` | `node -v` |
