@@ -1,6 +1,6 @@
 locals {
   implemented_functions = {
-    for f in jsondecode(file("${path.module}/../../../../services/backend/functions.json")).functions :
+    for f in jsondecode(file("${path.module}/../../../../services/functions.json")).functions :
     f.name => f if f.status == "implemented"
   }
 
@@ -33,7 +33,7 @@ module "consumer" {
   function = {
     name                 = "${local.name_prefix}-${each.key}"
     handler              = each.value.handler
-    package_file         = "${path.module}/../../../../services/backend/${each.value.service}/target/${each.value.service}.jar"
+    package_file         = "${path.module}/../../../../services/${each.value.service}/target/${each.value.service}.jar"
     memory_mb            = try(each.value.memoryMb, 512)
     timeout_seconds      = try(each.value.timeoutSeconds, 15)
     reserved_concurrency = try(each.value.reservedConcurrency, -1)

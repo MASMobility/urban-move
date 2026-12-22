@@ -1,13 +1,13 @@
 {
-  "$comment": "One Lambda per handler. Derived from documents/contracts/api.json (HTTP routes: x-roles, x-reads-marts, x-emits-events) and documents/contracts/events.json (consumers), as designed in the architecture repository. POST /telemetry/readings is not here: it is an HTTP API -> Kinesis PutRecord integration (ADR-0005). This list is consumed by packaging, Terraform and the tables of services/backend/README.md. Validate it with `node .claude/skills/functions-registry/scripts/functions.mjs check`. `status: planned` = designed but without a handler yet.",
+  "$comment": "One Lambda per handler. Derived from documents/contracts/api.json (HTTP routes: x-roles, x-reads-marts, x-emits-events) and documents/contracts/events.json (consumers), as designed in the architecture repository. POST /telemetry/readings is not here: it is an HTTP API -> Kinesis PutRecord integration (ADR-0005). This list is consumed by packaging, Terraform and the tables of services/README.md. Validate it with `node .claude/skills/functions-registry/scripts/functions.mjs check`. `status: planned` = designed but without a handler yet.",
   "functions": [
     {
       "name": "identity-register-user",
       "service": "identity",
       "status": "planned",
       "description": "Register a new user.",
-      "entry": "identity/src/main/java/com/urbanmove/identity/RegisterUserHandler.java",
-      "handler": "com.urbanmove.identity.RegisterUserHandler::handleRequest",
+      "entry": "identity/src/main/java/com/urbanmove/identity/adapters/in/RegisterUserHandler.java",
+      "handler": "com.urbanmove.identity.adapters.in.RegisterUserHandler::handleRequest",
       "trigger": {
         "type": "http",
         "method": "POST",
@@ -29,8 +29,8 @@
       "service": "identity",
       "status": "planned",
       "description": "Confirm a new account with the emailed code.",
-      "entry": "identity/src/main/java/com/urbanmove/identity/ConfirmRegistrationHandler.java",
-      "handler": "com.urbanmove.identity.ConfirmRegistrationHandler::handleRequest",
+      "entry": "identity/src/main/java/com/urbanmove/identity/adapters/in/ConfirmRegistrationHandler.java",
+      "handler": "com.urbanmove.identity.adapters.in.ConfirmRegistrationHandler::handleRequest",
       "trigger": {
         "type": "http",
         "method": "POST",
@@ -52,8 +52,8 @@
       "service": "identity",
       "status": "planned",
       "description": "Log in with email and password (first step).",
-      "entry": "identity/src/main/java/com/urbanmove/identity/LoginHandler.java",
-      "handler": "com.urbanmove.identity.LoginHandler::handleRequest",
+      "entry": "identity/src/main/java/com/urbanmove/identity/adapters/in/LoginHandler.java",
+      "handler": "com.urbanmove.identity.adapters.in.LoginHandler::handleRequest",
       "trigger": {
         "type": "http",
         "method": "POST",
@@ -75,8 +75,8 @@
       "service": "identity",
       "status": "planned",
       "description": "Log in, second step: send the authenticator code.",
-      "entry": "identity/src/main/java/com/urbanmove/identity/CompleteMfaLoginHandler.java",
-      "handler": "com.urbanmove.identity.CompleteMfaLoginHandler::handleRequest",
+      "entry": "identity/src/main/java/com/urbanmove/identity/adapters/in/CompleteMfaLoginHandler.java",
+      "handler": "com.urbanmove.identity.adapters.in.CompleteMfaLoginHandler::handleRequest",
       "trigger": {
         "type": "http",
         "method": "POST",
@@ -98,8 +98,8 @@
       "service": "identity",
       "status": "planned",
       "description": "Get the secret to enrol an authenticator app.",
-      "entry": "identity/src/main/java/com/urbanmove/identity/StartMfaSetupHandler.java",
-      "handler": "com.urbanmove.identity.StartMfaSetupHandler::handleRequest",
+      "entry": "identity/src/main/java/com/urbanmove/identity/adapters/in/StartMfaSetupHandler.java",
+      "handler": "com.urbanmove.identity.adapters.in.StartMfaSetupHandler::handleRequest",
       "trigger": {
         "type": "http",
         "method": "POST",
@@ -121,8 +121,8 @@
       "service": "identity",
       "status": "planned",
       "description": "Confirm the enrolment with a first code and finish logging in.",
-      "entry": "identity/src/main/java/com/urbanmove/identity/VerifyMfaSetupHandler.java",
-      "handler": "com.urbanmove.identity.VerifyMfaSetupHandler::handleRequest",
+      "entry": "identity/src/main/java/com/urbanmove/identity/adapters/in/VerifyMfaSetupHandler.java",
+      "handler": "com.urbanmove.identity.adapters.in.VerifyMfaSetupHandler::handleRequest",
       "trigger": {
         "type": "http",
         "method": "POST",
@@ -144,8 +144,8 @@
       "service": "identity",
       "status": "planned",
       "description": "Get new tokens from a refresh token.",
-      "entry": "identity/src/main/java/com/urbanmove/identity/RefreshSessionHandler.java",
-      "handler": "com.urbanmove.identity.RefreshSessionHandler::handleRequest",
+      "entry": "identity/src/main/java/com/urbanmove/identity/adapters/in/RefreshSessionHandler.java",
+      "handler": "com.urbanmove.identity.adapters.in.RefreshSessionHandler::handleRequest",
       "trigger": {
         "type": "http",
         "method": "POST",
@@ -167,8 +167,8 @@
       "service": "identity",
       "status": "planned",
       "description": "Log out and revoke the session.",
-      "entry": "identity/src/main/java/com/urbanmove/identity/LogoutHandler.java",
-      "handler": "com.urbanmove.identity.LogoutHandler::handleRequest",
+      "entry": "identity/src/main/java/com/urbanmove/identity/adapters/in/LogoutHandler.java",
+      "handler": "com.urbanmove.identity.adapters.in.LogoutHandler::handleRequest",
       "trigger": {
         "type": "http",
         "method": "POST",
@@ -192,8 +192,8 @@
       "service": "identity",
       "status": "planned",
       "description": "Current user's id and roles.",
-      "entry": "identity/src/main/java/com/urbanmove/identity/GetCurrentUserHandler.java",
-      "handler": "com.urbanmove.identity.GetCurrentUserHandler::handleRequest",
+      "entry": "identity/src/main/java/com/urbanmove/identity/adapters/in/GetCurrentUserHandler.java",
+      "handler": "com.urbanmove.identity.adapters.in.GetCurrentUserHandler::handleRequest",
       "trigger": {
         "type": "http",
         "method": "GET",
@@ -217,8 +217,8 @@
       "service": "identity",
       "status": "planned",
       "description": "Put a user in a Cognito group.",
-      "entry": "identity/src/main/java/com/urbanmove/identity/SetUserRoleHandler.java",
-      "handler": "com.urbanmove.identity.SetUserRoleHandler::handleRequest",
+      "entry": "identity/src/main/java/com/urbanmove/identity/adapters/in/SetUserRoleHandler.java",
+      "handler": "com.urbanmove.identity.adapters.in.SetUserRoleHandler::handleRequest",
       "trigger": {
         "type": "http",
         "method": "PUT",
@@ -240,8 +240,8 @@
       "service": "profiles",
       "status": "planned",
       "description": "Get my profile.",
-      "entry": "profiles/src/main/java/com/urbanmove/profiles/GetMyProfileHandler.java",
-      "handler": "com.urbanmove.profiles.GetMyProfileHandler::handleRequest",
+      "entry": "profiles/src/main/java/com/urbanmove/profiles/adapters/in/GetMyProfileHandler.java",
+      "handler": "com.urbanmove.profiles.adapters.in.GetMyProfileHandler::handleRequest",
       "trigger": {
         "type": "http",
         "method": "GET",
@@ -270,8 +270,8 @@
       "service": "profiles",
       "status": "planned",
       "description": "Update my profile.",
-      "entry": "profiles/src/main/java/com/urbanmove/profiles/UpdateMyProfileHandler.java",
-      "handler": "com.urbanmove.profiles.UpdateMyProfileHandler::handleRequest",
+      "entry": "profiles/src/main/java/com/urbanmove/profiles/adapters/in/UpdateMyProfileHandler.java",
+      "handler": "com.urbanmove.profiles.adapters.in.UpdateMyProfileHandler::handleRequest",
       "trigger": {
         "type": "http",
         "method": "PATCH",
@@ -298,8 +298,8 @@
       "service": "profiles",
       "status": "planned",
       "description": "Deactivate my account (logical delete).",
-      "entry": "profiles/src/main/java/com/urbanmove/profiles/DeactivateMyProfileHandler.java",
-      "handler": "com.urbanmove.profiles.DeactivateMyProfileHandler::handleRequest",
+      "entry": "profiles/src/main/java/com/urbanmove/profiles/adapters/in/DeactivateMyProfileHandler.java",
+      "handler": "com.urbanmove.profiles.adapters.in.DeactivateMyProfileHandler::handleRequest",
       "trigger": {
         "type": "http",
         "method": "DELETE",
@@ -326,8 +326,8 @@
       "service": "profiles",
       "status": "planned",
       "description": "Get any user's profile.",
-      "entry": "profiles/src/main/java/com/urbanmove/profiles/GetProfileHandler.java",
-      "handler": "com.urbanmove.profiles.GetProfileHandler::handleRequest",
+      "entry": "profiles/src/main/java/com/urbanmove/profiles/adapters/in/GetProfileHandler.java",
+      "handler": "com.urbanmove.profiles.adapters.in.GetProfileHandler::handleRequest",
       "trigger": {
         "type": "http",
         "method": "GET",
@@ -354,8 +354,8 @@
       "service": "profiles",
       "status": "planned",
       "description": "Deactivate any user's account (logical delete).",
-      "entry": "profiles/src/main/java/com/urbanmove/profiles/DeactivateProfileHandler.java",
-      "handler": "com.urbanmove.profiles.DeactivateProfileHandler::handleRequest",
+      "entry": "profiles/src/main/java/com/urbanmove/profiles/adapters/in/DeactivateProfileHandler.java",
+      "handler": "com.urbanmove.profiles.adapters.in.DeactivateProfileHandler::handleRequest",
       "trigger": {
         "type": "http",
         "method": "DELETE",
@@ -385,8 +385,8 @@
       "service": "zones",
       "status": "planned",
       "description": "List operating areas and parking zones, with their restrictions.",
-      "entry": "zones/src/main/java/com/urbanmove/zones/ListZonesHandler.java",
-      "handler": "com.urbanmove.zones.ListZonesHandler::handleRequest",
+      "entry": "zones/src/main/java/com/urbanmove/zones/adapters/in/ListZonesHandler.java",
+      "handler": "com.urbanmove.zones.adapters.in.ListZonesHandler::handleRequest",
       "trigger": {
         "type": "http",
         "method": "GET",
@@ -408,8 +408,8 @@
       "service": "zones",
       "status": "planned",
       "description": "Which zone a point is in, and whether a ride can end there.",
-      "entry": "zones/src/main/java/com/urbanmove/zones/LookupPositionHandler.java",
-      "handler": "com.urbanmove.zones.LookupPositionHandler::handleRequest",
+      "entry": "zones/src/main/java/com/urbanmove/zones/adapters/in/LookupPositionHandler.java",
+      "handler": "com.urbanmove.zones.adapters.in.LookupPositionHandler::handleRequest",
       "trigger": {
         "type": "http",
         "method": "GET",
@@ -431,8 +431,8 @@
       "service": "zones",
       "status": "planned",
       "description": "Get a zone.",
-      "entry": "zones/src/main/java/com/urbanmove/zones/GetZoneHandler.java",
-      "handler": "com.urbanmove.zones.GetZoneHandler::handleRequest",
+      "entry": "zones/src/main/java/com/urbanmove/zones/adapters/in/GetZoneHandler.java",
+      "handler": "com.urbanmove.zones.adapters.in.GetZoneHandler::handleRequest",
       "trigger": {
         "type": "http",
         "method": "GET",
@@ -454,8 +454,8 @@
       "service": "zones",
       "status": "planned",
       "description": "Create or replace a zone and its restrictions.",
-      "entry": "zones/src/main/java/com/urbanmove/zones/UpsertZoneHandler.java",
-      "handler": "com.urbanmove.zones.UpsertZoneHandler::handleRequest",
+      "entry": "zones/src/main/java/com/urbanmove/zones/adapters/in/UpsertZoneHandler.java",
+      "handler": "com.urbanmove.zones.adapters.in.UpsertZoneHandler::handleRequest",
       "trigger": {
         "type": "http",
         "method": "PUT",
@@ -480,8 +480,8 @@
       "service": "zones",
       "status": "planned",
       "description": "Delete a zone.",
-      "entry": "zones/src/main/java/com/urbanmove/zones/DeleteZoneHandler.java",
-      "handler": "com.urbanmove.zones.DeleteZoneHandler::handleRequest",
+      "entry": "zones/src/main/java/com/urbanmove/zones/adapters/in/DeleteZoneHandler.java",
+      "handler": "com.urbanmove.zones.adapters.in.DeleteZoneHandler::handleRequest",
       "trigger": {
         "type": "http",
         "method": "DELETE",
@@ -506,8 +506,8 @@
       "service": "inventory",
       "status": "planned",
       "description": "List fleet assets.",
-      "entry": "inventory/src/main/java/com/urbanmove/inventory/ListVehiclesHandler.java",
-      "handler": "com.urbanmove.inventory.ListVehiclesHandler::handleRequest",
+      "entry": "inventory/src/main/java/com/urbanmove/inventory/adapters/in/ListVehiclesHandler.java",
+      "handler": "com.urbanmove.inventory.adapters.in.ListVehiclesHandler::handleRequest",
       "trigger": {
         "type": "http",
         "method": "GET",
@@ -530,8 +530,8 @@
       "service": "inventory",
       "status": "planned",
       "description": "Get a vehicle asset.",
-      "entry": "inventory/src/main/java/com/urbanmove/inventory/GetVehicleHandler.java",
-      "handler": "com.urbanmove.inventory.GetVehicleHandler::handleRequest",
+      "entry": "inventory/src/main/java/com/urbanmove/inventory/adapters/in/GetVehicleHandler.java",
+      "handler": "com.urbanmove.inventory.adapters.in.GetVehicleHandler::handleRequest",
       "trigger": {
         "type": "http",
         "method": "GET",
@@ -554,8 +554,8 @@
       "service": "inventory",
       "status": "planned",
       "description": "Retire a vehicle from the fleet.",
-      "entry": "inventory/src/main/java/com/urbanmove/inventory/RetireVehicleHandler.java",
-      "handler": "com.urbanmove.inventory.RetireVehicleHandler::handleRequest",
+      "entry": "inventory/src/main/java/com/urbanmove/inventory/adapters/in/RetireVehicleHandler.java",
+      "handler": "com.urbanmove.inventory.adapters.in.RetireVehicleHandler::handleRequest",
       "trigger": {
         "type": "http",
         "method": "POST",
@@ -580,8 +580,8 @@
       "service": "availability",
       "status": "planned",
       "description": "Search the fleet by operational status or condition.",
-      "entry": "availability/src/main/java/com/urbanmove/availability/ListFleetStateHandler.java",
-      "handler": "com.urbanmove.availability.ListFleetStateHandler::handleRequest",
+      "entry": "availability/src/main/java/com/urbanmove/availability/adapters/in/ListFleetStateHandler.java",
+      "handler": "com.urbanmove.availability.adapters.in.ListFleetStateHandler::handleRequest",
       "trigger": {
         "type": "http",
         "method": "GET",
@@ -609,8 +609,8 @@
       "service": "availability",
       "status": "planned",
       "description": "Get a vehicle's current state.",
-      "entry": "availability/src/main/java/com/urbanmove/availability/GetVehicleAvailabilityHandler.java",
-      "handler": "com.urbanmove.availability.GetVehicleAvailabilityHandler::handleRequest",
+      "entry": "availability/src/main/java/com/urbanmove/availability/adapters/in/GetVehicleAvailabilityHandler.java",
+      "handler": "com.urbanmove.availability.adapters.in.GetVehicleAvailabilityHandler::handleRequest",
       "trigger": {
         "type": "http",
         "method": "GET",
@@ -634,8 +634,8 @@
       "service": "availability",
       "status": "planned",
       "description": "Take a vehicle off the street without a task, or put it back.",
-      "entry": "availability/src/main/java/com/urbanmove/availability/ChangeVehicleStatusHandler.java",
-      "handler": "com.urbanmove.availability.ChangeVehicleStatusHandler::handleRequest",
+      "entry": "availability/src/main/java/com/urbanmove/availability/adapters/in/ChangeVehicleStatusHandler.java",
+      "handler": "com.urbanmove.availability.adapters.in.ChangeVehicleStatusHandler::handleRequest",
       "trigger": {
         "type": "http",
         "method": "PUT",
@@ -661,8 +661,8 @@
       "service": "availability",
       "status": "planned",
       "description": "Free vehicles per parking zone.",
-      "entry": "availability/src/main/java/com/urbanmove/availability/ListZoneAvailabilityHandler.java",
-      "handler": "com.urbanmove.availability.ListZoneAvailabilityHandler::handleRequest",
+      "entry": "availability/src/main/java/com/urbanmove/availability/adapters/in/ListZoneAvailabilityHandler.java",
+      "handler": "com.urbanmove.availability.adapters.in.ListZoneAvailabilityHandler::handleRequest",
       "trigger": {
         "type": "http",
         "method": "GET",
@@ -686,8 +686,8 @@
       "service": "availability",
       "status": "planned",
       "description": "Find free vehicles within a radius of a point.",
-      "entry": "availability/src/main/java/com/urbanmove/availability/SearchAvailableVehiclesHandler.java",
-      "handler": "com.urbanmove.availability.SearchAvailableVehiclesHandler::handleRequest",
+      "entry": "availability/src/main/java/com/urbanmove/availability/adapters/in/SearchAvailableVehiclesHandler.java",
+      "handler": "com.urbanmove.availability.adapters.in.SearchAvailableVehiclesHandler::handleRequest",
       "trigger": {
         "type": "http",
         "method": "GET",
@@ -716,8 +716,8 @@
       "service": "telemetry",
       "status": "planned",
       "description": "Latest battery, location and kilometres of a vehicle.",
-      "entry": "telemetry/src/main/java/com/urbanmove/telemetry/GetVehicleTelemetryHandler.java",
-      "handler": "com.urbanmove.telemetry.GetVehicleTelemetryHandler::handleRequest",
+      "entry": "telemetry/src/main/java/com/urbanmove/telemetry/adapters/in/GetVehicleTelemetryHandler.java",
+      "handler": "com.urbanmove.telemetry.adapters.in.GetVehicleTelemetryHandler::handleRequest",
       "trigger": {
         "type": "http",
         "method": "GET",
@@ -740,8 +740,8 @@
       "service": "telemetry",
       "status": "planned",
       "description": "Latest battery level of a vehicle.",
-      "entry": "telemetry/src/main/java/com/urbanmove/telemetry/GetVehicleBatteryHandler.java",
-      "handler": "com.urbanmove.telemetry.GetVehicleBatteryHandler::handleRequest",
+      "entry": "telemetry/src/main/java/com/urbanmove/telemetry/adapters/in/GetVehicleBatteryHandler.java",
+      "handler": "com.urbanmove.telemetry.adapters.in.GetVehicleBatteryHandler::handleRequest",
       "trigger": {
         "type": "http",
         "method": "GET",
@@ -765,8 +765,8 @@
       "service": "reservations",
       "status": "planned",
       "description": "Reserve a vehicle.",
-      "entry": "reservations/src/main/java/com/urbanmove/reservations/CreateReservationHandler.java",
-      "handler": "com.urbanmove.reservations.CreateReservationHandler::handleRequest",
+      "entry": "reservations/src/main/java/com/urbanmove/reservations/adapters/in/CreateReservationHandler.java",
+      "handler": "com.urbanmove.reservations.adapters.in.CreateReservationHandler::handleRequest",
       "trigger": {
         "type": "http",
         "method": "POST",
@@ -801,8 +801,8 @@
       "service": "reservations",
       "status": "planned",
       "description": "My reservations in progress.",
-      "entry": "reservations/src/main/java/com/urbanmove/reservations/GetActiveReservationsHandler.java",
-      "handler": "com.urbanmove.reservations.GetActiveReservationsHandler::handleRequest",
+      "entry": "reservations/src/main/java/com/urbanmove/reservations/adapters/in/GetActiveReservationsHandler.java",
+      "handler": "com.urbanmove.reservations.adapters.in.GetActiveReservationsHandler::handleRequest",
       "trigger": {
         "type": "http",
         "method": "GET",
@@ -824,8 +824,8 @@
       "service": "reservations",
       "status": "planned",
       "description": "Confirm a pending reservation.",
-      "entry": "reservations/src/main/java/com/urbanmove/reservations/ConfirmReservationHandler.java",
-      "handler": "com.urbanmove.reservations.ConfirmReservationHandler::handleRequest",
+      "entry": "reservations/src/main/java/com/urbanmove/reservations/adapters/in/ConfirmReservationHandler.java",
+      "handler": "com.urbanmove.reservations.adapters.in.ConfirmReservationHandler::handleRequest",
       "trigger": {
         "type": "http",
         "method": "POST",
@@ -855,8 +855,8 @@
       "service": "reservations",
       "status": "planned",
       "description": "Cancel a reservation.",
-      "entry": "reservations/src/main/java/com/urbanmove/reservations/CancelReservationHandler.java",
-      "handler": "com.urbanmove.reservations.CancelReservationHandler::handleRequest",
+      "entry": "reservations/src/main/java/com/urbanmove/reservations/adapters/in/CancelReservationHandler.java",
+      "handler": "com.urbanmove.reservations.adapters.in.CancelReservationHandler::handleRequest",
       "trigger": {
         "type": "http",
         "method": "POST",
@@ -886,8 +886,8 @@
       "service": "rides",
       "status": "planned",
       "description": "Start a ride from a reservation.",
-      "entry": "rides/src/main/java/com/urbanmove/rides/StartRideHandler.java",
-      "handler": "com.urbanmove.rides.StartRideHandler::handleRequest",
+      "entry": "rides/src/main/java/com/urbanmove/rides/adapters/in/StartRideHandler.java",
+      "handler": "com.urbanmove.rides.adapters.in.StartRideHandler::handleRequest",
       "trigger": {
         "type": "http",
         "method": "POST",
@@ -917,8 +917,8 @@
       "service": "rides",
       "status": "planned",
       "description": "My rides in progress.",
-      "entry": "rides/src/main/java/com/urbanmove/rides/GetActiveRidesHandler.java",
-      "handler": "com.urbanmove.rides.GetActiveRidesHandler::handleRequest",
+      "entry": "rides/src/main/java/com/urbanmove/rides/adapters/in/GetActiveRidesHandler.java",
+      "handler": "com.urbanmove.rides.adapters.in.GetActiveRidesHandler::handleRequest",
       "trigger": {
         "type": "http",
         "method": "GET",
@@ -940,8 +940,8 @@
       "service": "rides",
       "status": "planned",
       "description": "Finish a ride.",
-      "entry": "rides/src/main/java/com/urbanmove/rides/FinishRideHandler.java",
-      "handler": "com.urbanmove.rides.FinishRideHandler::handleRequest",
+      "entry": "rides/src/main/java/com/urbanmove/rides/adapters/in/FinishRideHandler.java",
+      "handler": "com.urbanmove.rides.adapters.in.FinishRideHandler::handleRequest",
       "trigger": {
         "type": "http",
         "method": "POST",
@@ -976,8 +976,8 @@
       "service": "history",
       "status": "planned",
       "description": "My rides, open and finished.",
-      "entry": "history/src/main/java/com/urbanmove/history/GetMyRideHistoryHandler.java",
-      "handler": "com.urbanmove.history.GetMyRideHistoryHandler::handleRequest",
+      "entry": "history/src/main/java/com/urbanmove/history/adapters/in/GetMyRideHistoryHandler.java",
+      "handler": "com.urbanmove.history.adapters.in.GetMyRideHistoryHandler::handleRequest",
       "trigger": {
         "type": "http",
         "method": "GET",
@@ -1004,8 +1004,8 @@
       "service": "history",
       "status": "planned",
       "description": "Get an open or finished ride.",
-      "entry": "history/src/main/java/com/urbanmove/history/GetRideHandler.java",
-      "handler": "com.urbanmove.history.GetRideHandler::handleRequest",
+      "entry": "history/src/main/java/com/urbanmove/history/adapters/in/GetRideHandler.java",
+      "handler": "com.urbanmove.history.adapters.in.GetRideHandler::handleRequest",
       "trigger": {
         "type": "http",
         "method": "GET",
@@ -1028,8 +1028,8 @@
       "service": "history",
       "status": "planned",
       "description": "My reservations, current and past.",
-      "entry": "history/src/main/java/com/urbanmove/history/GetMyReservationHistoryHandler.java",
-      "handler": "com.urbanmove.history.GetMyReservationHistoryHandler::handleRequest",
+      "entry": "history/src/main/java/com/urbanmove/history/adapters/in/GetMyReservationHistoryHandler.java",
+      "handler": "com.urbanmove.history.adapters.in.GetMyReservationHistoryHandler::handleRequest",
       "trigger": {
         "type": "http",
         "method": "GET",
@@ -1051,8 +1051,8 @@
       "service": "history",
       "status": "planned",
       "description": "Get a reservation.",
-      "entry": "history/src/main/java/com/urbanmove/history/GetReservationHandler.java",
-      "handler": "com.urbanmove.history.GetReservationHandler::handleRequest",
+      "entry": "history/src/main/java/com/urbanmove/history/adapters/in/GetReservationHandler.java",
+      "handler": "com.urbanmove.history.adapters.in.GetReservationHandler::handleRequest",
       "trigger": {
         "type": "http",
         "method": "GET",
@@ -1075,8 +1075,8 @@
       "service": "history",
       "status": "planned",
       "description": "Reservations of a specific user.",
-      "entry": "history/src/main/java/com/urbanmove/history/GetUserReservationHistoryHandler.java",
-      "handler": "com.urbanmove.history.GetUserReservationHistoryHandler::handleRequest",
+      "entry": "history/src/main/java/com/urbanmove/history/adapters/in/GetUserReservationHistoryHandler.java",
+      "handler": "com.urbanmove.history.adapters.in.GetUserReservationHistoryHandler::handleRequest",
       "trigger": {
         "type": "http",
         "method": "GET",
@@ -1098,8 +1098,8 @@
       "service": "history",
       "status": "planned",
       "description": "Rides of a specific user, open and finished.",
-      "entry": "history/src/main/java/com/urbanmove/history/GetUserRideHistoryHandler.java",
-      "handler": "com.urbanmove.history.GetUserRideHistoryHandler::handleRequest",
+      "entry": "history/src/main/java/com/urbanmove/history/adapters/in/GetUserRideHistoryHandler.java",
+      "handler": "com.urbanmove.history.adapters.in.GetUserRideHistoryHandler::handleRequest",
       "trigger": {
         "type": "http",
         "method": "GET",
@@ -1126,8 +1126,8 @@
       "service": "history",
       "status": "planned",
       "description": "Maintenance and operations timeline of a vehicle.",
-      "entry": "history/src/main/java/com/urbanmove/history/GetVehicleHistoryHandler.java",
-      "handler": "com.urbanmove.history.GetVehicleHistoryHandler::handleRequest",
+      "entry": "history/src/main/java/com/urbanmove/history/adapters/in/GetVehicleHistoryHandler.java",
+      "handler": "com.urbanmove.history.adapters.in.GetVehicleHistoryHandler::handleRequest",
       "trigger": {
         "type": "http",
         "method": "GET",
@@ -1160,8 +1160,8 @@
       "service": "history",
       "status": "planned",
       "description": "All maintenance orders, current and past.",
-      "entry": "history/src/main/java/com/urbanmove/history/ListMaintenanceOrdersHandler.java",
-      "handler": "com.urbanmove.history.ListMaintenanceOrdersHandler::handleRequest",
+      "entry": "history/src/main/java/com/urbanmove/history/adapters/in/ListMaintenanceOrdersHandler.java",
+      "handler": "com.urbanmove.history.adapters.in.ListMaintenanceOrdersHandler::handleRequest",
       "trigger": {
         "type": "http",
         "method": "GET",
@@ -1184,8 +1184,8 @@
       "service": "history",
       "status": "planned",
       "description": "Get a maintenance order.",
-      "entry": "history/src/main/java/com/urbanmove/history/GetMaintenanceOrderHandler.java",
-      "handler": "com.urbanmove.history.GetMaintenanceOrderHandler::handleRequest",
+      "entry": "history/src/main/java/com/urbanmove/history/adapters/in/GetMaintenanceOrderHandler.java",
+      "handler": "com.urbanmove.history.adapters.in.GetMaintenanceOrderHandler::handleRequest",
       "trigger": {
         "type": "http",
         "method": "GET",
@@ -1208,8 +1208,8 @@
       "service": "history",
       "status": "planned",
       "description": "All relocation orders, current and past.",
-      "entry": "history/src/main/java/com/urbanmove/history/ListRelocationOrdersHandler.java",
-      "handler": "com.urbanmove.history.ListRelocationOrdersHandler::handleRequest",
+      "entry": "history/src/main/java/com/urbanmove/history/adapters/in/ListRelocationOrdersHandler.java",
+      "handler": "com.urbanmove.history.adapters.in.ListRelocationOrdersHandler::handleRequest",
       "trigger": {
         "type": "http",
         "method": "GET",
@@ -1237,8 +1237,8 @@
       "service": "history",
       "status": "planned",
       "description": "Get a relocation order.",
-      "entry": "history/src/main/java/com/urbanmove/history/GetRelocationOrderHandler.java",
-      "handler": "com.urbanmove.history.GetRelocationOrderHandler::handleRequest",
+      "entry": "history/src/main/java/com/urbanmove/history/adapters/in/GetRelocationOrderHandler.java",
+      "handler": "com.urbanmove.history.adapters.in.GetRelocationOrderHandler::handleRequest",
       "trigger": {
         "type": "http",
         "method": "GET",
@@ -1261,8 +1261,8 @@
       "service": "history",
       "status": "planned",
       "description": "History of reported incidents.",
-      "entry": "history/src/main/java/com/urbanmove/history/GetIncidentHistoryHandler.java",
-      "handler": "com.urbanmove.history.GetIncidentHistoryHandler::handleRequest",
+      "entry": "history/src/main/java/com/urbanmove/history/adapters/in/GetIncidentHistoryHandler.java",
+      "handler": "com.urbanmove.history.adapters.in.GetIncidentHistoryHandler::handleRequest",
       "trigger": {
         "type": "http",
         "method": "GET",
@@ -1290,8 +1290,8 @@
       "service": "history",
       "status": "planned",
       "description": "Get a reported incident.",
-      "entry": "history/src/main/java/com/urbanmove/history/GetIncidentHandler.java",
-      "handler": "com.urbanmove.history.GetIncidentHandler::handleRequest",
+      "entry": "history/src/main/java/com/urbanmove/history/adapters/in/GetIncidentHandler.java",
+      "handler": "com.urbanmove.history.adapters.in.GetIncidentHandler::handleRequest",
       "trigger": {
         "type": "http",
         "method": "GET",
@@ -1319,8 +1319,8 @@
       "service": "incidents",
       "status": "planned",
       "description": "Report an incident with a vehicle.",
-      "entry": "incidents/src/main/java/com/urbanmove/incidents/ReportIncidentHandler.java",
-      "handler": "com.urbanmove.incidents.ReportIncidentHandler::handleRequest",
+      "entry": "incidents/src/main/java/com/urbanmove/incidents/adapters/in/ReportIncidentHandler.java",
+      "handler": "com.urbanmove.incidents.adapters.in.ReportIncidentHandler::handleRequest",
       "trigger": {
         "type": "http",
         "method": "POST",
@@ -1339,8 +1339,8 @@
       "service": "maintenance-orders",
       "status": "planned",
       "description": "Maintenance orders open or in progress.",
-      "entry": "maintenance-orders/src/main/java/com/urbanmove/maintenanceorders/ListActiveMaintenanceOrdersHandler.java",
-      "handler": "com.urbanmove.maintenanceorders.ListActiveMaintenanceOrdersHandler::handleRequest",
+      "entry": "maintenance-orders/src/main/java/com/urbanmove/maintenanceorders/adapters/in/ListActiveMaintenanceOrdersHandler.java",
+      "handler": "com.urbanmove.maintenanceorders.adapters.in.ListActiveMaintenanceOrdersHandler::handleRequest",
       "trigger": {
         "type": "http",
         "method": "GET",
@@ -1363,8 +1363,8 @@
       "service": "maintenance-orders",
       "status": "planned",
       "description": "Register a repair, recharge or maintenance task and withdraw the vehicle.",
-      "entry": "maintenance-orders/src/main/java/com/urbanmove/maintenanceorders/CreateMaintenanceOrderHandler.java",
-      "handler": "com.urbanmove.maintenanceorders.CreateMaintenanceOrderHandler::handleRequest",
+      "entry": "maintenance-orders/src/main/java/com/urbanmove/maintenanceorders/adapters/in/CreateMaintenanceOrderHandler.java",
+      "handler": "com.urbanmove.maintenanceorders.adapters.in.CreateMaintenanceOrderHandler::handleRequest",
       "trigger": {
         "type": "http",
         "method": "POST",
@@ -1400,8 +1400,8 @@
       "service": "maintenance-orders",
       "status": "planned",
       "description": "Assign, start or complete an order.",
-      "entry": "maintenance-orders/src/main/java/com/urbanmove/maintenanceorders/UpdateMaintenanceOrderHandler.java",
-      "handler": "com.urbanmove.maintenanceorders.UpdateMaintenanceOrderHandler::handleRequest",
+      "entry": "maintenance-orders/src/main/java/com/urbanmove/maintenanceorders/adapters/in/UpdateMaintenanceOrderHandler.java",
+      "handler": "com.urbanmove.maintenanceorders.adapters.in.UpdateMaintenanceOrderHandler::handleRequest",
       "trigger": {
         "type": "http",
         "method": "PATCH",
@@ -1428,8 +1428,8 @@
       "service": "relocation-orders",
       "status": "planned",
       "description": "Relocation orders pending, assigned or in progress.",
-      "entry": "relocation-orders/src/main/java/com/urbanmove/relocationorders/ListActiveRelocationOrdersHandler.java",
-      "handler": "com.urbanmove.relocationorders.ListActiveRelocationOrdersHandler::handleRequest",
+      "entry": "relocation-orders/src/main/java/com/urbanmove/relocationorders/adapters/in/ListActiveRelocationOrdersHandler.java",
+      "handler": "com.urbanmove.relocationorders.adapters.in.ListActiveRelocationOrdersHandler::handleRequest",
       "trigger": {
         "type": "http",
         "method": "GET",
@@ -1452,8 +1452,8 @@
       "service": "relocation-orders",
       "status": "planned",
       "description": "Create a relocation order manually.",
-      "entry": "relocation-orders/src/main/java/com/urbanmove/relocationorders/CreateRelocationOrderHandler.java",
-      "handler": "com.urbanmove.relocationorders.CreateRelocationOrderHandler::handleRequest",
+      "entry": "relocation-orders/src/main/java/com/urbanmove/relocationorders/adapters/in/CreateRelocationOrderHandler.java",
+      "handler": "com.urbanmove.relocationorders.adapters.in.CreateRelocationOrderHandler::handleRequest",
       "trigger": {
         "type": "http",
         "method": "POST",
@@ -1494,8 +1494,8 @@
       "service": "relocation-orders",
       "status": "planned",
       "description": "Assign a crew, start or complete an order.",
-      "entry": "relocation-orders/src/main/java/com/urbanmove/relocationorders/UpdateRelocationOrderHandler.java",
-      "handler": "com.urbanmove.relocationorders.UpdateRelocationOrderHandler::handleRequest",
+      "entry": "relocation-orders/src/main/java/com/urbanmove/relocationorders/adapters/in/UpdateRelocationOrderHandler.java",
+      "handler": "com.urbanmove.relocationorders.adapters.in.UpdateRelocationOrderHandler::handleRequest",
       "trigger": {
         "type": "http",
         "method": "PATCH",
@@ -1522,8 +1522,8 @@
       "service": "acquisitions",
       "status": "planned",
       "description": "Register purchased or otherwise incorporated vehicles.",
-      "entry": "acquisitions/src/main/java/com/urbanmove/acquisitions/RegisterAcquisitionHandler.java",
-      "handler": "com.urbanmove.acquisitions.RegisterAcquisitionHandler::handleRequest",
+      "entry": "acquisitions/src/main/java/com/urbanmove/acquisitions/adapters/in/RegisterAcquisitionHandler.java",
+      "handler": "com.urbanmove.acquisitions.adapters.in.RegisterAcquisitionHandler::handleRequest",
       "trigger": {
         "type": "http",
         "method": "POST",
@@ -1548,8 +1548,8 @@
       "service": "notifications",
       "status": "planned",
       "description": "Send a manual notification to users.",
-      "entry": "notifications/src/main/java/com/urbanmove/notifications/SendNotificationHandler.java",
-      "handler": "com.urbanmove.notifications.SendNotificationHandler::handleRequest",
+      "entry": "notifications/src/main/java/com/urbanmove/notifications/adapters/in/SendNotificationHandler.java",
+      "handler": "com.urbanmove.notifications.adapters.in.SendNotificationHandler::handleRequest",
       "trigger": {
         "type": "http",
         "method": "POST",
@@ -1581,8 +1581,8 @@
       "service": "notifications",
       "status": "planned",
       "description": "Register this phone for push notifications.",
-      "entry": "notifications/src/main/java/com/urbanmove/notifications/RegisterPushDeviceHandler.java",
-      "handler": "com.urbanmove.notifications.RegisterPushDeviceHandler::handleRequest",
+      "entry": "notifications/src/main/java/com/urbanmove/notifications/adapters/in/RegisterPushDeviceHandler.java",
+      "handler": "com.urbanmove.notifications.adapters.in.RegisterPushDeviceHandler::handleRequest",
       "trigger": {
         "type": "http",
         "method": "POST",
@@ -1611,8 +1611,8 @@
       "service": "notifications",
       "status": "planned",
       "description": "List my availability alerts.",
-      "entry": "notifications/src/main/java/com/urbanmove/notifications/ListMyAvailabilityAlertsHandler.java",
-      "handler": "com.urbanmove.notifications.ListMyAvailabilityAlertsHandler::handleRequest",
+      "entry": "notifications/src/main/java/com/urbanmove/notifications/adapters/in/ListMyAvailabilityAlertsHandler.java",
+      "handler": "com.urbanmove.notifications.adapters.in.ListMyAvailabilityAlertsHandler::handleRequest",
       "trigger": {
         "type": "http",
         "method": "GET",
@@ -1634,8 +1634,8 @@
       "service": "notifications",
       "status": "planned",
       "description": "Notify me when a vehicle becomes available in a parking zone.",
-      "entry": "notifications/src/main/java/com/urbanmove/notifications/CreateAvailabilityAlertHandler.java",
-      "handler": "com.urbanmove.notifications.CreateAvailabilityAlertHandler::handleRequest",
+      "entry": "notifications/src/main/java/com/urbanmove/notifications/adapters/in/CreateAvailabilityAlertHandler.java",
+      "handler": "com.urbanmove.notifications.adapters.in.CreateAvailabilityAlertHandler::handleRequest",
       "trigger": {
         "type": "http",
         "method": "POST",
@@ -1653,8 +1653,8 @@
       "service": "notifications",
       "status": "planned",
       "description": "Delete an availability alert.",
-      "entry": "notifications/src/main/java/com/urbanmove/notifications/DeleteAvailabilityAlertHandler.java",
-      "handler": "com.urbanmove.notifications.DeleteAvailabilityAlertHandler::handleRequest",
+      "entry": "notifications/src/main/java/com/urbanmove/notifications/adapters/in/DeleteAvailabilityAlertHandler.java",
+      "handler": "com.urbanmove.notifications.adapters.in.DeleteAvailabilityAlertHandler::handleRequest",
       "trigger": {
         "type": "http",
         "method": "DELETE",
@@ -1679,8 +1679,8 @@
       "service": "analytics",
       "status": "planned",
       "description": "Headline KPIs for a period.",
-      "entry": "analytics/src/main/java/com/urbanmove/analytics/GetKpisHandler.java",
-      "handler": "com.urbanmove.analytics.GetKpisHandler::handleRequest",
+      "entry": "analytics/src/main/java/com/urbanmove/analytics/adapters/in/GetKpisHandler.java",
+      "handler": "com.urbanmove.analytics.adapters.in.GetKpisHandler::handleRequest",
       "trigger": {
         "type": "http",
         "method": "GET",
@@ -1733,8 +1733,8 @@
       "service": "analytics",
       "status": "planned",
       "description": "Reservations, trips and supply per zone, hour and vehicle type.",
-      "entry": "analytics/src/main/java/com/urbanmove/analytics/GetDemandHandler.java",
-      "handler": "com.urbanmove.analytics.GetDemandHandler::handleRequest",
+      "entry": "analytics/src/main/java/com/urbanmove/analytics/adapters/in/GetDemandHandler.java",
+      "handler": "com.urbanmove.analytics.adapters.in.GetDemandHandler::handleRequest",
       "trigger": {
         "type": "http",
         "method": "GET",
@@ -1757,8 +1757,8 @@
       "service": "analytics",
       "status": "planned",
       "description": "Fleet status breakdown.",
-      "entry": "analytics/src/main/java/com/urbanmove/analytics/GetFleetHealthHandler.java",
-      "handler": "com.urbanmove.analytics.GetFleetHealthHandler::handleRequest",
+      "entry": "analytics/src/main/java/com/urbanmove/analytics/adapters/in/GetFleetHealthHandler.java",
+      "handler": "com.urbanmove.analytics.adapters.in.GetFleetHealthHandler::handleRequest",
       "trigger": {
         "type": "http",
         "method": "GET",
@@ -1786,8 +1786,8 @@
       "service": "analytics",
       "status": "planned",
       "description": "Busiest zone-to-zone flows.",
-      "entry": "analytics/src/main/java/com/urbanmove/analytics/GetZoneFlowsHandler.java",
-      "handler": "com.urbanmove.analytics.GetZoneFlowsHandler::handleRequest",
+      "entry": "analytics/src/main/java/com/urbanmove/analytics/adapters/in/GetZoneFlowsHandler.java",
+      "handler": "com.urbanmove.analytics.adapters.in.GetZoneFlowsHandler::handleRequest",
       "trigger": {
         "type": "http",
         "method": "GET",
@@ -1810,8 +1810,8 @@
       "service": "analytics",
       "status": "planned",
       "description": "Zones with surplus or shortage of vehicles right now.",
-      "entry": "analytics/src/main/java/com/urbanmove/analytics/GetZoneBalanceHandler.java",
-      "handler": "com.urbanmove.analytics.GetZoneBalanceHandler::handleRequest",
+      "entry": "analytics/src/main/java/com/urbanmove/analytics/adapters/in/GetZoneBalanceHandler.java",
+      "handler": "com.urbanmove.analytics.adapters.in.GetZoneBalanceHandler::handleRequest",
       "trigger": {
         "type": "http",
         "method": "GET",
@@ -1839,8 +1839,8 @@
       "service": "analytics",
       "status": "planned",
       "description": "Maintenance and relocation orders counted by status.",
-      "entry": "analytics/src/main/java/com/urbanmove/analytics/GetOrderSummaryHandler.java",
-      "handler": "com.urbanmove.analytics.GetOrderSummaryHandler::handleRequest",
+      "entry": "analytics/src/main/java/com/urbanmove/analytics/adapters/in/GetOrderSummaryHandler.java",
+      "handler": "com.urbanmove.analytics.adapters.in.GetOrderSummaryHandler::handleRequest",
       "trigger": {
         "type": "http",
         "method": "GET",
@@ -1868,8 +1868,8 @@
       "service": "analytics",
       "status": "planned",
       "description": "Status, recent failures and failed events per microservice.",
-      "entry": "analytics/src/main/java/com/urbanmove/analytics/GetSystemHealthHandler.java",
-      "handler": "com.urbanmove.analytics.GetSystemHealthHandler::handleRequest",
+      "entry": "analytics/src/main/java/com/urbanmove/analytics/adapters/in/GetSystemHealthHandler.java",
+      "handler": "com.urbanmove.analytics.adapters.in.GetSystemHealthHandler::handleRequest",
       "trigger": {
         "type": "http",
         "method": "GET",
@@ -1896,8 +1896,8 @@
       "service": "analytics",
       "status": "planned",
       "description": "Vandalism per zone.",
-      "entry": "analytics/src/main/java/com/urbanmove/analytics/GetVandalismByZoneHandler.java",
-      "handler": "com.urbanmove.analytics.GetVandalismByZoneHandler::handleRequest",
+      "entry": "analytics/src/main/java/com/urbanmove/analytics/adapters/in/GetVandalismByZoneHandler.java",
+      "handler": "com.urbanmove.analytics.adapters.in.GetVandalismByZoneHandler::handleRequest",
       "trigger": {
         "type": "http",
         "method": "GET",
@@ -1925,8 +1925,8 @@
       "service": "identity",
       "status": "planned",
       "description": "Cognito PostConfirmation trigger: adds the user to the users group and emits UserRegistered (userId only).",
-      "entry": "identity/src/main/java/com/urbanmove/identity/PostConfirmationHandler.java",
-      "handler": "com.urbanmove.identity.PostConfirmationHandler::handleRequest",
+      "entry": "identity/src/main/java/com/urbanmove/identity/adapters/in/PostConfirmationHandler.java",
+      "handler": "com.urbanmove.identity.adapters.in.PostConfirmationHandler::handleRequest",
       "trigger": {
         "type": "cognito",
         "event": "PostConfirmation"
@@ -1947,8 +1947,8 @@
       "service": "identity",
       "status": "planned",
       "description": "Disables the Cognito user and signs them out of every device when the profile is deactivated.",
-      "entry": "identity/src/main/java/com/urbanmove/identity/DisableUserOnDeactivationHandler.java",
-      "handler": "com.urbanmove.identity.DisableUserOnDeactivationHandler::handleRequest",
+      "entry": "identity/src/main/java/com/urbanmove/identity/adapters/in/DisableUserOnDeactivationHandler.java",
+      "handler": "com.urbanmove.identity.adapters.in.DisableUserOnDeactivationHandler::handleRequest",
       "trigger": {
         "type": "sqs",
         "queue": "identity-events"
@@ -1969,8 +1969,8 @@
       "service": "telemetry",
       "status": "planned",
       "description": "Lambda REQUEST authorizer for POST /telemetry/readings: checks the x-api-key header against the hashed device keys (result cached 300 s).",
-      "entry": "telemetry/src/main/java/com/urbanmove/telemetry/AuthorizeDeviceHandler.java",
-      "handler": "com.urbanmove.telemetry.AuthorizeDeviceHandler::handleRequest",
+      "entry": "telemetry/src/main/java/com/urbanmove/telemetry/adapters/in/AuthorizeDeviceHandler.java",
+      "handler": "com.urbanmove.telemetry.adapters.in.AuthorizeDeviceHandler::handleRequest",
       "trigger": {
         "type": "authorizer"
       },
@@ -1987,8 +1987,8 @@
       "service": "telemetry",
       "status": "planned",
       "description": "Judges each reading against the previous one and the open ride; emits VehicleBatteryLow or VehicleAnomalyDetected.",
-      "entry": "telemetry/src/main/java/com/urbanmove/telemetry/ApplyTelemetryRulesHandler.java",
-      "handler": "com.urbanmove.telemetry.ApplyTelemetryRulesHandler::handleRequest",
+      "entry": "telemetry/src/main/java/com/urbanmove/telemetry/adapters/in/ApplyTelemetryRulesHandler.java",
+      "handler": "com.urbanmove.telemetry.adapters.in.ApplyTelemetryRulesHandler::handleRequest",
       "trigger": {
         "type": "kinesis",
         "stream": "telemetry"
@@ -2023,8 +2023,8 @@
       "service": "reservations",
       "status": "planned",
       "description": "Called by Rides to start a ride: active (or, for ride-now, a new reservation) becomes converted; the item stays until RideFinished.",
-      "entry": "reservations/src/main/java/com/urbanmove/reservations/ConvertReservationHandler.java",
-      "handler": "com.urbanmove.reservations.ConvertReservationHandler::handleRequest",
+      "entry": "reservations/src/main/java/com/urbanmove/reservations/adapters/in/ConvertReservationHandler.java",
+      "handler": "com.urbanmove.reservations.adapters.in.ConvertReservationHandler::handleRequest",
       "trigger": {
         "type": "invoke"
       },
@@ -2055,8 +2055,8 @@
       "service": "reservations",
       "status": "planned",
       "description": "Invoked by the reservation's one-time schedule; releases the item only if it is still that reservation and it has expired.",
-      "entry": "reservations/src/main/java/com/urbanmove/reservations/ExpireReservationHandler.java",
-      "handler": "com.urbanmove.reservations.ExpireReservationHandler::handleRequest",
+      "entry": "reservations/src/main/java/com/urbanmove/reservations/adapters/in/ExpireReservationHandler.java",
+      "handler": "com.urbanmove.reservations.adapters.in.ExpireReservationHandler::handleRequest",
       "trigger": {
         "type": "scheduler"
       },
@@ -2076,8 +2076,8 @@
       "service": "reservations",
       "status": "planned",
       "description": "Deletes the vehicle item when its ride finishes, only if the reservationId matches.",
-      "entry": "reservations/src/main/java/com/urbanmove/reservations/ReleaseOnRideFinishedHandler.java",
-      "handler": "com.urbanmove.reservations.ReleaseOnRideFinishedHandler::handleRequest",
+      "entry": "reservations/src/main/java/com/urbanmove/reservations/adapters/in/ReleaseOnRideFinishedHandler.java",
+      "handler": "com.urbanmove.reservations.adapters.in.ReleaseOnRideFinishedHandler::handleRequest",
       "trigger": {
         "type": "sqs",
         "queue": "reservations-ride-events"
@@ -2103,8 +2103,8 @@
       "service": "reservations",
       "status": "planned",
       "description": "Cancels a reservation whose vehicle or user was withdrawn, and reserves a similar vehicle nearby if one is free.",
-      "entry": "reservations/src/main/java/com/urbanmove/reservations/CompensateReservationHandler.java",
-      "handler": "com.urbanmove.reservations.CompensateReservationHandler::handleRequest",
+      "entry": "reservations/src/main/java/com/urbanmove/reservations/adapters/in/CompensateReservationHandler.java",
+      "handler": "com.urbanmove.reservations.adapters.in.CompensateReservationHandler::handleRequest",
       "trigger": {
         "type": "sqs",
         "queue": "reservations-compensation-events"
@@ -2143,8 +2143,8 @@
       "service": "maintenance-orders",
       "status": "planned",
       "description": "Opens a recharge or repair order from telemetry rules and incidents, at most one open order per vehicle.",
-      "entry": "maintenance-orders/src/main/java/com/urbanmove/maintenanceorders/DetectMaintenanceHandler.java",
-      "handler": "com.urbanmove.maintenanceorders.DetectMaintenanceHandler::handleRequest",
+      "entry": "maintenance-orders/src/main/java/com/urbanmove/maintenanceorders/adapters/in/DetectMaintenanceHandler.java",
+      "handler": "com.urbanmove.maintenanceorders.adapters.in.DetectMaintenanceHandler::handleRequest",
       "trigger": {
         "type": "sqs",
         "queue": "maintenance-detection-events"
@@ -2175,8 +2175,8 @@
       "service": "maintenance-orders",
       "status": "planned",
       "description": "Opens scheduled-maintenance orders for vehicles past the kilometre threshold since their last maintenance.",
-      "entry": "maintenance-orders/src/main/java/com/urbanmove/maintenanceorders/DetectMileageMaintenanceHandler.java",
-      "handler": "com.urbanmove.maintenanceorders.DetectMileageMaintenanceHandler::handleRequest",
+      "entry": "maintenance-orders/src/main/java/com/urbanmove/maintenanceorders/adapters/in/DetectMileageMaintenanceHandler.java",
+      "handler": "com.urbanmove.maintenanceorders.adapters.in.DetectMileageMaintenanceHandler::handleRequest",
       "trigger": {
         "type": "schedule",
         "expression": "rate(1 hour)"
@@ -2207,8 +2207,8 @@
       "service": "relocation-orders",
       "status": "planned",
       "description": "Compares free vehicles with each parking zone's capacity and expected demand; emits DemandHotspotDetected and proposes orders.",
-      "entry": "relocation-orders/src/main/java/com/urbanmove/relocationorders/DetectDemandHotspotsHandler.java",
-      "handler": "com.urbanmove.relocationorders.DetectDemandHotspotsHandler::handleRequest",
+      "entry": "relocation-orders/src/main/java/com/urbanmove/relocationorders/adapters/in/DetectDemandHotspotsHandler.java",
+      "handler": "com.urbanmove.relocationorders.adapters.in.DetectDemandHotspotsHandler::handleRequest",
       "trigger": {
         "type": "schedule",
         "expression": "rate(15 minutes)"
@@ -2250,8 +2250,8 @@
       "service": "notifications",
       "status": "planned",
       "description": "Turns domain events into messages for users, staff and operations; closes availability alerts when a vehicle frees up.",
-      "entry": "notifications/src/main/java/com/urbanmove/notifications/DispatchNotificationsHandler.java",
-      "handler": "com.urbanmove.notifications.DispatchNotificationsHandler::handleRequest",
+      "entry": "notifications/src/main/java/com/urbanmove/notifications/adapters/in/DispatchNotificationsHandler.java",
+      "handler": "com.urbanmove.notifications.adapters.in.DispatchNotificationsHandler::handleRequest",
       "trigger": {
         "type": "sqs",
         "queue": "notifications-events"
@@ -2304,8 +2304,8 @@
       "service": "data-platform",
       "status": "planned",
       "description": "Writes every bus event in batches to raw/, partitioned by date and event type, and registers the partitions in Glue.",
-      "entry": "data-platform/src/main/java/com/urbanmove/dataplatform/IngestEventsHandler.java",
-      "handler": "com.urbanmove.dataplatform.IngestEventsHandler::handleRequest",
+      "entry": "data-platform/src/main/java/com/urbanmove/dataplatform/adapters/in/IngestEventsHandler.java",
+      "handler": "com.urbanmove.dataplatform.adapters.in.IngestEventsHandler::handleRequest",
       "trigger": {
         "type": "sqs",
         "queue": "ingest-events"
@@ -2350,8 +2350,8 @@
       "service": "data-platform",
       "status": "planned",
       "description": "Validates new raw/ objects against events.schema.json; valid events go to trusted/, invalid ones are set aside.",
-      "entry": "data-platform/src/main/java/com/urbanmove/dataplatform/ValidateToTrustedHandler.java",
-      "handler": "com.urbanmove.dataplatform.ValidateToTrustedHandler::handleRequest",
+      "entry": "data-platform/src/main/java/com/urbanmove/dataplatform/adapters/in/ValidateToTrustedHandler.java",
+      "handler": "com.urbanmove.dataplatform.adapters.in.ValidateToTrustedHandler::handleRequest",
       "trigger": {
         "type": "s3",
         "bucket": "datalake",
@@ -2370,8 +2370,8 @@
       "service": "data-platform",
       "status": "planned",
       "description": "Writes trusted/ events as Parquet by domain under curated/ and registers them in the Glue catalog.",
-      "entry": "data-platform/src/main/java/com/urbanmove/dataplatform/CurateTrustedHandler.java",
-      "handler": "com.urbanmove.dataplatform.CurateTrustedHandler::handleRequest",
+      "entry": "data-platform/src/main/java/com/urbanmove/dataplatform/adapters/in/CurateTrustedHandler.java",
+      "handler": "com.urbanmove.dataplatform.adapters.in.CurateTrustedHandler::handleRequest",
       "trigger": {
         "type": "s3",
         "bucket": "datalake",
@@ -2390,8 +2390,8 @@
       "service": "data-platform",
       "status": "planned",
       "description": "Refreshes the Users, Maintenance, Operations and Demand marts with Athena queries over curated/.",
-      "entry": "data-platform/src/main/java/com/urbanmove/dataplatform/BuildAnalyticalMartsHandler.java",
-      "handler": "com.urbanmove.dataplatform.BuildAnalyticalMartsHandler::handleRequest",
+      "entry": "data-platform/src/main/java/com/urbanmove/dataplatform/adapters/in/BuildAnalyticalMartsHandler.java",
+      "handler": "com.urbanmove.dataplatform.adapters.in.BuildAnalyticalMartsHandler::handleRequest",
       "trigger": {
         "type": "schedule",
         "expression": "rate(5 minutes)"
@@ -2429,8 +2429,8 @@
       "service": "data-platform",
       "status": "planned",
       "description": "Idempotent upserts of vehicle status, zone, asset record and order state into the Fleet mart.",
-      "entry": "data-platform/src/main/java/com/urbanmove/dataplatform/BuildFleetMartHandler.java",
-      "handler": "com.urbanmove.dataplatform.BuildFleetMartHandler::handleRequest",
+      "entry": "data-platform/src/main/java/com/urbanmove/dataplatform/adapters/in/BuildFleetMartHandler.java",
+      "handler": "com.urbanmove.dataplatform.adapters.in.BuildFleetMartHandler::handleRequest",
       "trigger": {
         "type": "sqs",
         "queue": "fleet-mart-events"
@@ -2464,8 +2464,8 @@
       "service": "data-platform",
       "status": "planned",
       "description": "Keeps the latest location, battery and odometer of each vehicle in the Fleet mart.",
-      "entry": "data-platform/src/main/java/com/urbanmove/dataplatform/BuildFleetMartFromTelemetryHandler.java",
-      "handler": "com.urbanmove.dataplatform.BuildFleetMartFromTelemetryHandler::handleRequest",
+      "entry": "data-platform/src/main/java/com/urbanmove/dataplatform/adapters/in/BuildFleetMartFromTelemetryHandler.java",
+      "handler": "com.urbanmove.dataplatform.adapters.in.BuildFleetMartFromTelemetryHandler::handleRequest",
       "trigger": {
         "type": "kinesis",
         "stream": "telemetry"
@@ -2486,8 +2486,8 @@
       "service": "data-platform",
       "status": "planned",
       "description": "Idempotent upserts of rides into the Rides mart.",
-      "entry": "data-platform/src/main/java/com/urbanmove/dataplatform/BuildRidesMartHandler.java",
-      "handler": "com.urbanmove.dataplatform.BuildRidesMartHandler::handleRequest",
+      "entry": "data-platform/src/main/java/com/urbanmove/dataplatform/adapters/in/BuildRidesMartHandler.java",
+      "handler": "com.urbanmove.dataplatform.adapters.in.BuildRidesMartHandler::handleRequest",
       "trigger": {
         "type": "sqs",
         "queue": "rides-mart-events"
@@ -2509,8 +2509,8 @@
       "service": "data-platform",
       "status": "planned",
       "description": "Idempotent upserts of reservations into the Booking mart.",
-      "entry": "data-platform/src/main/java/com/urbanmove/dataplatform/BuildBookingMartHandler.java",
-      "handler": "com.urbanmove.dataplatform.BuildBookingMartHandler::handleRequest",
+      "entry": "data-platform/src/main/java/com/urbanmove/dataplatform/adapters/in/BuildBookingMartHandler.java",
+      "handler": "com.urbanmove.dataplatform.adapters.in.BuildBookingMartHandler::handleRequest",
       "trigger": {
         "type": "sqs",
         "queue": "booking-mart-events"
@@ -2534,8 +2534,8 @@
       "service": "data-platform",
       "status": "planned",
       "description": "Idempotent upserts of availability alerts into the Alerts mart.",
-      "entry": "data-platform/src/main/java/com/urbanmove/dataplatform/BuildAlertsMartHandler.java",
-      "handler": "com.urbanmove.dataplatform.BuildAlertsMartHandler::handleRequest",
+      "entry": "data-platform/src/main/java/com/urbanmove/dataplatform/adapters/in/BuildAlertsMartHandler.java",
+      "handler": "com.urbanmove.dataplatform.adapters.in.BuildAlertsMartHandler::handleRequest",
       "trigger": {
         "type": "sqs",
         "queue": "alerts-mart-events"
@@ -2557,8 +2557,8 @@
       "service": "data-platform",
       "status": "planned",
       "description": "Idempotent upserts of each zone into the zone catalog; ignores versions older than the stored one.",
-      "entry": "data-platform/src/main/java/com/urbanmove/dataplatform/BuildZoneCatalogHandler.java",
-      "handler": "com.urbanmove.dataplatform.BuildZoneCatalogHandler::handleRequest",
+      "entry": "data-platform/src/main/java/com/urbanmove/dataplatform/adapters/in/BuildZoneCatalogHandler.java",
+      "handler": "com.urbanmove.dataplatform.adapters.in.BuildZoneCatalogHandler::handleRequest",
       "trigger": {
         "type": "sqs",
         "queue": "zone-catalog-events"
@@ -2579,8 +2579,8 @@
       "service": "data-platform",
       "status": "planned",
       "description": "Rewrites the restricted curated/profiles table from Cognito (own prefix and KMS key).",
-      "entry": "data-platform/src/main/java/com/urbanmove/dataplatform/BuildProfilesSnapshotHandler.java",
-      "handler": "com.urbanmove.dataplatform.BuildProfilesSnapshotHandler::handleRequest",
+      "entry": "data-platform/src/main/java/com/urbanmove/dataplatform/adapters/in/BuildProfilesSnapshotHandler.java",
+      "handler": "com.urbanmove.dataplatform.adapters.in.BuildProfilesSnapshotHandler::handleRequest",
       "trigger": {
         "type": "sqs",
         "queue": "profiles-snapshot-events"

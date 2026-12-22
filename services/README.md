@@ -1,10 +1,30 @@
-# backend
+# services
 
-Java Lambdas, one Maven module per microservice (`services/backend/<service>/`), one Lambda per handler (ADR-0002).
-The design is in `documents/adr/` and `documents/contracts/`: 15 microservices plus the data platform (`data-platform`:
-ingest, lake validation and curation, mart builders, zone catalog and profiles snapshot). Every service is
-stateless; only `reservations`, `maintenance-orders` and `relocation-orders` own a DynamoDB table (ADR-0003).
-Users and roles live in Cognito (ADR-0004), and roles are the Cognito groups `users`, `staff` and `admin`.
+Our own code, **one folder per microservice** ([ADR-0007](../documents/adr/0007-one-folder-per-service-with-hexagonal-architecture.md)),
+as assignment §10 recommends. The design is in `documents/adr/` and `documents/contracts/`: 15 microservices plus the data
+platform (`data-platform/`: ingest, lake validation and curation, mart builders, zone catalog and profiles snapshot) and
+the client apps (`frontend/`). Users and roles live in Cognito (ADR-0004), and roles are the Cognito groups `users`,
+`staff` and `admin`.
+
+```
+services/
+  functions.json        # registry of every Lambda (single source of truth)
+  README.md             # this file: layout, shared rules and the generated tables
+  <service>/            # one Maven module per microservice (created with its first handler), one Lambda per handler (ADR-0002)
+    README.md           # its API, and its table if it owns one
+    src/main/java/com/urbanmove/<service>/
+      domain/           # model, rules and ports (interfaces); plain Java, no AWS
+      application/      # use cases, called by the input adapters
+      adapters/in/      # Lambda handlers: HTTP, SQS, Scheduler... (the `handler` of functions.json)
+      adapters/out/     # DynamoDB, EventBridge, marts, Cognito: implementations of the ports
+  data-platform/        # data lake and marts (see its README)
+  frontend/             # Astro client apps (see its README)
+```
+
+The package of a service drops the hyphens of its name (`maintenance-orders` -> `com.urbanmove.maintenanceorders`).
+The registry check refuses a handler outside `adapters.in`. Technical code that several services need (event
+envelope, `eventId` deduplication, structured logs with `correlationId`) goes to a library `shared/`, created when the
+second service needs it; it never holds domain logic or table access.
 
 HTTP routes, roles, mart reads and emitted events follow `documents/contracts/api.json` (`x-roles`,
 `x-reads-marts`, `x-emits-events`); consumers follow `documents/contracts/events.json`. Two deliberate gaps:
@@ -14,6 +34,52 @@ HTTP routes, roles, mart reads and emitted events follow `documents/contracts/ap
   therefore published by the vehicle devices, which is why `check` warns that no function publishes it.
 - `UserRegistered` is emitted by the Cognito PostConfirmation trigger (`identity-on-confirmation`),
   not by `POST /identity/register/confirm`, so it is published once.
+
+## Data: who owns a table
+
+UrbanMove is **stateless by default** (ADR-0003): only three services own a DynamoDB table, and only because each
+must refuse a competing action at the instant it happens. Each table, its keys and its conditional writes are in its
+owner's README; nobody else reads or writes it. There is no shared data module: the table is accessed through an
+output adapter of its service.
+
+| Table | Owner |
+| --- | --- |
+| `reservations` | [reservations](reservations/README.md) |
+| `maintenance-orders` | [maintenance-orders](maintenance-orders/README.md) |
+| `relocation-orders` | [relocation-orders](relocation-orders/README.md) |
+
+In DynamoDB the model comes from the **queries** and from the **races** each table must stop: each access pattern is
+a `GetItem` or a `Query`, never a `Scan`. All three tables are on-demand, with point-in-time recovery and encryption.
+The tables themselves are Terraform (`devops/deployment/infrastructure/`); DynamoDB has no schema, so there are no migrations.
+
+Why no other service has a table:
+
+- **Availability** locks nothing; it reads the Fleet mart. Staff withdrawals are events.
+- **Rides** derives `rideId` from `reservationId`, so a repeated start is the same ride and consumers keep the
+  first RideFinished. Ride start time comes from the Rides mart.
+- **Telemetry** judges each reading on its own, with the previous value and the open ride from fast marts.
+  Readings go to Kinesis and Firehose (`raw/telemetry`), never to a table or the bus.
+- **Acquisitions** derives `vehicleId` and `eventId` from the serial number, so retries are harmless.
+- **Zones** publishes edits as events; the `zone-catalog` mart follows 1-2 seconds later.
+- **Identity, Profiles, Notifications** keep credentials, personal data and push endpoints in Cognito.
+- **Inventory, Incidents, History, Operational analytics** publish events or read marts.
+
+Everything else is derived from events: the data lake and the marts are in [data-platform](data-platform/README.md).
+
+### Outbox items
+
+[ADR-0006](../documents/adr/0006-outbox-event-carried-in-the-item.md): a change that publishes writes one extra item per
+event, in the same transaction as the change, in the three tables alike:
+
+| Attribute | Value |
+| --- | --- |
+| the table's key (`vehicleId` or `orderId`) | `EVENT#<eventId>` |
+| `outbox` | `{ detailType: "<event type>", detail: "<the {metadata, data} object as a JSON string>" }` |
+| `ttl` | 7 days later, in epoch seconds, so DynamoDB deletes it |
+
+The Pipe (`devops/deployment/infrastructure/modules/outbox_pipe`) forwards only records that carry `outbox`, with source
+`urbanmove.<table>`. Business items never carry `outbox`, and event items never carry `userId` or `status`, so the
+indexes do not see them.
 
 ## Writing handlers for SnapStart
 

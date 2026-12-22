@@ -84,4 +84,4 @@ never shared between people and never committed.
 - `devops/deployment/infrastructure/envs/dev`: the provider for each target, `backend "s3" {}` filled from each person's
   `backend.hcl`, and the `owner` handle that prefixes every resource name.
 - `.gitignore`: ignores `*.tfstate`, `*.tfvars` and `backend.hcl`.
-- `services/backend/functions.json`: what Terraform walks to create the Lambdas, the same on both targets.
+- `services/functions.json`: what Terraform walks to create the Lambdas, the same on both targets.

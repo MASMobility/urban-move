@@ -18,5 +18,5 @@ jobs:
           node-version: 22
       - name: Registry tool tests
         run: node --test ".claude/skills/functions-registry/scripts/*.test.mjs"
-      - name: functions.json is valid and services/backend/README.md is up to date
+      - name: functions.json is valid and services/README.md is up to date
         run: node .claude/skills/functions-registry/scripts/functions.mjs check

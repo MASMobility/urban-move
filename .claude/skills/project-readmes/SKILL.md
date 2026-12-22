@@ -1,6 +1,6 @@
 ---
 name: project-readmes
-description: "Writes and updates the UrbanMove READMEs (root, services/backend/, services/db/, services/frontend/, devops/deployment/infrastructure/) in the style of the reference repo betta-tech/jornadas-cloud-2026: one README per folder that explains the why of each decision, with a folder tree, tables and decisions/pending sections. Use it when creating, redoing or reviewing any README, or when a code change leaves a README out of date."
+description: "Writes and updates the UrbanMove READMEs (root, services/, services/<service>/, services/data-platform/, services/frontend/, devops/deployment/infrastructure/) in the style of the reference repo betta-tech/jornadas-cloud-2026: one README per folder that explains the why of each decision, with a folder tree, tables and decisions/pending sections. Use it when creating, redoing or reviewing any README, or when a code change leaves a README out of date."
 ---
 
 # One README per folder, in the style of the reference repo
@@ -13,9 +13,9 @@ events and a Data Lake). READMEs are written in English.
 | README | Template | Data that comes from elsewhere |
 |---|---|---|
 | `README.md` (root) | `references/root.md` | real folders and real scripts |
-| `services/backend/README.md` | `references/backend.md` | **tables generated from `services/backend/functions.json`** |
-| `services/db/README.md` | `references/db.md` | keys and accesses of the code in `services/db/` |
-| `services/frontend/README.md` | `references/frontend.md` | HTTP routes of `services/backend/functions.json` |
+| `services/README.md` | `references/services.md` | **tables generated from `services/functions.json`** |
+| `services/<service>/README.md`, `services/data-platform/README.md` | `references/service.md` | the service's `functions.json` entries and its output adapters |
+| `services/frontend/README.md` | `references/frontend.md` | HTTP routes of `services/functions.json` |
 | `devops/deployment/infrastructure/README.md` | `references/infrastructure.md` | Terraform modules and variables |
 
 Open only the template of the README you are working on.
@@ -24,7 +24,7 @@ Open only the template of the README you are working on.
 
 1. **Read the code before writing.** Every claim (command, route, table name, number of functions) comes from a
    file you have opened. What does not exist yet goes under "Pending"; nothing is invented.
-2. **Backend: the registry rules.** Before touching `services/backend/README.md`, apply the `functions-registry` skill and
+2. **Backend: the registry rules.** Before touching `services/README.md`, apply the `functions-registry` skill and
    run `node .claude/skills/functions-registry/scripts/functions.mjs sync`. The tables between
    `<!-- functions:...:start -->` and `<!-- functions:...:end -->` are not edited by hand; write around them.
 3. **Write** following the template and the style rules below. Keep the existing own text: edit sections, do not
@@ -41,7 +41,7 @@ Open only the template of the README you are working on.
 ## Style (what makes that repo recognizable)
 
 - **English, second person** ("Note that...", "ask for access on day one"). Direct, no filler.
-- **A title with identity**: `# backend — UrbanMove Lambdas`, and an opening paragraph that says what is there
+- **A title with identity**: `# services — UrbanMove microservices`, and an opening paragraph that says what is there
   and what is not (for example, "no runtime dependencies").
 - **A folder tree** in a code block, with one sentence per line aligned in a column. After it, the design rule
   that justifies it ("handlers know nothing about the database").
@@ -61,13 +61,13 @@ Open only the template of the README you are working on.
 | Deliverable | Home |
 |---|---|
 | Local run instructions (9) | root `README.md`, "Run" |
-| API documentation: endpoints, methods, codes (5) | `services/backend/README.md`, generated route table (+ contracts in `documents/`) |
-| Events: producer, consumers, schema (6) | `services/backend/README.md`, generated event table (+ schemas in `documents/`) |
-| Resource lifecycle and who validates each transition (section 5) | `services/backend/README.md` |
-| Data ownership and data marts (7) | `services/db/README.md` |
+| API documentation: endpoints, methods, codes (5) | `services/README.md`, generated route table (+ contracts in `documents/`) |
+| Events: producer, consumers, schema (6) | `services/README.md`, generated event table (+ schemas in `documents/`) |
+| Resource lifecycle and who validates each transition (section 5) | `services/README.md` |
+| Data ownership and data marts (7) | `services/README.md` (ownership), `services/<service>/README.md` (each table), `services/data-platform/README.md` (marts) |
 | Deployment and infrastructure reproduction (10) | `devops/deployment/infrastructure/README.md` |
 | Resources created, deleted, still active, cost, credentials (17) | `devops/deployment/infrastructure/README.md`, "Clean up" |
-| Observability: logs, metrics, alarms, dashboard (12) | `services/backend/README.md` (what is emitted) and `devops/deployment/infrastructure/README.md` (where it is seen) |
+| Observability: logs, metrics, alarms, dashboard (12) | `services/README.md` (what is emitted) and `devops/deployment/infrastructure/README.md` (where it is seen) |
 | CI/CD: tests, images or artifacts, validations (11) | root `README.md`, "Pipeline" section |
 | Fault tolerance and scalability | decisions in the README of the affected layer, and an ADR (`write-adr`) |
 

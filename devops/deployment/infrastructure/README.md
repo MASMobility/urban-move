@@ -71,7 +71,7 @@ terraform -chdir=devops/deployment/infrastructure/bootstrap destroy
 ## Reusable modules
 
 Every Lambda pattern of the registry has one module, so a new function is one `module` block fed from its
-`services/backend/functions.json` entry. All Lambda modules take the same `function` object (name, handler, jar, memory,
+`services/functions.json` entry. All Lambda modules take the same `function` object (name, handler, jar, memory,
 timeout, concurrency, environment, extra IAM statements) and an optional `role_arn`: pass `LabRole` in AWS
 Academy, or leave it null and the module creates a least-privilege role (logs + the statements given).
 
@@ -84,7 +84,7 @@ Academy, or leave it null and the module creates a least-privilege role (logs + 
 | `scheduled_lambda` | Scheduled rule on the default bus -> Lambda. Rules need no IAM role, so it works in Academy. | `schedule` |
 | `http_api` | The single HTTP API: `$default` stage with auto-deploy, stage-wide and per-route throttling, JSON access logs, CORS, Cognito JWT authorizer and the device-key Lambda authorizer. | `authorizer` |
 | `dynamodb_table` | On-demand table, PITR, encryption, optional stream (outbox, TF-06) and TTL. | - |
-| `outbox_pipe` | EventBridge Pipe from a table's stream to the bus: forwards only the event items, those that carry `outbox` (see `services/db/README.md`), with an encrypted DLQ (14 days, because the stream keeps a record only 24 h), its alarm and a least-privilege role (or `LabRole`). | - |
+| `outbox_pipe` | EventBridge Pipe from a table's stream to the bus: forwards only the event items, those that carry `outbox` (see "Outbox items" in `services/README.md`), with an encrypted DLQ (14 days, because the stream keeps a record only 24 h), its alarm and a least-privilege role (or `LabRole`). | - |
 | `mart_builder` | `dynamodb_table` (mart) + `event_consumer` whose Lambda may only write that mart (`MART_TABLE`). | `sqs` |
 
 **Device API key (TF-04).** HTTP APIs have no API keys or usage plans (those exist only in REST APIs), so the
@@ -97,7 +97,7 @@ limit is a `route_throttling` entry. User, staff and admin routes use the Cognit
 **Bus and consumers (TF-05).** `stack` creates the bus, an SNS topic `<prefix>-alarms` (optional email
 subscription, `alarm_email`) that every DLQ alarm notifies, and one `event_consumer` per `implemented` `sqs`
 function of the registry: queue `<prefix>-<trigger.queue>`, rule on its `consumes`, `events:PutEvents` on the bus
-when it `publishes`, jar at `services/backend/<service>/target/<service>.jar`. Mart builders (`data-platform-build-*`)
+when it `publishes`, jar at `services/<service>/target/<service>.jar`. Mart builders (`data-platform-build-*`)
 are left to TF-10 because they need their mart table (`mart_builder`); IAM from `uses` comes with the resources
 it points to (service tables since TF-06; marts, buckets and Athena with TF-07/10).
 
@@ -125,7 +125,7 @@ Check them without AWS: `terraform -chdir=devops/deployment/infrastructure/modul
 ## Terraform does not list the Lambdas
 
 Lambdas, their routes and their permissions are **not written by hand**: Terraform walks
-`services/backend/functions.json`, the same file used by packaging and by the tables of `services/backend/README.md`. Adding a
+`services/functions.json`, the same file used by packaging and by the tables of `services/README.md`. Adding a
 function is adding an entry there; the Lambda, its trigger and its permission appear together, once `stack` wires that
 type of trigger (today only `sqs`, see above). Only functions
 with status `implemented` are deployed: `planned` ones have no code to upload yet. A sketch of how the registry

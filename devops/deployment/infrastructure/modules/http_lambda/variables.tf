@@ -1,5 +1,5 @@
 variable "function" {
-  description = "Lambda settings, one-to-one with a services/backend/functions.json entry (see modules/lambda_function for each field)."
+  description = "Lambda settings, one-to-one with a services/functions.json entry (see modules/lambda_function for each field)."
   type = object({
     name                 = string
     handler              = string

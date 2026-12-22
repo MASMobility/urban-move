@@ -40,6 +40,7 @@ How to write here (so merges do not clash):
 - 2026-12-13 (Alejandra): SnapStart works now: every Lambda is published behind the alias `live` and every trigger calls the alias. On for `target = "aws"`, off on the emulator.
 - 2026-12-21 (Sergio): project layout is now `documents/` (was `docs/`; SDD specs go to `documents/specs/`), `devops/infrastructure/` (was `infrastructure/`) and `services/{backend,frontend,db}/`, to separate documentation, automation and our own code; older lines here keep the old paths.
 - 2026-12-21 (Sergio): `devops/` is split into `documentation/`, `testing/`, `deployment/` and `monitoring/`, one folder of automation scripts per area; Terraform moved to `devops/deployment/infrastructure/`.
+- 2026-12-22 (Sergio): one folder per microservice under `services/`, hexagonal (ADR-0007): registry is `services/functions.json` with the tables in `services/README.md`; handlers live in `<service package>.adapters.in` (the check enforces it); `services/backend/` and `services/db/` are gone, each table is documented in its owner's README and the lake and marts in `services/data-platform/README.md`; `services/shared/` only when a second service needs it. Older lines keep the old paths.
 
 ## Pitfalls and lessons
 - 2026-10-24 (Marcial): OpenCode silently skips markdown agents with invalid frontmatter; define agents in `opencode.jsonc`, not in `.opencode/agents/`.

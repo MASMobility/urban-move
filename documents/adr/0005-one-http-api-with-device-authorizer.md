@@ -19,7 +19,7 @@ The per-device key is the only requirement HTTP API does not cover natively. The
 
 - Every edge requirement is met: JWT before any Lambda, throttling, a key per device on telemetry.
 - The same Terraform runs locally and on AWS Academy, with the edge testable on a laptop.
-- Little Terraform to write and maintain for about 40 routes registered in `services/backend/functions.json`.
+- Little Terraform to write and maintain for about 40 routes registered in `services/functions.json`.
 - Low cost per request, since load tests (Locust) send millions of requests.
 - One API to run, not two.
 

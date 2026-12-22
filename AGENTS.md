@@ -12,15 +12,17 @@ UrbanMove is a Cloud Computing final project (ULPGC): a distributed urban mobili
 Order when documents disagree: assignment, then accepted ADRs, then contracts, then code.
 
 ## Layout
-A monorepo with three top-level folders: `documents/` (design and documentation), `devops/` (infrastructure and automation) and `services/` (the code of our own services, one folder per layer). Every layer folder has its own `README.md` and the root has one too. `.claude/` and `.github/` stay at the root because their tools require it.
+A monorepo with three top-level folders: `documents/` (design and documentation), `devops/` (infrastructure and automation) and `services/` (the code of our own services, one folder per microservice, ADR-0007). Every folder has its own `README.md` and the root has one too. `.claude/` and `.github/` stay at the root because their tools require it.
 
 | Folder | Content |
 |---|---|
 | `services/frontend/` | Astro + Tailwind CSS client apps: users, maintenance/operations, and dashboard. |
-| `services/backend/` | Java Lambdas, one Maven module per microservice (`services/backend/<service>/`), built with the Maven Wrapper (`./mvnw`). `services/backend/functions.json` registers every function. |
-| `services/db/` | The data model: the three service tables, the data lake zones and the marts, with keys, access patterns, and seeds. |
+| `services/` | `functions.json` registers every function; `README.md` holds the shared rules (layout, table ownership, outbox format) and the generated tables. Built with the Maven Wrapper (`./mvnw`). |
+| `services/<service>/` | One Java Maven module per microservice, hexagonal (ADR-0007): `domain/`, `application/`, `adapters/in/` (Lambda handlers), `adapters/out/` (DynamoDB, EventBridge, marts). Its README documents its API and, if it owns one, its table (keys, access patterns, conditional writes). |
+| `services/data-platform/` | Ingest, data lake zones (`raw/`, `trusted/`, `curated/`), mart builders and seeds. |
+| `services/shared/` | Technical code shared by several services (event envelope, deduplication, logs); created when a second service needs it, never domain logic or table access. |
 | `devops/` | Automation scripts in `documentation/`, `testing/`, `deployment/` and `monitoring/` (see `devops/README.md`). |
-| `devops/deployment/infrastructure/` | Terraform. It reads `services/backend/functions.json` to create Lambdas, routes and IAM; it does not list them by hand. |
+| `devops/deployment/infrastructure/` | Terraform. It reads `services/functions.json` to create Lambdas, routes and IAM; it does not list them by hand. |
 | `documents/` | The assignment (`documents/assignment.md`), `.drawio` diagrams, ADRs (`documents/adr/`), the vehicle states (`documents/vehicle-states.md`: which event and service control each change), and the contracts (`documents/contracts/`: `api.json`, `events.json`, `events.schema.json`). |
 
 Stack: Terraform, Java, Astro, Locust (Python load tests, named in assignment §15; location to be decided). Only serverless AWS services: Lambda, API Gateway (one HTTP API), Cognito, DynamoDB, SQS/SNS/EventBridge (with Pipes and Scheduler), Kinesis/Firehose, S3, Athena/Glue, CloudWatch. No EC2/ECS/RDS unless explicitly justified.
@@ -34,7 +36,7 @@ Stack: Terraform, Java, Astro, Locust (Python load tests, named in assignment §
 
 ## Architecture: stateless by default
 The design is in `documents/adr/` and `documents/contracts/`. It came from the architecture repository, which is temporary: change the design here, and do not copy its contracts over these. If code and those documents disagree, the documents win (and the assignment wins over both).
-- **Serverless microservices**: 15 services, each a set of Lambdas (`services/backend/<service>/`) with a single responsibility and independent deployment, plus the data platform (`services/backend/data-platform/`: ingest, lake, mart builders).
+- **Serverless microservices**: 15 services, each a set of Lambdas (`services/<service>/`) with a single responsibility and independent deployment, plus the data platform (`services/data-platform/`: ingest, lake, mart builders).
 - **Stateless by default** (ADR-0003): compute keeps nothing between invocations, and a service owns a table only when it must refuse a competing action at the instant it happens. Today only `reservations`, `maintenance-orders` and `relocation-orders` have one (DynamoDB, conditional writes). A new table changes ADR-0003, with its reason.
 - **Races** (ADR-0003): each race is guarded by its owner with a conditional write (409/412 for the loser); conflicts between services are fixed by compensation in Reservations. Reservation expiry uses one EventBridge Scheduler schedule per reservation.
 - **Marts inform, owners decide**: fast marts (Fleet, Rides, Booking, Alerts, zone catalog; DynamoDB, 1-2 s behind) and analytical marts (Users, Maintenance, Operations, Demand; Athena over `curated/`, minutes behind) are read-only for services. A mart may inform a decision only if a wrong answer is caught and compensated. Only mart builders write marts.
@@ -44,8 +46,8 @@ The design is in `documents/adr/` and `documents/contracts/`. It came from the a
 - **Idempotent handlers**: events are delivered at least once. Consumers deduplicate on `eventId`; ids are deterministic where a retry must produce the same event (UUIDv5: `rideId` from `reservationId`, `vehicleId` from the serial number).
 - **Data lake**: S3 `raw/` -> `trusted/` -> `curated/`, the complete history; every mart can be rebuilt from it.
 
-## Single source of truth: `services/backend/functions.json`
-Every Lambda is registered in `services/backend/functions.json`. Packaging, Terraform, and the README tables come from this file.
+## Single source of truth: `services/functions.json`
+Every Lambda is registered in `services/functions.json`. Packaging, Terraform, and the README tables come from this file.
 - When you add, rename, delete, or change a function's trigger, permissions, or events, **update `functions.json` in the same change**.
 - Run `node .claude/skills/functions-registry/scripts/functions.mjs sync` (skill `functions-registry`) and make sure `... check` passes.
 
@@ -56,7 +58,7 @@ Run from the repo root. Run the checks of every layer you touched before calling
 |---|---|
 | Function registry | `node .claude/skills/functions-registry/scripts/functions.mjs check` |
 | Registry tool | `node --test ".claude/skills/functions-registry/scripts/*.test.mjs"` |
-| Backend (Java) | `./mvnw test` inside `services/backend/` (`mvnw.cmd` on Windows) |
+| Backend (Java) | `./mvnw test` inside `services/` (`mvnw.cmd` on Windows) |
 | Infrastructure | `terraform -chdir=devops/deployment/infrastructure fmt -check -recursive`; `terraform -chdir=<stack> validate` for `bootstrap` and `envs/dev` (after `init -backend=false`); `terraform -chdir=devops/deployment/infrastructure/modules/<module> test` for each module |
 | Frontend | `npm --prefix services/frontend run build` (add the test script names here when `services/frontend/package.json` exists) |
 
@@ -92,4 +94,4 @@ Run from the repo root. Run the checks of every layer you touched before calling
 ## Boundaries
 - ✅ Always: keep `functions.json` in sync with the handlers, run the checks of what you touched, update `MEMORY.md` after finishing a task.
 - ⚠️ Ask first: new dependencies, new folders outside the layout, changes to event or data formats, and anything that creates AWS resources or costs (`terraform apply`, `aws` commands).
-- 🚫 Never: commit credentials, tokens, or account IDs (`terraform.tfvars` and `*.tfstate` stay in `.gitignore`); edit by hand the generated blocks of `services/backend/README.md`; read or write another service's tables; change a third-party skill without recording it in its `PROVENANCE.md`.
+- 🚫 Never: commit credentials, tokens, or account IDs (`terraform.tfvars` and `*.tfstate` stay in `.gitignore`); edit by hand the generated blocks of `services/README.md`; read or write another service's tables; change a third-party skill without recording it in its `PROVENANCE.md`.

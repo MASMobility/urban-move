@@ -4,12 +4,12 @@ variable "name" {
 }
 
 variable "handler" {
-  description = "Java handler, as in services/backend/functions.json (package.Class::method)."
+  description = "Java handler, as in services/functions.json (package.Class::method)."
   type        = string
 }
 
 variable "package_file" {
-  description = "Path to the deployable jar/zip of the service (services/backend/<service>/target/...)."
+  description = "Path to the deployable jar/zip of the service (services/<service>/target/...)."
   type        = string
 }
 

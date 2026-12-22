@@ -9,13 +9,12 @@
 ## Affected layers
 | Layer | What changes |
 |---|---|
-| services/backend/<service> | |
-| services/db/ | |
+| services/<service> | |
 | devops/deployment/infrastructure/ | |
 | services/frontend/ | |
 | documents/ | |
 
-## Changes to `services/backend/functions.json`
+## Changes to `services/functions.json`
 | Function | Change (add / modify / remove) | Trigger | Publishes / consumes | Data used |
 |---|---|---|---|---|
 

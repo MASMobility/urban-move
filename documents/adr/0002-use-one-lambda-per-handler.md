@@ -4,7 +4,7 @@
 - **Date:** 2026-10-24 (last changed 2026-12-13)
 - **Decided by:** one Lambda per handler: UrbanMove team (communicated by Marcial). Containers for Reservations and
   Rides: proposed by Alejandra Rodríguez, for the team to decide.
-- **Related:** [ADR-0003](0003-stateless-services-and-race-guards.md), [ADR-0005](0005-one-http-api-with-device-authorizer.md), `services/backend/functions.json`
+- **Related:** [ADR-0003](0003-stateless-services-and-race-guards.md), [ADR-0005](0005-one-http-api-with-device-authorizer.md), `services/functions.json`
 
 ## Problem
 
@@ -94,6 +94,6 @@ load tests show its cold starts hurt.
 
 ## Where it shows in the code
 
-- `services/backend/functions.json`: one entry per handler; the 7 container routes will be marked as such.
-- `services/backend/reservations/`, `services/backend/rides/`: one Maven module each, plus a `Dockerfile` (to be written).
+- `services/functions.json`: one entry per handler; the 7 container routes will be marked as such.
+- `services/reservations/`, `services/rides/`: one Maven module each, plus a `Dockerfile` (to be written).
 - `devops/deployment/infrastructure/`: an ECS service, ECR repository and VPC module (to be written), next to `lambda_function`.

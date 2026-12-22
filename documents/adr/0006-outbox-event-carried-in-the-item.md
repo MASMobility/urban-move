@@ -5,7 +5,7 @@
 - **Decided by:** Ángel Sergio Reyes Guedes (outbox forwarded by a Pipe without code); Alejandra Rodríguez (one item
   per event)
 - **Related:** [ADR-0003](0003-stateless-services-and-race-guards.md) (tables, their Pipes and conditional writes),
-  [services/db/README.md](../../services/db/README.md) ("Outbox items")
+  [services/README.md](../../services/README.md#outbox-items) ("Outbox items")
 
 ## Problem
 
@@ -70,4 +70,4 @@ which events it causes, and it costs no extra function.
   and alarm.
 - `devops/deployment/infrastructure/stack/tables.tf`: `module "table"` (with TTL on `ttl`) and `module "outbox"` for `reservations`,
   `maintenance-orders` and `relocation-orders`.
-- `services/db/README.md`: the format of the event items and the writes that use them.
+- `services/README.md` ("Outbox items"): the format of the event items; the READMEs of `services/reservations/`, `services/maintenance-orders/` and `services/relocation-orders/`: the writes that use them.

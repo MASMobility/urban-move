@@ -15,8 +15,8 @@ For now `services/frontend/` only contains this README: the application is still
 
 ## Which routes each one uses
 
-The complete route table, with method, role and status, is in `services/backend/README.md` (generated from
-`services/backend/functions.json`). Here only the split, by prefix:
+The complete route table, with method, role and status, is in `services/README.md` (generated from
+`services/functions.json`). Here only the split, by prefix:
 
 | Application | Route prefixes |
 | --- | --- |
