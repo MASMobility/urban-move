@@ -18,9 +18,9 @@ to Terraform should be able to follow `envs/dev` from the file names, the variab
 3. Check that everything works before changing anything. No AWS account is needed:
    ```bash
    node .claude/skills/functions-registry/scripts/functions.mjs check
-   terraform -chdir=devops/deployment/infrastructure fmt -check -recursive
-   terraform -chdir=devops/deployment/infrastructure/envs/dev init -backend=false
-   terraform -chdir=devops/deployment/infrastructure/envs/dev validate
+   terraform -chdir=applications/platform fmt -check -recursive
+   terraform -chdir=applications/platform/envs/dev init -backend=false
+   terraform -chdir=applications/platform/envs/dev validate
    ```
 
 Files that Git ignores do not arrive with the clone: `terraform.tfvars`, `backend.hcl`, `.env`, AWS credentials and the
@@ -59,8 +59,8 @@ Branch `refactor/terraform-readability`, from `develop`. One file per commit:
 2. Apply the rules above.
 3. Run `fmt` and `validate` (above). If it is a module, run its tests too:
    ```bash
-   terraform -chdir=devops/deployment/infrastructure/modules/<module> init -backend=false
-   terraform -chdir=devops/deployment/infrastructure/modules/<module> test
+   terraform -chdir=applications/platform/modules/<module> init -backend=false
+   terraform -chdir=applications/platform/modules/<module> test
    ```
 4. Review `git diff`: only comments, `local` names and moved blocks may appear.
 

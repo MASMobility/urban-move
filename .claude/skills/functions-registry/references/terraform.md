@@ -1,8 +1,8 @@
 # Reading the registry from Terraform
 
-Terraform does not list the Lambdas: it walks `services/functions.json`. Adding a function is adding an entry
+Terraform does not list the Lambdas: it walks `applications/functions.json`. Adding a function is adding an entry
 to the registry; the Lambda, its route and its permissions appear together. Illustrative sketch (adjust to the
-real jar name and to the modules defined in `devops/deployment/infrastructure/`):
+real jar name and to the modules defined in `applications/platform/`):
 
 ```hcl
 locals {
@@ -21,7 +21,7 @@ resource "aws_lambda_function" "this" {
   memory_size   = try(each.value.memoryMb, 512)
   timeout       = try(each.value.timeoutSeconds, 15)
   reserved_concurrent_executions = try(each.value.reservedConcurrency, -1)
-  # filename / source_code_hash: the jar of the module services/<service>/
+  # filename / source_code_hash: the jar of the module applications/<service>/
 }
 
 resource "aws_apigatewayv2_route" "this" {
@@ -41,4 +41,4 @@ resource "aws_apigatewayv2_route" "this" {
 The lab cannot create IAM roles: every function uses `LabRole`. The registry is still useful (it documents the
 least privilege that would be applied and feeds the "Permissions per function" table), but in Terraform you must
 use `role = data.aws_iam_role.lab.arn` instead of creating one role per function. Note it in
-`devops/deployment/infrastructure/README.md` as a conscious simplification (see ADR-0001).
+`applications/platform/README.md` as a conscious simplification (see ADR-0001).

@@ -1,7 +1,7 @@
-# services/<service>/README.md and services/data-platform/README.md
+# applications/<service>/README.md and applications/data-platform/README.md
 
 Title: `# <service>`. Opening: what the service does in one or two sentences, whether it owns a table and why
-(ADR-0003), and a link to the generated tables of `services/README.md` for its routes, events and permissions (do not
+(ADR-0003), and a link to the generated tables of `applications/README.md` for its routes, events and permissions (do not
 copy them).
 
 Sections for a microservice:
@@ -22,5 +22,5 @@ Sections for `data-platform`:
 3. **Initial load**: how data is seeded and reset (real commands).
 4. **Pending**.
 
-Source: the service's entries in `services/functions.json` (`uses`, `publishes`, `consumes`), its `adapters/out/`
+Source: the service's entries in `applications/functions.json` (`uses`, `publishes`, `consumes`), its `adapters/out/`
 code, ADRs in `documents/adr/`.

@@ -29,7 +29,7 @@ Read AGENTS.md (its "Architecture" section holds the principles every spec and p
 ## If requested to create the plan and tasks
 - Start from the approved spec. Generate plan.md: files to create or change, decisions with the discarded alternative, test strategy with the test tool of each layer (see "Verification" in AGENTS.md), and which FR each part covers.
 - Time-dependent logic (expirations, windows) receives the clock as a parameter (`Clock`/`Instant now`) so it can be tested.
-- plan.md lists the changes to `services/functions.json` (functions, triggers, events, permissions) and any architecture decision that needs an ADR (skill `write-adr`).
+- plan.md lists the changes to `applications/functions.json` (functions, triggers, events, permissions) and any architecture decision that needs an ADR (skill `write-adr`).
 - Generate tasks.md: maximum 10 tasks, in order, each with its FRs and "Done when:".
 
 ## If requested to handle a change

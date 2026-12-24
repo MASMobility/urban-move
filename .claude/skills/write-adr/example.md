@@ -6,7 +6,7 @@
 - **Status:** Proposed
 - **Date:** 2026-10-24
 - **Decided by:** (team names)
-- **Related:** `services/README.md` (Events section), `services/functions.json` (`sqs` triggers)
+- **Related:** `applications/README.md` (Events section), `applications/functions.json` (`sqs` triggers)
 
 ## Problem
 
@@ -45,5 +45,5 @@ replay without leaving serverless.
 
 ## Where it shows in the code
 
-- `services/functions.json`: the functions with `trigger.type = "sqs"` and their `consumes`.
-- `devops/deployment/infrastructure/`: the bus rule and one queue with a DLQ for each `queue` of the registry.
+- `applications/functions.json`: the functions with `trigger.type = "sqs"` and their `consumes`.
+- `applications/platform/`: the bus rule and one queue with a DLQ for each `queue` of the registry.

@@ -11,11 +11,12 @@ The official assignment is in [documents/assignment.md](documents/assignment.md)
 design is in `documents/adr/` and `documents/contracts/`; the rules for this repository are in `AGENTS.md`.
 
 ```
-services/                  One folder per microservice (hexagonal Java Maven module, its README and its table if it owns one), and the registry functions.json.
-services/data-platform/    The data lake and the data marts.
-services/frontend/         Astro + Tailwind client apps: users, maintenance/operations and dashboard.
-devops/deployment/infrastructure/   Terraform. It walks services/functions.json to create Lambdas, routes and IAM.
-documents/             The assignment (documents/assignment.md), architecture decision records (documents/adr/), diagrams, vehicle states (documents/vehicle-states.md) and contracts (documents/contracts/).
+applications/                  The registry functions.json and one folder per microservice: architecture/ (hexagonal Java Maven module), infrastructure/ (its Terraform) and its README.
+applications/platform/         General Terraform: bootstrap, environments, shared modules and the stack that composes every service.
+applications/data-platform/    The data lake and the data marts.
+applications/frontend/         Astro + Tailwind client apps: clients/, maintenance/ and dashboard/.
+devops/                        Automation scripts for workflows: testing/, deployment/ (with documentation/) and monitoring/.
+documents/                     The assignment (documents/assignment.md), architecture decision records (documents/adr/), diagrams, vehicle states (documents/vehicle-states.md) and contracts (documents/contracts/).
 ```
 
 Every folder has its own README so it can be shown on its own.
@@ -28,7 +29,7 @@ The whole team must have the same versions. Check with the commands in the last 
 |---|---|---|---|---|
 | Git | >= 2.40 | version control | `winget install Git.Git` / `brew install git` / `apt install git` | `git --version` |
 | JDK | 21 (Temurin) | Java Lambdas | `winget install EclipseAdoptium.Temurin.21.JDK` / `brew install --cask temurin@21` / `apt install openjdk-21-jdk` | `java -version` |
-| Maven | *do not install* | use the wrapper `./mvnw` (`mvnw.cmd` on Windows) committed once in `services/`, next to the parent `pom.xml` | n/a | `./mvnw -v` |
+| Maven | *do not install* | use the wrapper `./mvnw` (`mvnw.cmd` on Windows) committed once in `applications/`, next to the parent `pom.xml` | n/a | `./mvnw -v` |
 | Terraform | >= 1.10 | infrastructure as code | `winget install Hashicorp.Terraform` / `brew install terraform` / see releases.hashicorp.com | `terraform -version` |
 | AWS CLI | v2 | credentials and manual tests | `winget install Amazon.AWSCLI` / `brew install awscli` | `aws --version` |
 | Node.js | >= 22.20 | frontend (Astro) and skills CLI | `winget install OpenJS.NodeJS.LTS` / `brew install node` | `node -v` |

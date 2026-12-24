@@ -5,7 +5,7 @@
 - **Decided by:** Ángel Sergio Reyes Guedes (outbox forwarded by a Pipe without code); Alejandra Rodríguez (one item
   per event)
 - **Related:** [ADR-0003](0003-stateless-services-and-race-guards.md) (tables, their Pipes and conditional writes),
-  [services/README.md](../../services/README.md#outbox-items) ("Outbox items")
+  [applications/README.md](../../applications/README.md#outbox-items) ("Outbox items")
 
 ## Problem
 
@@ -66,8 +66,8 @@ which events it causes, and it costs no extra function.
 
 ## Where it shows in the code
 
-- `devops/deployment/infrastructure/modules/outbox_pipe/`: the Pipe, its filter (records with `outbox.detailType`), input template, DLQ
+- `applications/platform/modules/outbox_pipe/`: the Pipe, its filter (records with `outbox.detailType`), input template, DLQ
   and alarm.
-- `devops/deployment/infrastructure/stack/tables.tf`: `module "table"` (with TTL on `ttl`) and `module "outbox"` for `reservations`,
+- `applications/platform/stack/tables.tf`: `module "table"` (with TTL on `ttl`) and `module "outbox"` for `reservations`,
   `maintenance-orders` and `relocation-orders`.
-- `services/README.md` ("Outbox items"): the format of the event items; the READMEs of `services/reservations/`, `services/maintenance-orders/` and `services/relocation-orders/`: the writes that use them.
+- `applications/README.md` ("Outbox items"): the format of the event items; the READMEs of `applications/reservations/`, `applications/maintenance-orders/` and `applications/relocation-orders/`: the writes that use them.

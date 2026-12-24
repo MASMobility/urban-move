@@ -11,7 +11,7 @@ Each ADR records a problem, the alternatives, the decision and its consequences.
 | [0004](0004-cognito-for-authentication.md) | Amazon Cognito instead of our own authentication | Accepted | 2026-12-08 |
 | [0005](0005-one-http-api-with-device-authorizer.md) | One HTTP API (API Gateway v2); device keys checked by a Lambda authorizer | Accepted | 2026-12-09 |
 | [0006](0006-outbox-event-carried-in-the-item.md) | Each event is written as its own item in the same transaction; the Pipe forwards it without code | Accepted | 2026-12-10 (last changed 2026-12-13) |
-| [0007](0007-one-folder-per-service-with-hexagonal-architecture.md) | One folder per service under `services/`, each with a hexagonal architecture | Accepted | 2026-12-22 |
+| [0007](0007-one-folder-per-service-with-hexagonal-architecture.md) | One folder per service under `applications/`, each with a hexagonal architecture | Accepted | 2026-12-22 |
 
 The contracts live in `documents/contracts/` (`api.json`, `events.json`, `events.schema.json`); when they change,
 update the registry in the same change.

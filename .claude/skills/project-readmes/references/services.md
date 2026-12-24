@@ -1,6 +1,6 @@
-# services/README.md
+# applications/README.md
 
-Title: `# services — UrbanMove microservices`. Opening: how many microservices (modules `services/<service>/`),
+Title: `# services — UrbanMove microservices`. Opening: how many microservices (modules `applications/<service>/`),
 language and runtime (Java 21), and what is not there (heavy frameworks, in-memory state...). Do not state the
 number of functions: the generated table does.
 
@@ -11,7 +11,7 @@ Sections:
 2. **Functions** — *generated block*. `sync` creates this section with four tables (HTTP routes, event-driven
    functions, permissions, events). Do not edit them. Below, one sentence: "The live list is in
    `functions.json`, which packaging and Terraform consume".
-3. **Structure**: tree of `services/` and of a typical hexagonal service module (`domain/`, `application/`,
+3. **Structure**: tree of `applications/` and of a typical hexagonal service module (`domain/`, `application/`,
    `adapters/in/`, `adapters/out/`, ADR-0007) with the rule ("the domain knows nothing about AWS: handlers are input
    adapters, DynamoDB and EventBridge are output adapters").
 3b. **Data ownership**: table `Table | Owning service` linking each owner's README, why the other services have no
@@ -29,4 +29,4 @@ Sections:
 9. **Packaging**: where each jar ends up and which handler it carries.
 10. **Pending**.
 
-Source: `services/functions.json`, `pom.xml`, handler code, ADRs in `documents/adr/`.
+Source: `applications/functions.json`, `pom.xml`, handler code, ADRs in `documents/adr/`.

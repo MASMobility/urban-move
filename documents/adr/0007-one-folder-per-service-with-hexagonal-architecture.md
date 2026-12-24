@@ -1,18 +1,18 @@
-# ADR-0007: One folder per service under `services/`, each with a hexagonal architecture
+# ADR-0007: One folder per service under `applications/`, each with a hexagonal architecture
 
 - **Status:** Accepted
 - **Date:** 2026-12-22
 - **Decided by:** Ángel Sergio Reyes Guedes
-- **Related:** [ADR-0002](0002-use-one-lambda-per-handler.md), [ADR-0003](0003-stateless-services-and-race-guards.md), [ADR-0006](0006-outbox-event-carried-in-the-item.md), `services/functions.json`
+- **Related:** [ADR-0002](0002-use-one-lambda-per-handler.md), [ADR-0003](0003-stateless-services-and-race-guards.md), [ADR-0006](0006-outbox-event-carried-in-the-item.md), `applications/functions.json`
 
 ## Problem
 
-Our code was split by technical layer: `services/frontend/`, `services/backend/` (all Java modules and the
-registry) and `services/db/` (the data model of every service). To understand or deploy one microservice you had to
-look in three folders, and `services/db/` gathered the tables of services that must never share them (ADR-0003).
+Our code was split by technical layer: `applications/frontend/`, `applications/backend/` (all Java modules and the
+registry) and `applications/db/` (the data model of every service). To understand or deploy one microservice you had to
+look in three folders, and `applications/db/` gathered the tables of services that must never share them (ADR-0003).
 The assignment asks for atomic microservices with "una API clara, una base de datos o almacenamiento propio cuando
 tenga estado, despliegue independiente" (§4.1) and recommends "carpetas independientes por servicio, por ejemplo
-`services/reservations`, `services/rides`" (§10). No Java code exists yet (all 94 functions are `planned`), so moving
+`applications/reservations`, `applications/rides`" (§10). No Java code exists yet (all 94 functions are `planned`), so moving
 now costs only documentation and paths.
 
 ## Alternatives
@@ -36,27 +36,27 @@ now costs only documentation and paths.
 
 ## Decision
 
-Option C. Each microservice is a folder `services/<service>/` (one Maven module) with the packages
+Option C. Each microservice is a folder `applications/<service>/` whose `architecture/` subfolder is one Maven module, with the packages
 `com.urbanmove.<service>.domain` (model, rules and ports), `.application` (use cases), `.adapters.in` (Lambda
 handlers) and `.adapters.out` (DynamoDB, EventBridge, marts). A service's table, keys and access patterns are
-documented in its own README. The data platform is one more folder (`services/data-platform/`, the lake and the
-marts) and the client apps stay in `services/frontend/`. The registry stays a single file, `services/functions.json`.
+documented in its own README. The data platform is one more folder (`applications/data-platform/`, the lake and the
+marts) and the client apps stay in `applications/frontend/`. The registry stays a single file, `applications/functions.json`.
 Technical code shared by several services (event envelope, `eventId` deduplication, structured logs) goes into a
-library `services/shared/`, created when a second service needs it; it never holds domain logic or table access.
+library `applications/shared/`, created when a second service needs it; it never holds domain logic or table access.
 
 ## Consequences
 
 - **Good:** one folder holds everything about a service; the defense can point to one folder per microservice;
   domain tests run without AWS; no shared data module.
 - **Bad:** small services carry a few more files; cross-service facts (the outbox item format, the marts) live in
-  `services/README.md` and `services/data-platform/README.md`, not next to each table.
+  `applications/README.md` and `applications/data-platform/README.md`, not next to each table.
 - **Risks and how they are watched:** handlers outside `adapters.in` would break the pattern; every handler is
   registered in `functions.json` with its package, so a review sees it. Copy-pasted technical code across services
-  is the signal to create `services/shared/`.
+  is the signal to create `applications/shared/`.
 
 ## Where it shows in the code
 
-- `services/functions.json`: every `handler` is `com.urbanmove.<service>.adapters.in.<Class>Handler::handleRequest`.
-- `services/<service>/`: one Maven module per microservice (created with its first handler).
-- `services/reservations/README.md`, `services/maintenance-orders/README.md`, `services/relocation-orders/README.md`: each table.
-- `devops/deployment/infrastructure/stack/consumers.tf`: reads `services/functions.json` and packages `services/<service>/target/<service>.jar`.
+- `applications/functions.json`: every `handler` is `com.urbanmove.<service>.adapters.in.<Class>Handler::handleRequest`.
+- `applications/<service>/architecture/`: one Maven module per microservice (created with its first handler).
+- `applications/reservations/README.md`, `applications/maintenance-orders/README.md`, `applications/relocation-orders/README.md`: each table.
+- `applications/platform/stack/consumers.tf`: reads `applications/functions.json` and packages `applications/<service>/architecture/target/<service>.jar`.
