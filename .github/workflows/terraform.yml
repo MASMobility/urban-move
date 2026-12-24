@@ -26,20 +26,20 @@ jobs:
         run: mkdir -p "$TF_PLUGIN_CACHE_DIR"
 
       - name: Format
-        run: terraform -chdir=infrastructure fmt -check -recursive
+        run: terraform -chdir=applications/platform fmt -check -recursive
 
       - name: Validate the roots
         run: |
           for root in bootstrap envs/dev; do
             echo "::group::$root"
-            terraform -chdir="infrastructure/$root" init -backend=false -input=false
-            terraform -chdir="infrastructure/$root" validate
+            terraform -chdir="applications/platform/$root" init -backend=false -input=false
+            terraform -chdir="applications/platform/$root" validate
             echo "::endgroup::"
           done
 
       - name: Test every module
         run: |
-          for module in infrastructure/modules/*/; do
+          for module in applications/platform/modules/*/; do
             echo "::group::$module"
             terraform -chdir="$module" init -backend=false -input=false
             terraform -chdir="$module" test

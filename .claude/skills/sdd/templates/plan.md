@@ -1,7 +1,7 @@
 # Plan NNN: <name>
 
 - **Status:** draft | approved
-- **Spec:** specs/NNN-name/spec.md
+- **Spec:** documents/specs/NNN-name/spec.md
 
 ## Approach
 <3-5 lines: how the spec will be met.>
@@ -9,13 +9,12 @@
 ## Affected layers
 | Layer | What changes |
 |---|---|
-| backend/<service> | |
-| db/ | |
-| infrastructure/ | |
-| frontend/ | |
-| docs/ | |
+| applications/<service> | |
+| applications/platform/ | |
+| applications/frontend/ | |
+| documents/ | |
 
-## Changes to `backend/functions.json`
+## Changes to `applications/functions.json`
 | Function | Change (add / modify / remove) | Trigger | Publishes / consumes | Data used |
 |---|---|---|---|---|
 

@@ -1,12 +1,12 @@
 > **EXAMPLE to calibrate the level of detail. It is not a decision taken by the team.**
-> Do not copy it to `docs/adr/` unless the team has really decided this.
+> Do not copy it to `documents/adr/` unless the team has really decided this.
 
 # ADR-0001: Use one SQS queue per consumer behind an event bus
 
 - **Status:** Proposed
 - **Date:** 2026-10-24
 - **Decided by:** (team names)
-- **Related:** `backend/README.md` (Events section), `backend/functions.json` (`sqs` triggers)
+- **Related:** `applications/README.md` (Events section), `applications/functions.json` (`sqs` triggers)
 
 ## Problem
 
@@ -45,5 +45,5 @@ replay without leaving serverless.
 
 ## Where it shows in the code
 
-- `backend/functions.json`: the functions with `trigger.type = "sqs"` and their `consumes`.
-- `infrastructure/`: the bus rule and one queue with a DLQ for each `queue` of the registry.
+- `applications/functions.json`: the functions with `trigger.type = "sqs"` and their `consumes`.
+- `applications/platform/`: the bus rule and one queue with a DLQ for each `queue` of the registry.

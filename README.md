@@ -7,15 +7,16 @@ The architecture is **stateless serverless microservices, stateless by default**
 HTTP API, Cognito for users, an EventBridge bus, and an S3 data lake that holds the complete history and feeds
 the data marts. Only Reservations, Maintenance orders and Relocation orders own a DynamoDB table.
 
-The official assignment is in [docs/assignment.md](docs/assignment.md) and **wins over everything else**. The
-design is in `docs/adr/` and `docs/contracts/`; the rules for this repository are in `AGENTS.md`.
+The official assignment is in [documents/assignment.md](documents/assignment.md) and **wins over everything else**. The
+design is in `documents/adr/` and `documents/contracts/`; the rules for this repository are in `AGENTS.md`.
 
 ```
-frontend/         Astro + Tailwind client apps: users, maintenance/operations and dashboard.
-backend/          Java Lambdas, one Maven module per microservice, and the registry functions.json.
-db/               The data model: the three service tables, the data lake and the data marts.
-infrastructure/   Terraform. It walks backend/functions.json to create Lambdas, routes and IAM.
-docs/             The assignment (docs/assignment.md), architecture decision records (docs/adr/), diagrams, vehicle states (docs/vehicle-states.md) and contracts (docs/contracts/).
+applications/                  The registry functions.json and one folder per microservice: architecture/ (hexagonal Java Maven module), infrastructure/ (its Terraform) and its README.
+applications/platform/         General Terraform: bootstrap, environments, shared modules and the stack that composes every service.
+applications/data-platform/    The data lake and the data marts.
+applications/frontend/         Astro + Tailwind client apps: clients/, maintenance/ and dashboard/.
+devops/                        Automation scripts for workflows: testing/, deployment/ (with documentation/) and monitoring/.
+documents/                     The assignment (documents/assignment.md), architecture decision records (documents/adr/), diagrams, vehicle states (documents/vehicle-states.md) and contracts (documents/contracts/).
 ```
 
 Every folder has its own README so it can be shown on its own.
@@ -28,7 +29,7 @@ The whole team must have the same versions. Check with the commands in the last 
 |---|---|---|---|---|
 | Git | >= 2.40 | version control | `winget install Git.Git` / `brew install git` / `apt install git` | `git --version` |
 | JDK | 21 (Temurin) | Java Lambdas | `winget install EclipseAdoptium.Temurin.21.JDK` / `brew install --cask temurin@21` / `apt install openjdk-21-jdk` | `java -version` |
-| Maven | *do not install* | use the wrapper `./mvnw` (`mvnw.cmd` on Windows) committed in each module | n/a | `./mvnw -v` |
+| Maven | *do not install* | use the wrapper `./mvnw` (`mvnw.cmd` on Windows) committed once in `applications/`, next to the parent `pom.xml` | n/a | `./mvnw -v` |
 | Terraform | >= 1.10 | infrastructure as code | `winget install Hashicorp.Terraform` / `brew install terraform` / see releases.hashicorp.com | `terraform -version` |
 | AWS CLI | v2 | credentials and manual tests | `winget install Amazon.AWSCLI` / `brew install awscli` | `aws --version` |
 | Node.js | >= 22.20 | frontend (Astro) and skills CLI | `winget install OpenJS.NodeJS.LTS` / `brew install node` | `node -v` |
@@ -49,7 +50,7 @@ Details* and expire with the session). `*.tfvars`, `*.tfstate` and `.env` are in
 - `.claude/skills/`: versioned skills, read natively by Claude Code (no symlinks, so it works the same on Windows).
 - Every third-party skill includes `LICENSE` and `PROVENANCE.md` (origin, commit and local changes). Always
   review its `SKILL.md` and scripts before adding a new one.
-- SDD agents (coordinator, planner, implementer, reviewer) to work from a written spec (`specs/NNN-name/`,
+- SDD agents (coordinator, planner, implementer, reviewer) to work from a written spec (`documents/specs/NNN-name/`,
   skill `sdd`). Each agent is one file in `.claude/agents/`. Launch the coordinator with `claude --agent coordinator`,
   or make it your default with `{ "agent": "coordinator" }` in `.claude/settings.local.json` (git-ignored).
 
@@ -66,4 +67,4 @@ node --test ".claude/skills/functions-registry/scripts/*.test.mjs"  # tests of t
 
 ## Architecture decisions
 
-See [docs/adr/](docs/adr/README.md). Open questions and deferred work are in `MEMORY.md`.
+See [documents/adr/](documents/adr/README.md). Open questions and deferred work are in `MEMORY.md`.

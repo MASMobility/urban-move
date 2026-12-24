@@ -12,7 +12,7 @@ Review it as a highly professional QA and list: (1) ambiguities, (2) contradicti
 
 ## If requested to validate implementation
 1. Read spec.md, plan.md, tasks.md, and the changes (use git diff).
-2. Run the checks of every layer touched (see "Verification" in AGENTS.md), including `node .claude/skills/functions-registry/scripts/functions.mjs check` when `backend/functions.json` or any handler changed.
+2. Run the checks of every layer touched (see "Verification" in AGENTS.md), including `node .claude/skills/functions-registry/scripts/functions.mjs check` when `applications/functions.json` or any handler changed.
 3. Go through the spec FR by FR: which test covers it and its result. For UI FRs, verify them with the Chrome DevTools MCP if it is available (including mobile view); otherwise say they were not verified visually.
 4. Check the completion criteria and the principles in AGENTS.md (stateless compute, data ownership, idempotent handlers, `functions.json` in sync).
 
