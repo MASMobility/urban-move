@@ -68,6 +68,6 @@ which events it causes, and it costs no extra function.
 
 - `applications/platform/modules/outbox_pipe/`: the Pipe, its filter (records with `outbox.detailType`), input template, DLQ
   and alarm.
-- `applications/platform/stack/tables.tf`: `module "table"` (with TTL on `ttl`) and `module "outbox"` for `reservations`,
+- `applications/platform/modules/microservice` (ADR-0008): `module "table"` (with TTL on `ttl`) and `module "outbox"`, called by `applications/<service>/infrastructure/` for `reservations`,
   `maintenance-orders` and `relocation-orders`.
 - `applications/README.md` ("Outbox items"): the format of the event items; the READMEs of `applications/reservations/`, `applications/maintenance-orders/` and `applications/relocation-orders/`: the writes that use them.

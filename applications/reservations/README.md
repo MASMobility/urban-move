@@ -19,6 +19,9 @@ Conditional writes:
 
 Expiry is one EventBridge Scheduler schedule per reservation (ADR-0003); TTL only deletes the outbox items.
 
+The table is declared in [`infrastructure/main.tf`](infrastructure/main.tf) (ADR-0008); `architecture/` holds the
+service's Maven module, created with its first handler.
+
 ## Pending
 
 - Exact keys and indexes, and the access-pattern table (method -> DynamoDB operation).

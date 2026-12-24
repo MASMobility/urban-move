@@ -3,7 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-12-22
 - **Decided by:** Ángel Sergio Reyes Guedes
-- **Related:** [ADR-0002](0002-use-one-lambda-per-handler.md), [ADR-0003](0003-stateless-services-and-race-guards.md), [ADR-0006](0006-outbox-event-carried-in-the-item.md), `applications/functions.json`
+- **Related:** [ADR-0002](0002-use-one-lambda-per-handler.md), [ADR-0003](0003-stateless-services-and-race-guards.md), [ADR-0006](0006-outbox-event-carried-in-the-item.md), [ADR-0008](0008-per-service-terraform-composed-by-the-platform-stack.md), `applications/functions.json`
 
 ## Problem
 
@@ -59,4 +59,4 @@ library `applications/shared/`, created when a second service needs it; it never
 - `applications/functions.json`: every `handler` is `com.urbanmove.<service>.adapters.in.<Class>Handler::handleRequest`.
 - `applications/<service>/architecture/`: one Maven module per microservice (created with its first handler).
 - `applications/reservations/README.md`, `applications/maintenance-orders/README.md`, `applications/relocation-orders/README.md`: each table.
-- `applications/platform/stack/consumers.tf`: reads `applications/functions.json` and packages `applications/<service>/architecture/target/<service>.jar`.
+- `applications/platform/modules/microservice` (ADR-0008): reads the service's functions from `applications/functions.json` and packages `applications/<service>/architecture/target/<service>.jar`.

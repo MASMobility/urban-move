@@ -26,7 +26,7 @@ Two things to keep in mind:
 applications/platform/
 ├── bootstrap/   # per-person S3 bucket for Terraform state (its own state stays local)
 ├── envs/dev/    # where and how to deploy: provider, state backend, per-person inputs, the dev values of the stack
-├── stack/       # what UrbanMove is: wires Cognito, API, bus, tables, lake and Lambdas from the modules
+├── stack/       # what UrbanMove is: wires Cognito, API, bus and lake, and composes every service (services.tf)
 └── modules/     # reusable building blocks (below), each with tests/ run by `terraform test`
 ```
 
@@ -86,6 +86,7 @@ Academy, or leave it null and the module creates a least-privilege role (logs + 
 | `dynamodb_table` | On-demand table, PITR, encryption, optional stream (outbox, TF-06) and TTL. | - |
 | `outbox_pipe` | EventBridge Pipe from a table's stream to the bus: forwards only the event items, those that carry `outbox` (see "Outbox items" in `applications/README.md`), with an encrypted DLQ (14 days, because the stream keeps a record only 24 h), its alarm and a least-privilege role (or `LabRole`). | - |
 | `mart_builder` | `dynamodb_table` (mart) + `event_consumer` whose Lambda may only write that mart (`MART_TABLE`). | `sqs` |
+| `microservice` | One microservice (ADR-0008): its `dynamodb_table` and `outbox_pipe` when it owns a table, and one `event_consumer` per `implemented` `sqs` function of that service. | `sqs` |
 
 **Device API key (TF-04).** HTTP APIs have no API keys or usage plans (those exist only in REST APIs), so the
 per-device key of `POST /telemetry/readings` is a Lambda REQUEST authorizer (`telemetry-authorize-device`)
@@ -95,16 +96,17 @@ limit is a `route_throttling` entry. User, staff and admin routes use the Cognit
 (`jwt_authorizer_id`), which `stack` wires once TF-03 lands.
 
 **Bus and consumers (TF-05).** `stack` creates the bus, an SNS topic `<prefix>-alarms` (optional email
-subscription, `alarm_email`) that every DLQ alarm notifies, and one `event_consumer` per `implemented` `sqs`
+subscription, `alarm_email`) that every DLQ alarm notifies, and, through `modules/microservice`, one `event_consumer` per `implemented` `sqs`
 function of the registry: queue `<prefix>-<trigger.queue>`, rule on its `consumes`, `events:PutEvents` on the bus
 when it `publishes`, jar at `applications/<service>/architecture/target/<service>.jar`. Mart builders (`data-platform-build-*`)
 are left to TF-10 because they need their mart table (`mart_builder`); IAM from `uses` comes with the resources
 it points to (service tables since TF-06; marts, buckets and Athena with TF-07/10).
 
-**Service tables (TF-06).** `stack` creates `reservations` (GSI `by-user`), `maintenance-orders`
+**Service tables (TF-06).** Each owner declares its table in `applications/<service>/infrastructure/` and
+`stack/services.tf` composes it (ADR-0008): `reservations` (GSI `by-user`), `maintenance-orders`
 (GSI `by-status`) and `relocation-orders` (GSI `by-status`), each with TTL on `ttl` for its event items, a
 `NEW_IMAGE` stream and its `outbox_pipe` to the bus.
-Consumers that `use` one of them get its table name (`TABLE_<NAME>`) and the IAM actions of their access level.
+Consumers of that service that `use` its table get its name (`TABLE_<NAME>`) and the IAM actions of their access level.
 
 **SnapStart.** Java starts slowly, and SnapStart only works on published versions. So `lambda_function` publishes a
 version on every deployment, the alias `live` points to it, and every trigger and permission uses the alias, never the

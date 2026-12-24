@@ -18,7 +18,7 @@ A monorepo with three top-level folders: `documents/` (design and documentation)
 |---|---|
 | `applications/frontend/` | Astro + Tailwind CSS client apps, one folder each: `clients/` (users), `maintenance/` (maintenance and operations) and `dashboard/`. |
 | `applications/` | `functions.json` registers every function; `README.md` holds the shared rules (layout, table ownership, outbox format) and the generated tables. Built with the Maven Wrapper (`./mvnw`). |
-| `applications/<service>/` | One folder per microservice: `architecture/` is its Java Maven module, hexagonal (ADR-0007): `domain/`, `application/`, `adapters/in/` (Lambda handlers), `adapters/out/` (DynamoDB, EventBridge, marts). Its README documents its API and, if it owns one, its table (keys, access patterns, conditional writes). |
+| `applications/<service>/` | One folder per microservice: `infrastructure/` is its Terraform module, composed by `applications/platform/stack/services.tf` (ADR-0008), and `architecture/` is its Java Maven module, hexagonal (ADR-0007): `domain/`, `application/`, `adapters/in/` (Lambda handlers), `adapters/out/` (DynamoDB, EventBridge, marts). Its README documents its API and, if it owns one, its table (keys, access patterns, conditional writes). |
 | `applications/data-platform/` | Ingest, data lake zones (`raw/`, `trusted/`, `curated/`), mart builders and seeds. |
 | `applications/shared/` | Technical code shared by several services (event envelope, deduplication, logs); created when a second service needs it, never domain logic or table access. |
 | `applications/platform/` | General Terraform (bootstrap, environments, modules, stack). It reads `applications/functions.json` to create Lambdas, routes and IAM; it does not list them by hand. |

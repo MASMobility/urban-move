@@ -91,7 +91,7 @@ indexes do not see them.
 - **One jar per service, with its dependencies:** each module builds a single self-contained jar (for example with
   `maven-shade-plugin`), because Lambda loads only that file. All of a service's handlers go in the same jar.
 - **Fixed jar name:** `<finalName>${project.artifactId}</finalName>`, so the jar is `applications/<service>/architecture/target/<service>.jar`.
-  Terraform reads it from there (`applications/platform/stack/consumers.tf`); Maven's default name
+  Terraform reads it from there (`applications/platform/modules/microservice`); Maven's default name
   (`<artifactId>-<version>.jar`) breaks the deployment.
 - **Java 21**, no heavy frameworks (cold start; SnapStart is described below). Versions and plugins are set once in
   the parent `pom.xml`.

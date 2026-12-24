@@ -112,7 +112,7 @@ One pull request each, never mixed with the clean-up.
 - [x] **Active relocation orders could not be listed** without a `Scan`: the table now has the index `by-status`.
 - [x] **Long function names did not fit in AWS** (64 characters with the prefix). The limit is now 32, checked by the
   registry.
-- [ ] **Only queue consumers are deployed.** `stack/consumers.tf` ignores, without an error, an `implemented` function
+- [ ] **Only queue consumers are deployed.** `modules/microservice` (called from `stack/services.tf`) ignores, without an error, an `implemented` function
   with any other trigger (71 of the 94 are HTTP) and the mart builders. Wire them, and make Terraform fail when it skips
   one. It blocks the first HTTP function.
 - [ ] **Outbox owners can also call PutEvents.** `reservations-compensate` and `maintenance-orders-detect` get

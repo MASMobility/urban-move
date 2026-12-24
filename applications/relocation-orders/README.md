@@ -18,6 +18,9 @@ Every 15 minutes `relocation-orders-find-hotspots` compares free vehicles with e
 expected demand (Demand mart), emits `DemandHotspotDetected` and proposes orders. A wrong proposal is harmless: a crew
 reviews and accepts it with a versioned write.
 
+The table is declared in [`infrastructure/main.tf`](infrastructure/main.tf) (ADR-0008); `architecture/` holds the
+service's Maven module, created with its first handler.
+
 ## Pending
 
 - Exact keys and indexes, and the access-pattern table (method -> DynamoDB operation).

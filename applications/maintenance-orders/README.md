@@ -17,6 +17,9 @@ Conditional writes:
 - **Update:** only if the version matches (If-Match).
 - **Close:** update the order and delete the lock in one transaction.
 
+The table is declared in [`infrastructure/main.tf`](infrastructure/main.tf) (ADR-0008); `architecture/` holds the
+service's Maven module, created with its first handler.
+
 ## Pending
 
 - Exact keys and indexes, and the access-pattern table (method -> DynamoDB operation).

@@ -40,15 +40,15 @@ output "alarms_topic_arn" {
 
 output "consumer_queues" {
   description = "Consumer queue and DLQ URLs/ARNs, by function name."
-  value       = { for k, m in module.consumer : k => { queue_url = m.queue_url, dlq_arn = m.dlq_arn } }
+  value       = merge(concat([for m in values(local.owned_services) : m.consumer_queues], [for m in values(module.microservice) : m.consumer_queues])...)
 }
 
 output "service_tables" {
   description = "Service table names, by owner (ADR-0003)."
-  value       = { for k, m in module.table : k => m.name }
+  value       = { for k, m in local.owned_services : k => m.table_name }
 }
 
 output "outbox_pipes" {
   description = "Outbox Pipe ARN of each service table."
-  value       = { for k, m in module.outbox : k => m.pipe_arn }
+  value       = { for k, m in local.owned_services : k => m.outbox_pipe_arn }
 }
