@@ -95,5 +95,5 @@ load tests show its cold starts hurt.
 ## Where it shows in the code
 
 - `applications/backend/functions.json`: one entry per handler; the 7 container routes will be marked as such.
-- `applications/backend/services/reservations/`, `applications/backend/services/rides/`: one Maven module each, plus a `Dockerfile` (to be written).
+- `applications/backend/services/reservations/architecture/`, `applications/backend/services/rides/architecture/`: one Maven module each, plus a `Dockerfile` (to be written).
 - `applications/infra-core/`: an ECS service, ECR repository and VPC module (to be written), next to `lambda_function`.

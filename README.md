@@ -11,11 +11,12 @@ The official assignment is in [docs/assignment.md](docs/assignment.md) and **win
 design is in `docs/adr/` and `docs/contracts/`; the rules for this repository are in `AGENTS.md`.
 
 ```
-frontend/         Astro + Tailwind client apps: users, maintenance/operations and dashboard.
-backend/          Java Lambdas, one Maven module per microservice, and the registry functions.json.
-db/               The data model: the three service tables, the data lake and the data marts.
-infrastructure/   Terraform. It walks backend/functions.json to create Lambdas, routes and IAM.
-docs/             The assignment (docs/assignment.md), architecture decision records (docs/adr/), diagrams, vehicle states (docs/vehicle-states.md) and contracts (docs/contracts/).
+applications/     Everything that builds the system.
+├── frontend/     Astro + Tailwind client apps: users, maintenance/operations and dashboard.
+├── backend/      Java Lambdas grouped by purpose (services/, data-lake/, data-marts/, shared/) and the registry functions.json.
+│                 Each service and the data lake have their own Terraform in infra/.
+└── infra-core/   Terraform of what everybody shares (bus, API, alarms) and the modules that every infra/ uses.
+docs/             The assignment (docs/assignment.md), architecture decision records (docs/adr/), the data model (docs/data-model.md), diagrams, vehicle states (docs/vehicle-states.md) and contracts (docs/contracts/).
 ```
 
 Every folder has its own README so it can be shown on its own.
@@ -28,7 +29,7 @@ The whole team must have the same versions. Check with the commands in the last 
 |---|---|---|---|---|
 | Git | >= 2.40 | version control | `winget install Git.Git` / `brew install git` / `apt install git` | `git --version` |
 | JDK | 21 (Temurin) | Java Lambdas | `winget install EclipseAdoptium.Temurin.21.JDK` / `brew install --cask temurin@21` / `apt install openjdk-21-jdk` | `java -version` |
-| Maven | *do not install* | use the wrapper `./mvnw` (`mvnw.cmd` on Windows) committed in each module | n/a | `./mvnw -v` |
+| Maven | *do not install* | use the wrapper `./mvnw` (`mvnw.cmd` on Windows) committed in `applications/backend/` | n/a | `./mvnw -v` |
 | Terraform | >= 1.10 | infrastructure as code | `winget install Hashicorp.Terraform` / `brew install terraform` / see releases.hashicorp.com | `terraform -version` |
 | AWS CLI | v2 | credentials and manual tests | `winget install Amazon.AWSCLI` / `brew install awscli` | `aws --version` |
 | Node.js | >= 22.20 | frontend (Astro) and skills CLI | `winget install OpenJS.NodeJS.LTS` / `brew install node` | `node -v` |
@@ -63,6 +64,16 @@ Harness checks (CI runs them too, in `.github/workflows/harness.yml`):
 node .claude/skills/functions-registry/scripts/functions.mjs check # functions.json valid and README up to date
 node --test ".claude/skills/functions-registry/scripts/*.test.mjs"  # tests of the validator
 ```
+
+## Pipeline
+
+GitHub Actions runs these checks on every push and pull request. Nothing is deployed from there.
+
+| Workflow | What it checks |
+|---|---|
+| `harness.yml` | The function registry and its tool. |
+| `backend.yml` | The Java code compiles without warnings, its unit tests pass and the jars are built. Publishes the JaCoCo coverage report. |
+| `terraform.yml` | Format, `validate` of every folder that is deployed (`infra-core` and each `infra/`), and the tests of the modules, of `stack` and of the data lake. |
 
 ## Architecture decisions
 

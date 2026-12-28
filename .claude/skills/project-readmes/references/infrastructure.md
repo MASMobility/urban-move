@@ -5,8 +5,8 @@ the environment) and why.
 
 Sections:
 
-1. **Modules**: table `Module | What it creates | When it is deployed`. Separate what survives redeploys (tables,
-   Data Lake) from what changes daily (Lambdas), and say why.
+1. **Modules**: table `Module | What it creates | When it is deployed`. Separate what is shared
+   (`infra-core`) from what each component deploys in its own `infra/`, and say why (ADR-0008).
 2. **Before anything**: credentials (`aws configure sso` or the Academy ones, which expire), Terraform state,
    required variables. No real values.
 3. **Deploy**: real commands in order (`terraform init/plan/apply`, prior packaging, seeds) and what each

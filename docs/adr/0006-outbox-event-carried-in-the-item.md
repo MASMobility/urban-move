@@ -1,11 +1,11 @@
 # ADR-0006: Each event is written as its own item in the same transaction; the Pipe forwards it without code
 
 - **Status:** Accepted
-- **Date:** 2026-12-10 (last changed 2026-12-13)
+- **Date:** 2026-12-10 (last changed 2026-12-28)
 - **Decided by:** Ángel Sergio Reyes Guedes (outbox forwarded by a Pipe without code); Alejandra Rodríguez (one item
   per event)
 - **Related:** [ADR-0003](0003-stateless-services-and-race-guards.md) (tables, their Pipes and conditional writes),
-  [applications/db/README.md](../../applications/db/README.md) ("Outbox items")
+  [data-model.md](../data-model.md) ("Outbox items")
 
 ## Problem
 
@@ -68,6 +68,6 @@ which events it causes, and it costs no extra function.
 
 - `applications/infra-core/modules/outbox_pipe/`: the Pipe, its filter (records with `outbox.detailType`), input template, DLQ
   and alarm.
-- `applications/infra-core/stack/tables.tf`: `module "table"` (with TTL on `ttl`) and `module "outbox"` for `reservations`,
-  `maintenance-orders` and `relocation-orders`.
-- `applications/db/README.md`: the format of the event items and the writes that use them.
+- `applications/infra-core/modules/service_table/`: `module "table"` (with TTL on `ttl`) and `module "outbox"`. `reservations`,
+  `maintenance-orders` and `relocation-orders` use it in `applications/backend/services/<service>/infra/main.tf`.
+- `docs/data-model.md`: the format of the event items and the writes that use them.

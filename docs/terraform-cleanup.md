@@ -18,9 +18,9 @@ to Terraform should be able to follow `envs/dev` from the file names, the variab
 3. Check that everything works before changing anything. No AWS account is needed:
    ```bash
    node .claude/skills/functions-registry/scripts/functions.mjs check
-   terraform -chdir=infrastructure fmt -check -recursive
-   terraform -chdir=infrastructure/envs/dev init -backend=false
-   terraform -chdir=infrastructure/envs/dev validate
+   terraform fmt -check -recursive applications
+   terraform -chdir=applications/infra-core/envs/dev init -backend=false
+   terraform -chdir=applications/infra-core/envs/dev validate
    ```
 
 Files that Git ignores do not arrive with the clone: `terraform.tfvars`, `backend.hcl`, `.env`, AWS credentials and the
@@ -59,8 +59,8 @@ Branch `refactor/terraform-readability`, from `develop`. One file per commit:
 2. Apply the rules above.
 3. Run `fmt` and `validate` (above). If it is a module, run its tests too:
    ```bash
-   terraform -chdir=infrastructure/modules/<module> init -backend=false
-   terraform -chdir=infrastructure/modules/<module> test
+   terraform -chdir=applications/infra-core/modules/<module> init -backend=false
+   terraform -chdir=applications/infra-core/modules/<module> test
    ```
 4. Review `git diff`: only comments, `local` names and moved blocks may appear.
 
@@ -72,7 +72,8 @@ pull request to `develop`.
 ### 1. Split `envs/dev/main.tf`
 
 Terraform reads all the `.tf` files of a folder as one, so this only changes where things are found. Done: these files
-are now in `stack/`, and `envs/dev` only calls it.
+were moved to `stack/`, and `envs/dev` only calls it. Later, the tables and the consumers left `stack/`: each component has them
+in its `infra/` ([ADR-0008](adr/0008-give-each-component-its-own-terraform.md)).
 
 - [x] `providers.tf`: the `aws` provider.
 - [x] `locals.tf`: name prefix, SSM prefix, tags and execution role.
@@ -112,14 +113,21 @@ One pull request each, never mixed with the clean-up.
 - [x] **Active relocation orders could not be listed** without a `Scan`: the table now has the index `by-status`.
 - [x] **Long function names did not fit in AWS** (64 characters with the prefix). The limit is now 32, checked by the
   registry.
-- [ ] **Only queue consumers are deployed.** `stack/consumers.tf` ignores, without an error, an `implemented` function
-  with any other trigger (71 of the 94 are HTTP) and the mart builders. Wire them, and make Terraform fail when it skips
-  one. It blocks the first HTTP function.
+- [ ] **HTTP functions are not deployed.** `modules/registry_functions` wires the triggers `sqs`, `s3`, `schedule` and `invoke`. It ignores,
+  without an error, an `implemented` function with any other one (71 of the 94 are HTTP) and the mart builders. Wire them,
+  and make Terraform fail when it skips one. `infra-core` must also publish the id of the API. It blocks the first HTTP function.
+- [ ] **A service without `infra/` is not deployed**, and nothing warns about it. The registry check can require the folder when
+  a function is `implemented`.
+- [ ] **Rejected events have no alarm.** `validate-events` writes a warning and a file in `rejected/`, but nobody is
+  told. A metric filter on that warning with an alarm is enough, once the alarms reach somebody.
 - [ ] **Outbox owners can also call PutEvents.** `reservations-compensate` and `maintenance-orders-detect` get
   `events:PutEvents`, which ADR-0006 rejects. Give it only to functions that do not write to a service table.
 - [ ] **The outbox Pipe has never run on AWS**, only on the emulator. Check once that `detail` arrives as JSON.
-- [ ] **Modules are tested with another provider version.** They accept `>= 5.80`, so `terraform test` can download 6.x
-  while `envs/dev` deploys 5.x. Limit them to `~> 5.80`.
+- [x] **Modules were tested with another provider version.** They accepted `>= 5.80`, so `terraform test` could download
+  6.x while `envs/dev` deploys 5.x. Every folder now asks for `~> 5.80`.
+- [ ] **Move to version 6 of the AWS provider**, everywhere at once. Two things to solve: on AWS Emulator it cannot read the
+  tags of a bucket (it calls `<account>.127.0.0.1`, which does not exist), and `hash_key` is deprecated in the indexes of
+  the tables.
 
 Also pending, and a team decision: ADR-0002 (where Reservations and Rides run) is still "Proposed".
 

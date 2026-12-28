@@ -10,7 +10,7 @@
 | Layer | What changes |
 |---|---|
 | applications/backend/services/<service> | |
-| applications/db/ | |
+| docs/data-model.md | |
 | applications/infra-core/ | |
 | applications/frontend/ | |
 | docs/ | |

@@ -1,7 +1,7 @@
 # applications/backend/README.md
 
-Title: `# backend — UrbanMove Lambdas`. Opening: how many microservices (modules `applications/backend/services/<service>/`)
-and what the independent Lambdas are (modules `applications/backend/data-lake/<name>/` and `applications/backend/data-marts/<name>/`),
+Title: `# backend — UrbanMove Lambdas`. Opening: how many microservices (modules `applications/backend/services/<service>/architecture/`)
+and what the independent Lambdas are (modules `applications/backend/data-lake/architecture/<name>/` and `applications/backend/data-marts/architecture/<name>/`),
 language and runtime (Java 21), and what is not there (heavy frameworks, in-memory state...). Do not state the
 number of functions: the generated table does.
 

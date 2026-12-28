@@ -1,9 +1,10 @@
 # ADR-0001: Terraform on AWS Emulator and on AWS, each person with their own copy and state bucket
 
 - **Status:** Accepted
-- **Date:** 2026-10-24 (last changed 2026-12-13)
+- **Date:** 2026-10-24 (last changed 2026-12-28)
 - **Decided by:** UrbanMove team
-- **Related:** [ADR-0005](0005-one-http-api-with-device-authorizer.md), `infrastructure/README.md`
+- **Related:** [ADR-0005](0005-one-http-api-with-device-authorizer.md),
+  [ADR-0008](0008-give-each-component-its-own-terraform.md) (one state per component inside that bucket), `applications/infra-core/README.md`
 
 ## Problem
 
@@ -63,7 +64,7 @@ each deployment's state lives.
 Terraform is the only definition of the infrastructure, and the same code deploys to **AWS Emulator**
 (`target = "emulator"`) and to **AWS** (`target = "aws"`): only the provider configuration and SnapStart (on only on
 AWS) change. Each person deploys their own copy on demand, with their handle in every resource name, and destroys it afterwards. Its state
-lives in that person's own **S3 bucket with native locking**, created once by `infrastructure/bootstrap`. State is
+lives in that person's own **S3 bucket with native locking**, created once by `applications/infra-core/bootstrap`. State is
 never shared between people and never committed.
 
 ## Consequences
@@ -75,13 +76,16 @@ never shared between people and never committed.
   no shared environment that everyone sees. A shared one (for example a stable demo) changes this ADR.
 - **Risks and how they are watched:** AWS Emulator may not cover a service yet. Each one the design uses
   (EventBridge Pipes, Scheduler, Kinesis, Firehose, Athena, Cognito) is checked on it before its Terraform module
-  is written. Academy cannot create IAM roles, so every function uses `LabRole` there.
+  is written. It creates Java Lambdas but does not run them, so Java is covered by unit tests and by `LakePipelineIT`,
+  and needs one check on AWS. Academy cannot create IAM roles, so every function uses `LabRole` there.
 
 ## Where it shows in the code
 
-- `infrastructure/bootstrap`: the per-person state bucket. Its own state stays local, because it creates the
+- `applications/infra-core/bootstrap`: the per-person state bucket. Its own state stays local, because it creates the
   bucket.
-- `infrastructure/envs/dev`: the provider for each target, `backend "s3" {}` filled from each person's
-  `backend.hcl`, and the `owner` handle that prefixes every resource name.
+- `applications/infra-core/envs/dev` and every `infra/` of the backend: the provider for each target, `backend "s3"` with
+  the `key` of its state and the bucket of each person's `backend.hcl`.
+- `applications/infra-core/shared.tfvars.example`: the `owner` handle that prefixes every resource name, the region and the
+  target, the same for all of them.
 - `.gitignore`: ignores `*.tfstate`, `*.tfvars` and `backend.hcl`.
-- `backend/functions.json`: what Terraform walks to create the Lambdas, the same on both targets.
+- `applications/backend/functions.json`: what Terraform walks to create the Lambdas, the same on both targets.

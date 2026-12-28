@@ -32,7 +32,7 @@ workaround. If in doubt: would you defend it in the defense with one sentence? T
 
 1. **Understand the decision.** If it is not clear from the code, the chat or `git log`, **ask** the user what
    was decided and why. Do not invent a decision or a reason: if it is only a proposal, the status is `Proposed`.
-2. **Gather real evidence.** Open the affected files (`applications/infra-core/`, `applications/backend/functions.json`, `applications/db/`).
+2. **Gather real evidence.** Open the affected files (`applications/infra-core/`, `applications/backend/functions.json`, `docs/data-model.md`).
    Every claim about the system must be checkable there; figures (cost, latency, AWS Academy limits) carry a
    unit and an origin, or are marked as estimates.
 3. **Copy `template.md`** to `docs/adr/NNNN-...md` and fill it in. See `example.md` for the level of detail.
@@ -40,7 +40,7 @@ workaround. If in doubt: would you defend it in the defense with one sentence? T
    alternative does not count. Include "do nothing" when it applies.
 5. **Consequences with drawbacks.** Write down the bad: cost, debt, risks and how they are watched.
 6. **Link to the code.** The section "Where it shows in the code" names real files (Terraform module,
-   `functions.json` function, `applications/db/` table). The defense asks to relate decision and repository.
+   `functions.json` function, `docs/data-model.md` table). The defense asks to relate decision and repository.
 7. **Update the index** and, if the ADR changes what a README says, that README (skill `project-readmes`).
 
 ## Rules
@@ -63,8 +63,8 @@ already decided: check `docs/adr/README.md` first. For the rest, ask the team be
 | Where everything runs and is deployed | AWS Academy, real AWS, AWS Emulator (decided: ADR-0001) | everything; conditions IAM (`LabRole`) |
 | One Lambda per route or per service | one per handler, one per microservice | `functions.json`, packaging |
 | Java cold start | SnapStart, Micronaut/GraalVM, more memory | `applications/backend/`, `memoryMb` |
-| Avoiding double reservation | conditional write, lock, FIFO queue (decided: conditional write, ADR-0003) | `reservations-create-reservation`, `applications/db/` |
-| Data: table per service vs single table | DynamoDB per service, shared table (decided: stateless by default, ADR-0003) | `applications/db/`, data ownership |
-| Data marts: where they are served | DynamoDB, S3 + Athena (decided: fast in DynamoDB, analytical in Athena) | `build-*`, `applications/db/` |
+| Avoiding double reservation | conditional write, lock, FIFO queue (decided: conditional write, ADR-0003) | `reservations-create-reservation`, `docs/data-model.md` |
+| Data: table per service vs single table | DynamoDB per service, shared table (decided: stateless by default, ADR-0003) | `docs/data-model.md`, data ownership |
+| Data marts: where they are served | DynamoDB, S3 + Athena (decided: fast in DynamoDB, analytical in Athena) | `build-*`, `docs/data-model.md` |
 | Reprocessing failed events | DLQ + manual redrive, automatic retries | DLQs, `analytics-get-system-health` |
 | Authentication | own Lambda authorizer, Cognito (decided: Cognito, ADR-0004) | `identity-*`, API Gateway JWT authorizer |

@@ -1,6 +1,6 @@
 ---
 name: project-readmes
-description: "Writes and updates the UrbanMove READMEs (root, applications/backend/, applications/db/, applications/frontend/, applications/infra-core/) in the style of the reference repo betta-tech/jornadas-cloud-2026: one README per folder that explains the why of each decision, with a folder tree, tables and decisions/pending sections. Use it when creating, redoing or reviewing any README, or when a code change leaves a README out of date."
+description: "Writes and updates the UrbanMove READMEs (root, applications/backend/, applications/frontend/, applications/infra-core/) and docs/data-model.md, in the style of the reference repo betta-tech/jornadas-cloud-2026: one README per folder that explains the why of each decision, with a folder tree, tables and decisions/pending sections. Use it when creating, redoing or reviewing any README, or when a code change leaves a README out of date."
 ---
 
 # One README per folder, in the style of the reference repo
@@ -14,7 +14,7 @@ events and a Data Lake). READMEs are written in English.
 |---|---|---|
 | `README.md` (root) | `references/root.md` | real folders and real scripts |
 | `applications/backend/README.md` | `references/backend.md` | **tables generated from `applications/backend/functions.json`** |
-| `applications/db/README.md` | `references/db.md` | keys and accesses of the code in `applications/db/` |
+| `docs/data-model.md` | `references/data-model.md` | keys in the `infra/` of each service and of the data lake |
 | `applications/frontend/README.md` | `references/frontend.md` | HTTP routes of `applications/backend/functions.json` |
 | `applications/infra-core/README.md` | `references/infrastructure.md` | Terraform modules and variables |
 
@@ -35,7 +35,7 @@ Open only the template of the README you are working on.
    - No fixed numbers that depend on the code ("eleven functions"): link the generated table or count with
      `functions.json`.
    - `node .claude/skills/functions-registry/scripts/functions.mjs check` passes.
-5. **One fact, one home.** If it is already explained in another README, link it (`../db/README.md`) instead of
+5. **One fact, one home.** If it is already explained in another README, link it (`docs/data-model.md`) instead of
    copying it.
 
 ## Style (what makes that repo recognizable)
@@ -64,7 +64,7 @@ Open only the template of the README you are working on.
 | API documentation: endpoints, methods, codes (5) | `applications/backend/README.md`, generated route table (+ contracts in `docs/`) |
 | Events: producer, consumers, schema (6) | `applications/backend/README.md`, generated event table (+ schemas in `docs/`) |
 | Resource lifecycle and who validates each transition (section 5) | `applications/backend/README.md` |
-| Data ownership and data marts (7) | `applications/db/README.md` |
+| Data ownership and data marts (7) | `docs/data-model.md` |
 | Deployment and infrastructure reproduction (10) | `applications/infra-core/README.md` |
 | Resources created, deleted, still active, cost, credentials (17) | `applications/infra-core/README.md`, "Clean up" |
 | Observability: logs, metrics, alarms, dashboard (12) | `applications/backend/README.md` (what is emitted) and `applications/infra-core/README.md` (where it is seen) |
