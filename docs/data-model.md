@@ -62,7 +62,7 @@ the outbox items.
 ## Data lake
 
 Microservices never use the data lake as a transactional database: it is the complete history, for analytics,
-audit and rebuilding marts.
+audit and rebuilding marts. The view `DataLake` of [architecture](architecture/README.md) draws the path of an event.
 
 | Zone | Written by | Content |
 | --- | --- | --- |

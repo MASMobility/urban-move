@@ -77,4 +77,4 @@ The PDF is written from these READMEs: if a fact is missing here, it is missing 
 
 - Do not write credentials, account IDs, real ARNs or private URLs in any README (requirement 17).
 - Do not document what is not done as if it were: it goes under "Pending".
-- Diagrams live in `docs/*.drawio` (skill `aws-architecture-diagram`); the README links them.
+- Diagrams live in `docs/architecture/workspace.dsl` (Structurizr); the README links them.

@@ -47,5 +47,9 @@ crash.log
 # Per-person Terraform backend config (bucket name contains the account id)
 backend.hcl
 
+# Written by the Structurizr viewer
+docs/architecture/workspace.json
+docs/architecture/.structurizr/
+
 # IDE settings, personal
 .idea/

@@ -16,7 +16,7 @@ applications/     Everything that builds the system.
 ├── backend/      Java Lambdas grouped by purpose (services/, data-lake/, data-marts/, shared/) and the registry functions.json.
 │                 Each service and the data lake have their own Terraform in infra/.
 └── infra-core/   Terraform of what everybody shares (bus, API, alarms) and the modules that every infra/ uses.
-docs/             The assignment (docs/assignment.md), architecture decision records (docs/adr/), the data model (docs/data-model.md), diagrams, vehicle states (docs/vehicle-states.md) and contracts (docs/contracts/).
+docs/             The assignment (docs/assignment.md), architecture decision records (docs/adr/), the data model (docs/data-model.md), diagrams (docs/architecture/), vehicle states (docs/vehicle-states.md) and contracts (docs/contracts/).
 ```
 
 Every folder has its own README so it can be shown on its own.
@@ -77,4 +77,4 @@ GitHub Actions runs these checks on every push and pull request. Nothing is depl
 
 ## Architecture decisions
 
-See [docs/adr/](docs/adr/README.md). Open questions and deferred work are in `MEMORY.md`.
+See [docs/adr/](docs/adr/README.md), and the diagrams in [docs/architecture/](docs/architecture/README.md). Open questions and deferred work are in `MEMORY.md`.

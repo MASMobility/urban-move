@@ -36,6 +36,8 @@ Two things to keep in mind:
 | `backend/data-lake/infra/` | The lake (bucket, catalog, Athena workgroup) and its three Lambdas. | `dev/data-lake.tfstate` |
 | `backend/services/<service>/infra/` | The table of the service, if it has one, its Pipe to the bus and its Lambdas. Today `reservations`, `maintenance-orders` and `relocation-orders`. | `dev/<service>.tfstate` |
 
+The view `Deployment` of [docs/architecture](../../docs/architecture/README.md) draws this table.
+
 Every folder of the table is deployed with its own `apply` and has its own state, so changing Reservations cannot touch
 the data lake.
 
