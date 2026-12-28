@@ -1,11 +1,11 @@
 ---
 name: sdd
-description: "Spec-driven development for UrbanMove: templates and rules for spec.md (WHAT and WHY, requirements in EARS), plan.md (HOW) and tasks.md (shared task list) under specs/NNN-name/. Use when drafting, reviewing or updating a spec, plan or tasks, or when a feature touches several services and needs a written spec first."
+description: "Spec-driven development for UrbanMove: templates and rules for spec.md (WHAT and WHY, requirements in EARS), plan.md (HOW) and tasks.md (shared task list) under documents/specs/NNN-name/. Use when drafting, reviewing or updating a spec, plan or tasks, or when a feature touches several services and needs a written spec first."
 ---
 
 # SDD: spec, plan, tasks
 
-Each feature that deserves a spec lives in `specs/NNN-name/` (NNN = next free number, name in kebab-case) with three files, written in this order and approved by the user in between:
+Each feature that deserves a spec lives in `documents/specs/NNN-name/` (NNN = next free number, name in kebab-case) with three files, written in this order and approved by the user in between:
 
 | File | Answers | Template | Gate |
 |---|---|---|---|

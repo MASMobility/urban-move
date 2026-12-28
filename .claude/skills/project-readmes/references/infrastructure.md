@@ -24,4 +24,4 @@ Sections:
    exposing credentials**. Keep it up to date at every real deployment.
 10. **Pending**.
 
-Source: `.tf` files, `terraform output`, `applications/backend/functions.json`, ADRs in `docs/adr/`.
+Source: `.tf` files, `terraform output`, `applications/backend/functions.json`, ADRs in `documents/adr/`.

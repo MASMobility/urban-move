@@ -157,7 +157,7 @@
         "removed",
         "retired"
       ],
-      "description": "Operational status, derived by the Fleet mart from events; every transition, its event and the service that validates it are in docs/vehicle-states.md. low_battery waits to be withdrawn for recharging and cannot be reserved. charging, in_repair and maintenance follow the task type of the open maintenance order. ready_for_service has its work finished and waits to go back on the street. removed was taken off the street by staff with no task. retired is permanent."
+      "description": "Operational status, derived by the Fleet mart from events; every transition, its event and the service that validates it are in documents/vehicle-states.md. low_battery waits to be withdrawn for recharging and cannot be reserved. charging, in_repair and maintenance follow the task type of the open maintenance order. ready_for_service has its work finished and waits to go back on the street. removed was taken off the street by staff with no task. retired is permanent."
     },
     "ZoneKind": {
       "type": "string",

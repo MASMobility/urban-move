@@ -1,4 +1,4 @@
-# docs/data-model.md
+# documents/data-model.md
 
 Title: `# The data model`. Opening: which stores exist (DynamoDB per service, S3 for the Data Lake) and
 where each one is created (the `infra/` of its owner).

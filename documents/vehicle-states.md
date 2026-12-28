@@ -1,7 +1,7 @@
 # Vehicle states
 
 The life cycle of a vehicle: which event causes each change and which service validates it (assignment, section 5).
-The schema is `VehicleStatus` in [`docs/contracts/`](contracts/).
+The schema is `VehicleStatus` in [`documents/contracts/`](contracts/).
 
 No service stores the status. The service in the last column decides whether the change is allowed and publishes the
 event; the Fleet mart builder then updates the status, 1-2 seconds later (ADR-0003).

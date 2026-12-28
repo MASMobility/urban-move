@@ -6,14 +6,14 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { run, validate, renderBlocks, applyBlocks } from './functions.mjs'
 
-const HANDLER_DIR = 'services/reservations/architecture/src/main/java/com/urbanmove/reservations'
+const HANDLER_DIR = 'services/reservations/architecture/src/main/java/com/urbanmove/reservations/adapters/in'
 
 const create = {
   name: 'reservations-create',
   service: 'reservations',
   description: 'Creates a reservation on an available resource.',
   entry: `${HANDLER_DIR}/CreateReservationHandler.java`,
-  handler: 'com.urbanmove.reservations.CreateReservationHandler::handleRequest',
+  handler: 'com.urbanmove.reservations.adapters.in.CreateReservationHandler::handleRequest',
   trigger: { type: 'http', method: 'POST', path: '/reservations' },
   auth: ['users'],
   uses: [{ kind: 'dynamodb', name: 'reservations', access: 'readwrite' }],
@@ -24,7 +24,7 @@ const expire = {
   service: 'reservations',
   description: 'Releases reservations that are not confirmed in time.',
   entry: `${HANDLER_DIR}/ExpireReservationsHandler.java`,
-  handler: 'com.urbanmove.reservations.ExpireReservationsHandler::handleRequest',
+  handler: 'com.urbanmove.reservations.adapters.in.ExpireReservationsHandler::handleRequest',
   trigger: { type: 'schedule', expression: 'rate(1 minute)' },
   publishes: ['ReservationExpired'],
 }
@@ -32,8 +32,8 @@ const record = {
   name: 'history-record',
   service: 'history',
   description: 'Stores every event in the history.',
-  entry: 'services/history/architecture/src/main/java/com/urbanmove/history/RecordEventHandler.java',
-  handler: 'com.urbanmove.history.RecordEventHandler::handleRequest',
+  entry: 'services/history/architecture/src/main/java/com/urbanmove/history/adapters/in/RecordEventHandler.java',
+  handler: 'com.urbanmove.history.adapters.in.RecordEventHandler::handleRequest',
   trigger: { type: 'sqs', queue: 'history-events' },
   consumes: ['VehicleReserved', 'ReservationExpired'],
 }
@@ -70,7 +70,7 @@ test('detects duplicates, typos and a handler that does not match entry', async 
   const broken = [
     create,
     { ...create, name: 'reservations-create' },
-    { ...expire, acces: 'x', handler: 'com.urbanmove.reservations.Otra::handleRequest' },
+    { ...expire, acces: 'x', handler: 'com.urbanmove.reservations.adapters.in.Otra::handleRequest' },
   ]
   const { errors } = validate({ functions: broken }, { backendDir: join(root, 'applications/backend') })
   const text = errors.join('\n')
@@ -106,8 +106,8 @@ test('an independent Lambda has no service and lives in its own module of data-l
   const build = {
     name: 'build-rides-mart',
     description: 'Upserts rides.',
-    entry: 'data-marts/architecture/build-rides-mart/src/main/java/com/urbanmove/datamarts/ridesmart/BuildRidesMartHandler.java',
-    handler: 'com.urbanmove.datamarts.ridesmart.BuildRidesMartHandler::handleRequest',
+    entry: 'data-marts/architecture/build-rides-mart/src/main/java/com/urbanmove/datamarts/ridesmart/adapters/in/BuildRidesMartHandler.java',
+    handler: 'com.urbanmove.datamarts.ridesmart.adapters.in.BuildRidesMartHandler::handleRequest',
     trigger: { type: 'sqs', queue: 'rides-mart-events' },
     consumes: ['VehicleReserved'],
   }
@@ -184,7 +184,7 @@ test('sync adds the section, check detects drift and sync is idempotent', async 
   await quiet(() => run('sync', root))
   assert.equal(await readFile(join(root, 'applications/backend/README.md'), 'utf8'), first)
 
-  await writeFile(join(root, 'applications/backend/functions.json'), JSON.stringify({ functions: [create, expire, record, { ...create, name: 'reservations-cancel', entry: `${HANDLER_DIR}/CancelReservationHandler.java`, handler: 'com.urbanmove.reservations.CancelReservationHandler::handleRequest', trigger: { type: 'http', method: 'POST', path: '/reservations/{id}/cancel' } }] }))
+  await writeFile(join(root, 'applications/backend/functions.json'), JSON.stringify({ functions: [create, expire, record, { ...create, name: 'reservations-cancel', entry: `${HANDLER_DIR}/CancelReservationHandler.java`, handler: 'com.urbanmove.reservations.adapters.in.CancelReservationHandler::handleRequest', trigger: { type: 'http', method: 'POST', path: '/reservations/{id}/cancel' } }] }))
   await writeFile(join(root, 'applications/backend', `${HANDLER_DIR}/CancelReservationHandler.java`), 'class X {}')
   assert.equal(await quiet(() => run('check', root)), 1)
   await quiet(() => run('sync', root))
@@ -208,7 +208,7 @@ test('keeps CRLF line endings', () => {
 test('kinesis, cognito and scheduler triggers are valid; roles are Cognito groups', async () => {
   const root = await repo([create])
   const mk = (name, cls, extra) => ({ name: `reservations-${name}`, service: 'reservations', status: 'planned', description: 'x.',
-    entry: `${HANDLER_DIR}/${cls}Handler.java`, handler: `com.urbanmove.reservations.${cls}Handler::handleRequest`, ...extra })
+    entry: `${HANDLER_DIR}/${cls}Handler.java`, handler: `com.urbanmove.reservations.adapters.in.${cls}Handler::handleRequest`, ...extra })
   const rules = mk('rules', 'Rules', { trigger: { type: 'kinesis', stream: 'telemetry' }, consumes: ['TelemetryReported'] })
   const post = mk('post', 'Post', { trigger: { type: 'cognito', event: 'PostConfirmation' }, publishes: ['UserRegistered'] })
   const once = mk('once', 'Once', { trigger: { type: 'scheduler' } })
@@ -243,4 +243,11 @@ test('queue triggers accept batch settings within the limits of Lambda', async (
   assert.match(errorsOf({ batchWindowSeconds: 301 }), /between 0 and 300/)
   assert.match(errorsOf({ maxConcurrency: 1 }), /between 2 and 1000/)
   await rm(root, { recursive: true })
+})
+
+test('handlers must live in the adapters.in package (ADR-0007)', () => {
+  const outside = { ...create, entry: create.entry.replace('adapters/in/', ''), handler: create.handler.replace('adapters.in.', ''), status: 'planned' }
+  const { errors } = validate({ functions: [outside] }, { backendDir: '/nonexistent' })
+  assert.equal(errors.length, 1)
+  assert.match(errors[0], /adapters\.in/)
 })

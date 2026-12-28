@@ -67,9 +67,9 @@ audit and rebuilding marts. The view `DataLake` of [architecture](architecture/R
 | Zone | Written by | Content |
 | --- | --- | --- |
 | `raw/events/`, `raw/telemetry/` | `ingest-events` (bus events), Firehose (telemetry) | every event as received, JSON, by day of arrival and event type. Nothing is changed or deleted. |
-| `trusted/events/` | `validate-events` | events that respect `docs/contracts/events.schema.json`, with the same columns for every type, by the UTC day they happened and event type. May hold an event more than once. |
+| `trusted/events/` | `validate-events` | events that respect `documents/contracts/events.schema.json`, with the same columns for every type, by the UTC day they happened and event type. May hold an event more than once. |
 | `rejected/events/` | `validate-events` | events that break their contract or are dated after they arrived, with the list of what is wrong |
-| `curated/events/` | `curate-events` | Parquet, each event once, in `day=<UTC day it happened>/run=<version>/domain=<topic>/`. The catalog shows one version of each day ([ADR-0007](adr/0007-use-athena-instead-of-glue-jobs.md), "The folders of `curated/`"). |
+| `curated/events/` | `curate-events` | Parquet, each event once, in `day=<UTC day it happened>/run=<version>/domain=<topic>/`. The catalog shows one version of each day ([ADR-0009](adr/0009-use-athena-instead-of-glue-jobs.md), "The folders of `curated/`"). |
 | `curated/profiles/` | `build-profiles` (planned) | profiles snapshot (restricted, own prefix and KMS key) |
 
 Two tables of the Glue catalog make them queryable from Athena. Their columns are in
@@ -82,7 +82,7 @@ Two tables of the Glue catalog make them queryable from Athena. Their columns ar
 
 **Always filter by `day`.** It is a partition of both tables: without it, Athena reads the whole history, and the
 workgroup stops the query at 1 GB. How events reach each zone, how often and why is in
-[ADR-0007](adr/0007-use-athena-instead-of-glue-jobs.md).
+[ADR-0009](adr/0009-use-athena-instead-of-glue-jobs.md).
 
 No personal data reaches `raw/`: events carry the `userId` only (ADR-0004), so an erasure request rewrites
 `curated/profiles` and Cognito, not years of raw files.

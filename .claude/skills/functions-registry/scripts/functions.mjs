@@ -124,6 +124,8 @@ export function validate(registry, { backendDir, handlerFiles = [] }) {
         bad('"handler" must be package.Class::method.')
       } else if (parsed[1].replaceAll('.', '/') !== pkgPath || parsed[2] !== cls) {
         bad(`"handler" (${fn.handler}) does not match "entry" (${fn.entry}).`)
+      } else if (!parsed[1].endsWith('.adapters.in')) {
+        bad(`"handler" must be in the package <service package>.adapters.in (ADR-0007), it is in ${parsed[1]}.`)
       }
     }
 

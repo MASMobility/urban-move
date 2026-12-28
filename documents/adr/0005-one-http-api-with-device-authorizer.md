@@ -35,7 +35,7 @@ Chosen option: 3.
 
 - **API:** one HTTP API with a `$default` stage and auto-deploy. Each route is one Lambda (`AWS_PROXY`, payload 2.0, 29 s timeout) except `POST /telemetry/readings`.
 - **Users, staff and admins:** the JWT authorizer validates the Cognito token (issuer, audience, signature, expiry) before any Lambda runs. Groups are checked in the service, per `x-roles`.
-- **Devices:** a Lambda REQUEST authorizer reads the `x-api-key` header (the name in `docs/contracts/api.json`) and allows or denies with a simple response. Its result is cached per key for 300 s, so a device sending a reading every few seconds invokes it about once every five minutes. A revoked key therefore stops working within 5 minutes.
+- **Devices:** a Lambda REQUEST authorizer reads the `x-api-key` header (the name in `documents/contracts/api.json`) and allows or denies with a simple response. Its result is cached per key for 300 s, so a device sending a reading every few seconds invokes it about once every five minutes. A revoked key therefore stops working within 5 minutes.
 - **Throttling:** a stage-wide rate and burst limit, and a per-route override for telemetry. A 429 never reaches a Lambda.
 - **Telemetry ingestion:** `POST /telemetry/readings` keeps its direct-to-Kinesis design through the HTTP API's first-class `Kinesis-PutRecord` integration: one batch is one record (at most 1 MB).
 

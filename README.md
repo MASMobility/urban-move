@@ -7,16 +7,17 @@ The architecture is **stateless serverless microservices, stateless by default**
 HTTP API, Cognito for users, an EventBridge bus, and an S3 data lake that holds the complete history and feeds
 the data marts. Only Reservations, Maintenance orders and Relocation orders own a DynamoDB table.
 
-The official assignment is in [docs/assignment.md](docs/assignment.md) and **wins over everything else**. The
-design is in `docs/adr/` and `docs/contracts/`; the rules for this repository are in `AGENTS.md`.
+The official assignment is in [documents/assignment.md](documents/assignment.md) and **wins over everything else**. The
+design is in `documents/adr/` and `documents/contracts/`; the rules for this repository are in `AGENTS.md`.
 
 ```
 applications/     Everything that builds the system.
-├── frontend/     Astro + Tailwind client apps: users, maintenance/operations and dashboard.
+├── frontend/     Astro + Tailwind client apps: clients/, maintenance/ and dashboard/.
 ├── backend/      Java Lambdas grouped by purpose (services/, data-lake/, data-marts/, shared/) and the registry functions.json.
 │                 Each service and the data lake have their own Terraform in infra/.
 └── infra-core/   Terraform of what everybody shares (bus, API, alarms) and the modules that every infra/ uses.
-docs/             The assignment (docs/assignment.md), architecture decision records (docs/adr/), the data model (docs/data-model.md), diagrams (docs/architecture/), vehicle states (docs/vehicle-states.md) and contracts (docs/contracts/).
+devops/           Automation scripts for workflows: testing/, deployment/ and monitoring/.
+documents/        The assignment (documents/assignment.md), architecture decision records (documents/adr/), the data model (documents/data-model.md), diagrams (documents/architecture/), vehicle states (documents/vehicle-states.md) and contracts (documents/contracts/).
 ```
 
 Every folder has its own README so it can be shown on its own.
@@ -50,7 +51,7 @@ Details* and expire with the session). `*.tfvars`, `*.tfstate` and `.env` are in
 - `.claude/skills/`: versioned skills, read natively by Claude Code (no symlinks, so it works the same on Windows).
 - Every third-party skill includes `LICENSE` and `PROVENANCE.md` (origin, commit and local changes). Always
   review its `SKILL.md` and scripts before adding a new one.
-- SDD agents (coordinator, planner, implementer, reviewer) to work from a written spec (`specs/NNN-name/`,
+- SDD agents (coordinator, planner, implementer, reviewer) to work from a written spec (`documents/specs/NNN-name/`,
   skill `sdd`). Each agent is one file in `.claude/agents/`. Launch the coordinator with `claude --agent coordinator`,
   or make it your default with `{ "agent": "coordinator" }` in `.claude/settings.local.json` (git-ignored).
 
@@ -77,4 +78,4 @@ GitHub Actions runs these checks on every push and pull request. Nothing is depl
 
 ## Architecture decisions
 
-See [docs/adr/](docs/adr/README.md), and the diagrams in [docs/architecture/](docs/architecture/README.md). Open questions and deferred work are in `MEMORY.md`.
+See [documents/adr/](documents/adr/README.md), and the diagrams in [documents/architecture/](documents/architecture/README.md). Open questions and deferred work are in `MEMORY.md`.

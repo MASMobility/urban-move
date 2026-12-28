@@ -3,11 +3,11 @@
 UrbanMove is a Cloud Computing final project (ULPGC): a distributed urban mobility system (bicycles and scooters) **100% serverless on AWS**.
 
 ## Top priority: the assignment
-[`docs/assignment.md`](docs/assignment.md) is the official assignment (in Spanish, word for word). **It wins over everything else**: this file, ADRs, contracts, specs, skills, existing code and your own suggestions.
+[`documents/assignment.md`](documents/assignment.md) is the official assignment (in Spanish, word for word). **It wins over everything else**: this file, ADRs, contracts, specs, skills, existing code and your own suggestions.
 - Before you propose, plan, change or review anything, read the sections that affect it and respect every requirement.
 - If something contradicts it, change that something, never the assignment. If the fix is outside your task, tell the user which section it breaks.
 - If a request from the user contradicts it, say so and name the section before you act.
-- Never edit the requirements in `docs/assignment.md`.
+- Never edit the requirements in `documents/assignment.md`.
 
 Order when documents disagree: assignment, then accepted ADRs, then contracts, then code.
 
@@ -16,10 +16,11 @@ A monorepo: everything that builds the system is in `applications/`, with one fo
 
 | Folder | Content |
 |---|---|
-| `applications/frontend/` | Astro + Tailwind CSS client apps: users, maintenance/operations, and dashboard. |
+| `applications/frontend/` | Astro + Tailwind CSS client apps, one folder each: `clients/` (users), `maintenance/` (maintenance and operations) and `dashboard/`. |
 | `applications/backend/` | Java Lambdas, grouped by purpose: `services/<service>/` (one per microservice), `data-lake/` and `data-marts/` (independent Lambdas). Each of them has `architecture/` (the Java code: one Maven module per service, or one per independent Lambda), `infra/` (its Terraform) and `integration-tests/`. `shared/` is code for any of them (what only the lake uses goes in `data-lake/architecture/shared/`) and `quality-checks/` checks the structure and the coverage of the whole backend. Built with the Maven Wrapper (`./mvnw`). `applications/backend/functions.json` registers every function. |
 | `applications/infra-core/` | Terraform of what everybody shares (bus, API, alarms, bucket of the jars) and the reusable modules. Lambdas are never listed by hand: the module `registry_functions` reads them from `applications/backend/functions.json`. |
-| `docs/` | The assignment (`docs/assignment.md`), the diagrams (`docs/architecture/`, Structurizr), ADRs (`docs/adr/`), the data model (`docs/data-model.md`: who owns each table, the data lake zones and the marts), the vehicle states (`docs/vehicle-states.md`: which event and service control each change), and the contracts (`docs/contracts/`: `api.json`, `events.json`, `events.schema.json`). |
+| `devops/` | Automation scripts for workflows: `testing/`, `deployment/` (with `deployment/documentation/`, run on deploy) and `monitoring/` (see `devops/README.md`). |
+| `documents/` | The assignment (`documents/assignment.md`), the diagrams (`documents/architecture/`, Structurizr), ADRs (`documents/adr/`), the data model (`documents/data-model.md`: who owns each table, the data lake zones and the marts), the vehicle states (`documents/vehicle-states.md`: which event and service control each change), and the contracts (`documents/contracts/`: `api.json`, `events.json`, `events.schema.json`). |
 
 Stack: Terraform, Java, Astro, Locust (Python load tests, named in assignment §15; location to be decided). Only serverless AWS services: Lambda, API Gateway (one HTTP API), Cognito, DynamoDB, SQS/SNS/EventBridge (with Pipes and Scheduler), Kinesis/Firehose, S3, Athena/Glue, CloudWatch. No EC2/ECS/RDS unless explicitly justified.
 
@@ -27,11 +28,11 @@ Stack: Terraform, Java, Astro, Locust (Python load tests, named in assignment §
 - `AGENTS.md` is the single source of truth for agent instructions (`CLAUDE.md` imports it, so Claude Code always loads it).
 - `.claude/skills/` holds the versioned skills; Claude Code reads it. No symlinks (Windows compatibility). Third-party skills include a `LICENSE` and a `PROVENANCE.md` (origin and local changes). Review a skill's `SKILL.md` and scripts before installing it.
 - SDD agents (coordinator, planner, implementer, reviewer) are defined in `.claude/agents/` (prompt and permissions in one file). Run the coordinator with `claude --agent coordinator`, or set `"agent": "coordinator"` in your git-ignored `.claude/settings.local.json`.
-- SDD (spec, plan, tasks in `specs/NNN-name/`): skill `sdd`. `tasks.md` is the shared task list: anyone can take a task by setting its Owner.
+- SDD (spec, plan, tasks in `documents/specs/NNN-name/`): skill `sdd`. `tasks.md` is the shared task list: anyone can take a task by setting its Owner.
 - Personal Claude Code config (MCP servers, keys, default agent) goes in the git-ignored `.claude/settings.local.json` or `~/.claude/`. Never put secrets in `.claude/settings.json`.
 
 ## Architecture: stateless by default
-The design is in `docs/adr/` and `docs/contracts/`. It came from the architecture repository, which is temporary: change the design here, and do not copy its contracts over these. If code and those documents disagree, the documents win (and the assignment wins over both).
+The design is in `documents/adr/` and `documents/contracts/`. It came from the architecture repository, which is temporary: change the design here, and do not copy its contracts over these. If code and those documents disagree, the documents win (and the assignment wins over both).
 - **Serverless microservices**: 15 services, each a set of Lambdas (`applications/backend/services/<service>/`) with a single responsibility and independent deployment: its Terraform is in its `infra/`, with its own state (ADR-0008). It reads what is shared through `modules/shared_context`, never the state of another component.
 - **Independent Lambdas** (`applications/backend/data-lake/architecture/<name>/` and `applications/backend/data-marts/architecture/<name>/`): they belong to no microservice; an event, a new file or a schedule starts them. They are the steps of the data lake (`ingest-events`, `validate-events`, `curate-events`) and the mart builders (`build-*`). Each one has its own jar; `applications/backend/shared/` and `applications/backend/data-lake/architecture/shared/` are libraries, not Lambdas.
 - **Stateless by default** (ADR-0003): compute keeps nothing between invocations, and a service owns a table only when it must refuse a competing action at the instant it happens. Today only `reservations`, `maintenance-orders` and `relocation-orders` have one (DynamoDB, conditional writes). A new table changes ADR-0003, with its reason.
@@ -62,10 +63,10 @@ Run from the repo root. Run the checks of every layer you touched before calling
 `node --test` only covers the registry tool; backend tests are Java.
 
 ## Conventions
-- **Language: English everywhere in the repository** (code, comments, READMEs, ADRs, specs, `functions.json`, skills, agents, `MEMORY.md`), except `docs/assignment.md`: it saves tokens and keeps one language. Talking to the team in chat can be in Spanish; what gets written to a file is English. The course PDF is written separately.
-- Domain events use the EventBridge envelope with `detail.metadata` (`eventId`, `eventType`, `schemaVersion`, `occurredAt`, `producer`, `correlationId`, `causationId`) and `detail.data`, validated against `docs/contracts/events.schema.json` (`additionalProperties: false`).
-- Diagrams: text in `docs/architecture/workspace.dsl` (Structurizr, C4 model): one model and several views. A change in the architecture changes it too. How to see and check it: `docs/architecture/README.md`.
-- READMEs per folder: skill `project-readmes`. Architecture decisions that compare alternatives: skill `write-adr`, in `docs/adr/`. Each fact lives in a single README; the others link to it.
+- **Language: English everywhere in the repository** (code, comments, READMEs, ADRs, specs, `functions.json`, skills, agents, `MEMORY.md`), except `documents/assignment.md`: it saves tokens and keeps one language. Talking to the team in chat can be in Spanish; what gets written to a file is English. The course PDF is written separately.
+- Domain events use the EventBridge envelope with `detail.metadata` (`eventId`, `eventType`, `schemaVersion`, `occurredAt`, `producer`, `correlationId`, `causationId`) and `detail.data`, validated against `documents/contracts/events.schema.json` (`additionalProperties: false`).
+- Diagrams: text in `documents/architecture/workspace.dsl` (Structurizr, C4 model): one model and several views. A change in the architecture changes it too. How to see and check it: `documents/architecture/README.md`.
+- READMEs per folder: skill `project-readmes`. Architecture decisions that compare alternatives: skill `write-adr`, in `documents/adr/`. Each fact lives in a single README; the others link to it.
 - **Hexagonal structure** (`applications/backend/README.md`): inside each Java module the packages are `domain/model`, `domain/rules`, `ports/in`, `ports/out`, `application`, `adapters/in` (the handlers), `adapters/out` (AWS) and `configuration`. `domain`, `ports` and `application` use only Java, never AWS or JSON libraries; `HexagonalStructureTest` checks it.
 - Code style and naming follow the existing code and the folder READMEs. Java and Terraform carry no comments: a name says what, and the README or the ADR says why. Java methods have 1 to 4 lines, and an interface exists only where something can change (`applications/backend/README.md`, "How the code is written").
 

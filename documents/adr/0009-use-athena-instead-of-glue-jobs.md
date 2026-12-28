@@ -1,4 +1,4 @@
-# ADR-0007: Events enter the data lake through Lambda, and Athena SQL (not AWS Glue jobs) turns them into Parquet
+# ADR-0009: Events enter the data lake through Lambda, and Athena SQL (not AWS Glue jobs) turns them into Parquet
 
 - **Status:** Accepted
 - **Date:** 2026-12-13 (last changed 2026-12-28)
@@ -97,7 +97,7 @@ bus -> SQS -> ingest -> raw/ -> SQS -> validate -> trusted/ -> curate (every 5 m
 | --- | --- |
 | S3 notifies a queue, not the Lambda directly. | Retries, a DLQ and an alarm, as in the rest of the system; a burst of files waits in the queue. |
 | Bus events live in `raw/events/`, apart from `raw/telemetry/`. | The notification is limited to that folder, so telemetry files never start this function. |
-| Events are checked against `docs/contracts/events.schema.json`, packaged in the jar. | One contract, not a copy of its rules in Java. Changing it and deploying again is enough. |
+| Events are checked against `documents/contracts/events.schema.json`, packaged in the jar. | One contract, not a copy of its rules in Java. Changing it and deploying again is enough. |
 | An invalid event goes to `rejected/` with the list of what is wrong, and a warning in the log. | It is neither lost nor mixed with good data. Retrying would not fix it, so it does not go to the DLQ. |
 | An event dated more than 5 minutes after it reached the bus is rejected too. | The contract cannot compare two dates, and no automatic rebuild would ever look at that day. Comparing with its arrival, not with the current time, gives the same answer when a file is validated again. |
 | `trusted/` has the same columns for every type; the content stays as JSON text in `data`. | One table instead of 25, and a new event type needs no new table. |

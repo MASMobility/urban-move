@@ -24,7 +24,7 @@ The complete route table, with method, role and status, is in `applications/back
 | Maintenance and operations (`staff`) | `/inventory/*`, `/availability/fleet/*`, `/telemetry/vehicles/*`, `/incidents`, `/maintenance/*`, `/relocation/*`, `/history/vehicles/{vehicleId}`, `/history/maintenance/*`, `/history/relocation/*`, `/history/incidents/*` |
 | Operational dashboard (`staff`, `admin`) | `/analytics/*` (`/analytics/system-health` is `admin` only), plus `/acquisitions`, `/zones/{zoneId}` edits and `/notifications` for `admin` |
 
-The full contract, with the roles of each operation (`x-roles`), is `docs/contracts/api.json`. The dashboard
+The full contract, with the roles of each operation (`x-roles`), is `documents/contracts/api.json`. The dashboard
 paints its first screen from `GET /analytics/kpis` and asks for the detail of each chart only when needed.
 
 Authentication is Amazon Cognito with mandatory TOTP MFA (ADR-0004): the app signs in through the `/identity/*`

@@ -14,6 +14,6 @@ services/<service>/
 ```
 
 `infra/` has its own state, so a service is deployed alone
-([ADR-0008](../../../docs/adr/0008-give-each-component-its-own-terraform.md)). `reservations`, `maintenance-orders` and
+([ADR-0008](../../../documents/adr/0008-give-each-component-its-own-terraform.md)). `reservations`, `maintenance-orders` and
 `relocation-orders` already have it, because their tables exist before their code. How to deploy them, and how to add another one, is in
 the [infra-core README](../../infra-core/README.md).

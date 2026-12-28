@@ -26,4 +26,4 @@ Sections:
 9. **Packaging**: where each jar ends up and which handler it carries.
 10. **Pending**.
 
-Source: `applications/backend/functions.json`, `pom.xml`, handler code, ADRs in `docs/adr/`.
+Source: `applications/backend/functions.json`, `pom.xml`, handler code, ADRs in `documents/adr/`.

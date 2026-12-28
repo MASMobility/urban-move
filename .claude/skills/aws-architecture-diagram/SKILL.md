@@ -174,11 +174,11 @@ For detailed spacing rules, edge routing patterns, and placement tables, see `re
 
 ## File Naming
 
-Each diagram gets a **descriptive filename** in kebab-case, placed in `./docs/` (e.g., `docs/healthcare-appointment-agent.drawio`, `docs/3-tier-vpc-webapp.drawio`). Always create a new file unless the user explicitly asks to update an existing diagram.
+Each diagram gets a **descriptive filename** in kebab-case, placed in `./docs/` (e.g., `documents/healthcare-appointment-agent.drawio`, `documents/3-tier-vpc-webapp.drawio`). Always create a new file unless the user explicitly asks to update an existing diagram.
 
 ## Output
 
-1. Create the `docs/` directory if it does not exist
+1. Create the `documents/` directory if it does not exist
 2. Derive the filename from the user's prompt (see File Naming above)
 3. **Always create new files** unless the user explicitly asks to update an existing diagram
 4. Save the diagram to `./docs/<descriptive-name>.drawio`

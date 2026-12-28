@@ -11,7 +11,7 @@
 
 ADR-0003 says each service table publishes its events through its DynamoDB stream and EventBridge Pipes, so an
 event goes out if and only if its write succeeds. It does not say how a stream record (an item image) becomes a
-domain event with the envelope of `docs/contracts/events.schema.json`. A Pipe without code cannot infer the event
+domain event with the envelope of `documents/contracts/events.schema.json`. A Pipe without code cannot infer the event
 type from a state change, and it turns each stream record into exactly one event. But some changes publish two:
 "ride now" reserves and confirms (`VehicleReserved`, `ReservationConfirmed`), and the demand rule detects a hotspot
 and proposes an order (`DemandHotspotDetected`, `RelocationOrderCreated`).
@@ -70,4 +70,4 @@ which events it causes, and it costs no extra function.
   and alarm.
 - `applications/infra-core/modules/service_table/`: `module "table"` (with TTL on `ttl`) and `module "outbox"`. `reservations`,
   `maintenance-orders` and `relocation-orders` use it in `applications/backend/services/<service>/infra/main.tf`.
-- `docs/data-model.md`: the format of the event items and the writes that use them.
+- `documents/data-model.md`: the format of the event items and the writes that use them.

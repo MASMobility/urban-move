@@ -45,7 +45,7 @@
   <build>
     <resources>
       <resource>
-        <directory>${project.basedir}/../../../../../docs/contracts</directory>
+        <directory>${project.basedir}/../../../../../documents/contracts</directory>
         <includes>
           <include>events.schema.json</include>
         </includes>

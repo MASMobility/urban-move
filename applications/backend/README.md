@@ -7,11 +7,11 @@ Java Lambdas, one Lambda per handler (ADR-0002). There are two kinds:
   `data-marts/architecture/<name>/`). They belong to no microservice and have no API: something happens (an event, a new file, the clock) and they run. They are the three steps of the data lake and the
   mart builders, including the zone catalog and the profiles snapshot.
 
-The design is in `docs/adr/` and `docs/contracts/`. Every service is stateless; only `reservations`, `maintenance-orders` and `relocation-orders` own a DynamoDB table (ADR-0003).
+The design is in `documents/adr/` and `documents/contracts/`. Every service is stateless; only `reservations`, `maintenance-orders` and `relocation-orders` own a DynamoDB table (ADR-0003).
 Users and roles live in Cognito (ADR-0004), and roles are the Cognito groups `users`, `staff` and `admin`.
 
-HTTP routes, roles, mart reads and emitted events follow `docs/contracts/api.json` (`x-roles`,
-`x-reads-marts`, `x-emits-events`); consumers follow `docs/contracts/events.json`. Two deliberate gaps:
+HTTP routes, roles, mart reads and emitted events follow `documents/contracts/api.json` (`x-roles`,
+`x-reads-marts`, `x-emits-events`); consumers follow `documents/contracts/events.json`. Two deliberate gaps:
 
 - `POST /telemetry/readings` has no Lambda: it is an HTTP API integration that puts the batch on the Kinesis
   stream `telemetry`, behind the `telemetry-authorize-device` authorizer (ADR-0005). `TelemetryReported` is
@@ -53,7 +53,7 @@ function of `functions.json` is one; what marks it in the code is its class, whi
 
 Do not confuse two layers with similar names: `adapters/out` (inside `architecture/`) is Java code that talks to AWS, and `infra/` is the Terraform that
 creates what it talks to. Every microservice and the data lake have their own `infra/`
-([ADR-0008](../../docs/adr/0008-give-each-component-its-own-terraform.md)).
+([ADR-0008](../../documents/adr/0008-give-each-component-its-own-terraform.md)).
 
 Inside a Lambda, AWS calls only the class whose name ends in `Handler`. The other classes travel in the same jar and the
 handler uses them.
@@ -113,7 +113,7 @@ cd applications/backend
 ./mvnw package   # tests and the jars that Terraform uploads: <module>/target/<name>.jar
 ```
 
-**The event contract is part of the jar.** `validate-events` copies `docs/contracts/events.schema.json` when it is built, so a
+**The event contract is part of the jar.** `validate-events` copies `documents/contracts/events.schema.json` when it is built, so a
 change in the contract takes effect with the next deployment. A test fails if an event type of the contract has no
 `event_domain` in `curate-day.sql`.
 

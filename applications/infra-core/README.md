@@ -5,17 +5,17 @@ Cognito JWT authorizer, Lambda for every service, an EventBridge bus with one SQ
 three DynamoDB tables (Reservations, Maintenance orders, Relocation orders) whose streams publish through
 EventBridge Pipes, EventBridge Scheduler for reservation expiry, Kinesis and Firehose for telemetry, and an S3
 data lake (`raw/`, `trusted/`, `curated/`) with fast marts in DynamoDB and analytical marts in Athena. The design
-is in [docs/adr/](../../docs/adr/README.md) (ADR-0003 to ADR-0008); the code so far covers TF-01, TF-02, TF-04, TF-05, TF-06 and the bus events of the lake (TF-07).
+is in [documents/adr/](../../documents/adr/README.md) (ADR-0003 to ADR-0009); the code so far covers TF-01, TF-02, TF-04, TF-05, TF-06 and the bus events of the lake (TF-07).
 
 This folder holds only what everybody shares. Each microservice and the data lake have their own Terraform, in a folder
 `infra/` next to their code, and are deployed one by one
-([ADR-0008](../../docs/adr/0008-give-each-component-its-own-terraform.md)). This README explains how to deploy all of them.
+([ADR-0008](../../documents/adr/0008-give-each-component-its-own-terraform.md)). This README explains how to deploy all of them.
 
 ## Environment
 
 The same Terraform code is deployed to **AWS Emulator** (local development and tests) and to **AWS** (Academy or
 real) when needed: what changes is the target, not the resources
-([ADR-0001](../../docs/adr/0001-deploy-with-terraform-on-aws-emulator-and-aws.md)). Each person keeps their own
+([ADR-0001](../../documents/adr/0001-deploy-with-terraform-on-aws-emulator-and-aws.md)). Each person keeps their own
 Terraform state in their own S3 bucket (same ADR).
 
 Two things to keep in mind:
@@ -36,7 +36,7 @@ Two things to keep in mind:
 | `backend/data-lake/infra/` | The lake (bucket, catalog, Athena workgroup) and its three Lambdas. | `dev/data-lake.tfstate` |
 | `backend/services/<service>/infra/` | The table of the service, if it has one, its Pipe to the bus and its Lambdas. Today `reservations`, `maintenance-orders` and `relocation-orders`. | `dev/<service>.tfstate` |
 
-The view `Deployment` of [docs/architecture](../../docs/architecture/README.md) draws this table.
+The view `Deployment` of [documents/architecture](../../documents/architecture/README.md) draws this table.
 
 Every folder of the table is deployed with its own `apply` and has its own state, so changing Reservations cannot touch
 the data lake.
@@ -141,7 +141,7 @@ Academy, or leave it null and the module creates a least-privilege role (logs + 
 | `scheduled_lambda` | Scheduled rule on the default bus -> Lambda, with an alarm when a run fails in its 3 attempts. Rules need no IAM role, so it works in Academy. | `schedule` |
 | `http_api` | The single HTTP API: `$default` stage with auto-deploy, stage-wide and per-route throttling, JSON access logs, CORS, Cognito JWT authorizer and the device-key Lambda authorizer. | `authorizer` |
 | `dynamodb_table` | On-demand table, PITR, encryption, optional stream (outbox, TF-06) and TTL. | - |
-| `outbox_pipe` | EventBridge Pipe from a table's stream to the bus: forwards only the event items, those that carry `outbox` (see `docs/data-model.md`), with an encrypted DLQ (14 days, because the stream keeps a record only 24 h), its alarm and a least-privilege role (or `LabRole`). | - |
+| `outbox_pipe` | EventBridge Pipe from a table's stream to the bus: forwards only the event items, those that carry `outbox` (see `documents/data-model.md`), with an encrypted DLQ (14 days, because the stream keeps a record only 24 h), its alarm and a least-privilege role (or `LabRole`). | - |
 | `service_table` | `dynamodb_table` + `outbox_pipe`: the table of a service with TTL on `ttl`, the stream `NEW_IMAGE` and its Pipe to the bus. | - |
 | `registry_functions` | Every `implemented` Lambda of one folder of the backend, with its jar, permissions and trigger, read from `functions.json`. Each `infra/` calls it once. | `sqs`, `s3`, `schedule`, `invoke` |
 | `shared_context` | Nothing: it reads what `infra-core` published (bus, alarms, role, bucket of the jars). | - |
@@ -149,7 +149,7 @@ Academy, or leave it null and the module creates a least-privilege role (logs + 
 
 **Device API key (TF-04).** HTTP APIs have no API keys or usage plans (those exist only in REST APIs), so the
 per-device key of `POST /telemetry/readings` is a Lambda REQUEST authorizer (`telemetry-authorize-device`)
-reading `x-api-key`, the header named in `docs/contracts/api.json` (cached 300 s, ADR-0005). That route is not
+reading `x-api-key`, the header named in `documents/contracts/api.json` (cached 300 s, ADR-0005). That route is not
 a Lambda: it is a `Kinesis-PutRecord` integration to the `telemetry` stream. It uses `authorization_type = "CUSTOM"` with `device_authorizer_id`. The tighter per-device
 limit is a `route_throttling` entry. User, staff and admin routes use the Cognito `JWT` authorizer
 (`jwt_authorizer_id`), which `stack` wires once TF-03 lands.
@@ -157,7 +157,7 @@ limit is a `route_throttling` entry. User, staff and admin routes use the Cognit
 The data lake has a module of its own, `applications/backend/data-lake/infra/modules/data_lake`, because nobody else uses it:
 bucket (encrypted, private, HTTPS only, versioned, with expiry of query results and replaced files), Glue database with
 `trusted_events` and `curated_events`, and an Athena workgroup with a limit of GB per query. Reasons:
-[ADR-0007](../../docs/adr/0007-use-athena-instead-of-glue-jobs.md).
+[ADR-0009](../../documents/adr/0009-use-athena-instead-of-glue-jobs.md).
 
 **Bus and consumers (TF-05).** `stack` creates the bus and an SNS topic `<prefix>-alarms` (optional email
 subscription, `alarm_email`) that every DLQ alarm notifies. `registry_functions` creates one `event_consumer` per `implemented`

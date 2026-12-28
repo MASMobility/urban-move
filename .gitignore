@@ -48,8 +48,8 @@ crash.log
 backend.hcl
 
 # Written by the Structurizr viewer
-docs/architecture/workspace.json
-docs/architecture/.structurizr/
+documents/architecture/workspace.json
+documents/architecture/.structurizr/
 
 # IDE settings, personal
 .idea/

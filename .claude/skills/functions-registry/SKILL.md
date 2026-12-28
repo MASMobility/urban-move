@@ -52,7 +52,7 @@ events) and already appears in the tables with status "planned". When you create
 - One Maven module per microservice: `applications/backend/services/<service>/architecture/`. A function lives in the module of its service.
 - A Lambda that belongs to no microservice (a step of the data lake, a mart builder) has no `service` and its own module
   with its name: `applications/backend/data-lake/architecture/<name>/` or `applications/backend/data-marts/architecture/<name>/`.
-- Handlers are in `src/main/java/...`, in the package `adapters.in` (the validator does not check the package), and their class ends in `Handler` (`CreateReservationHandler`).
+- Handlers are in `src/main/java/...`, in the package `adapters.in` (ADR-0007; the validator checks it), and their class ends in `Handler` (`CreateReservationHandler`).
   Any `*Handler.java` that is not in the registry is an error: that is how code never goes unregistered.
 - `name` = `<service>-<action>` (or `<action>` without a service: `ingest-events`) in kebab-case (max 32, because AWS allows 64 with the `urbanmove-<owner>-<env>-` prefix): `reservations-create`.
 - One function per handler and one function per route (method + path).
@@ -68,7 +68,7 @@ events) and already appears in the tables with status "planned". When you create
 | `entry` | yes | handler source, relative to `applications/backend/`: `services/<service>/architecture/src/main/java/<package>/<Class>.java`, or `data-lake/architecture/<name>/src/main/java/...` or `data-marts/architecture/<name>/src/main/java/...` without a service |
 | `handler` | yes | `package.Class::method`; must match `entry` |
 | `trigger` | yes | see below |
-| `auth` | HTTP only | list of Cognito groups `users`, `staff`, `admin`, or `["public"]` (the `x-roles` of the operation in `docs/contracts/api.json`) |
+| `auth` | HTTP only | list of Cognito groups `users`, `staff`, `admin`, or `["public"]` (the `x-roles` of the operation in `documents/contracts/api.json`) |
 | `uses` | no | `[{ "kind": "dynamodb"\|"s3"\|"secret"\|"sqs"\|"cloudwatch"\|"cognito"\|"kinesis"\|"scheduler"\|"athena"\|"lambda"\|"sns", "name": "kebab", "access": "read"\|"write"\|"readwrite" }]`. An `s3` use can add `"prefix": "raw/events/"`: its IAM permission then covers only that folder. Marts are `dynamodb` (fast marts, e.g. `fleet-mart`) or `athena` (analytical marts, e.g. `demand-mart`) |
 | `publishes` | no | domain events it emits (PascalCase: `VehicleReserved`) |
 | `consumes` | sqs/eventbridge/kinesis | events it handles; required with those triggers, forbidden otherwise |
@@ -131,7 +131,7 @@ An event-driven function (queue consumer, no `auth`):
 
 - Read the handler before filling `uses`, `publishes` and `consumes`: they must reflect what the code does,
   not what you think it does. Least privilege: `read` if it only reads.
-- Event names are those of `docs/contracts/events.json` (`UserRegistered`, `RideFinished`...). A warning
+- Event names are those of `documents/contracts/events.json` (`UserRegistered`, `RideFinished`...). A warning
   "consumes X but no function publishes it" is almost always a typo or a missing function.
 - Do not invent the `description`: summarize what the handler does.
 - To read the registry from Terraform and for the AWS Academy limitations, see `references/terraform.md`.

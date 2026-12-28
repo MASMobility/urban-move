@@ -1,5 +1,5 @@
 > **EXAMPLE to calibrate the level of detail. It is not a decision taken by the team.**
-> Do not copy it to `docs/adr/` unless the team has really decided this.
+> Do not copy it to `documents/adr/` unless the team has really decided this.
 
 # ADR-0001: Use one SQS queue per consumer behind an event bus
 
