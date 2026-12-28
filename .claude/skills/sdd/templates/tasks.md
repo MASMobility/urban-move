@@ -1,6 +1,6 @@
 # Tasks NNN: <name>
 
-Plan: specs/NNN-name/plan.md. At most 10 tasks, in dependency order.
+Plan: documents/specs/NNN-name/plan.md. At most 10 tasks, in dependency order.
 Status: `todo` | `in-progress` | `done`. Owner: a teammate's name, `agent`, or `unassigned`. Set Owner and Status before you start.
 
 ## T1 — <short title>

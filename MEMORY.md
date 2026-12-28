@@ -38,6 +38,11 @@ How to write here (so merges do not clash):
 - 2026-12-13 (Alejandra): contracts now cover assignment §5 and §3.1: vehicle states `low_battery` and `ready_for_service`, maintenance order status `ready`, and `endZoneId` when finishing a ride. Every transition is in `docs/vehicle-states.md`.
 - 2026-12-13 (Alejandra): function names have at most 32 characters (the registry check enforces it): with the `urbanmove-<owner>-<env>-` prefix, longer ones pass AWS's limit of 64. 25 planned functions were renamed.
 - 2026-12-13 (Alejandra): SnapStart works now: every Lambda is published behind the alias `live` and every trigger calls the alias. On for `target = "aws"`, off on the emulator.
+- 2026-12-21 (Sergio): project layout is now `documents/` (was `docs/`; SDD specs go to `documents/specs/`), `devops/infrastructure/` (was `infrastructure/`) and `services/{backend,frontend,db}/`, to separate documentation, automation and our own code; older lines here keep the old paths.
+- 2026-12-21 (Sergio): `devops/` is split into `documentation/`, `testing/`, `deployment/` and `monitoring/`, one folder of automation scripts per area; Terraform moved to `devops/deployment/infrastructure/`.
+- 2026-12-22 (Sergio): one folder per microservice under `services/`, hexagonal (ADR-0007): registry is `services/functions.json` with the tables in `services/README.md`; handlers live in `<service package>.adapters.in` (the check enforces it); `services/backend/` and `services/db/` are gone, each table is documented in its owner's README and the lake and marts in `services/data-platform/README.md`; `services/shared/` only when a second service needs it. Older lines keep the old paths.
+- 2026-12-24 (Sergio): team decision: `services/` is now `applications/`; each service has `architecture/` (its Maven module) and `infrastructure/` (its Terraform), general Terraform is `applications/platform/`, the frontend splits into `clients/`, `maintenance/` and `dashboard/`, and `devops/` keeps only workflow scripts (`documentation/` moved into `deployment/`, used on deploy).
+- 2026-12-24 (Sergio): per-service Terraform (ADR-0008): `applications/<service>/infrastructure/` declares its table and calls `platform/modules/microservice`; `stack/services.tf` composes them (one state); services without a folder use the generic module until theirs is created.
 
 ## Pitfalls and lessons
 - 2026-10-24 (Marcial): OpenCode silently skips markdown agents with invalid frontmatter; define agents in `opencode.jsonc`, not in `.opencode/agents/`.
@@ -60,6 +65,7 @@ How to write here (so merges do not clash):
 - 2026-12-09 (Sergio): docs/terraform-base-environment.drawio has no Kinesis/Firehose, Scheduler or Pipes yet; add them (and label "Service tables" as the 3 tables of ADR-0004) as their TF cards land.
 - 2026-12-10 (Sergio): TF-10 wires the `data-platform-build-*` consumers with `mart_builder`; IAM from `uses` for consumers lands with TF-06/07/10.
 - 2026-12-13 (Alejandra): known fixes left on purpose for later, with their reasons, are in `docs/terraform-cleanup.md` ("Fixes that do change behaviour"); the two that block the first Java service are wiring the HTTP routes in `stack` and accepting or changing ADR-0002.
+- 2026-12-22 (Sergio): with the first Java handler create `services/pom.xml` (parent), `services/mvnw` and the CI job `./mvnw test`; the jar rules (one shaded jar per service at `target/<service>.jar`, which Terraform expects) are in "Packaging" of `services/README.md`.
 
 ## Deferred (not done on purpose: implement when we know more about AWS and Terraform)
 The agent harness (skills, SDD agents, registry check, memory, CI file) is enough for now. Everything below waits.

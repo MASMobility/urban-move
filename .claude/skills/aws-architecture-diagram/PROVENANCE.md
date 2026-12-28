@@ -9,3 +9,5 @@ hook (Claude Code plugin only) was replaced by an explicit `post_process_drawio.
 so the skill behaves identically in Claude Code and OpenCode.
 Reviewed before vendoring: no network calls except `drawio_url.py`, which only builds an
 `app.diagrams.net/#create=` URL (diagram data stays in the URL fragment) and opens a browser.
+
+2026-12-21: output folder changed from `docs/` to `documents/` to match the UrbanMove layout.

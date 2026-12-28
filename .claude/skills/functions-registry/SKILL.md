@@ -1,17 +1,17 @@
 ---
 name: functions-registry
-description: "Maintains backend/functions.json, the single registry of every UrbanMove Lambda (HTTP route, SQS/EventBridge/cron trigger, permissions, events it publishes and consumes), and the generated tables of backend/README.md. Use it ALWAYS when you create, delete or rename a Lambda handler, or change its route, trigger, permissions or events, or touch Terraform or README content that depends on the registry."
+description: "Maintains applications/functions.json, the single registry of every UrbanMove Lambda (HTTP route, SQS/EventBridge/cron trigger, permissions, events it publishes and consumes), and the generated tables of applications/README.md. Use it ALWAYS when you create, delete or rename a Lambda handler, or change its route, trigger, permissions or events, or touch Terraform or README content that depends on the registry."
 ---
 
 # functions.json: the function registry
 
-`backend/functions.json` is the **single source** of which Lambdas exist. It feeds:
+`applications/functions.json` is the **single source** of which Lambdas exist. It feeds:
 
 | Consumer | What it takes from the registry |
 |---|---|
 | Packaging (Maven) | which module and which handler each function has |
-| `infrastructure/` (Terraform) | the Lambdas, their API Gateway routes, their triggers and their IAM (`uses`, `publishes`) |
-| `backend/README.md` | four generated tables: routes, event-driven functions, permissions, events |
+| `applications/platform/` (Terraform) | the Lambdas, their API Gateway routes, their triggers and their IAM (`uses`, `publishes`) |
+| `applications/README.md` | four generated tables: routes, event-driven functions, permissions, events |
 | The course PDF | event contracts (who publishes, who consumes) and data ownership |
 
 If code and registry drift apart, Terraform deploys something that is not there and the README lies. So the
@@ -29,9 +29,9 @@ If you doubt whether a change affects it, run `check`: it is cheap.
 
 ## Flow
 
-1. Edit `backend/functions.json` together with the code.
+1. Edit `applications/functions.json` together with the code.
 2. `node .claude/skills/functions-registry/scripts/functions.mjs sync`
-   validates the registry and regenerates the blocks of `backend/README.md`. If there are errors it writes nothing.
+   validates the registry and regenerates the blocks of `applications/README.md`. If there are errors it writes nothing.
 3. `node .claude/skills/functions-registry/scripts/functions.mjs check`
    must end with `OK` (exit 0). CI runs it.
 4. Commit code, `functions.json` and README together.
@@ -49,7 +49,7 @@ events) and already appears in the tables with status "planned". When you create
 
 ## Conventions the validator enforces
 
-- One Maven module per microservice: `backend/<service>/`. A function lives in the module of its service.
+- One Maven module per microservice: `applications/<service>/`. A function lives in the module of its service.
 - Handlers are in `src/main/java/...` and their class ends in `Handler` (`CreateReservationHandler`).
   Any `*Handler.java` that is not in the registry is an error: that is how code never goes unregistered.
 - `name` = `<service>-<action>` in kebab-case (max 32, because AWS allows 64 with the `urbanmove-<owner>-<env>-` prefix): `reservations-create`.
@@ -63,10 +63,10 @@ events) and already appears in the tables with status "planned". When you create
 | `service` | yes | owning microservice; matches the module of `entry` |
 | `status` | no | `planned` (designed, no handler yet) or `implemented` (default). Only `implemented` requires `entry` to exist |
 | `description` | yes | one sentence; it appears in the README tables |
-| `entry` | yes | handler source, relative to `backend/`: `<service>/src/main/java/<package>/<Class>.java` |
+| `entry` | yes | handler source, relative to `applications/`: `<service>/architecture/src/main/java/<package>/<Class>.java` |
 | `handler` | yes | `package.Class::method`; must match `entry` |
 | `trigger` | yes | see below |
-| `auth` | HTTP only | list of Cognito groups `users`, `staff`, `admin`, or `["public"]` (the `x-roles` of the operation in `docs/contracts/api.json`) |
+| `auth` | HTTP only | list of Cognito groups `users`, `staff`, `admin`, or `["public"]` (the `x-roles` of the operation in `documents/contracts/api.json`) |
 | `uses` | no | `[{ "kind": "dynamodb"\|"s3"\|"secret"\|"sqs"\|"cloudwatch"\|"cognito"\|"kinesis"\|"scheduler"\|"athena"\|"lambda"\|"sns", "name": "kebab", "access": "read"\|"write"\|"readwrite" }]`. Marts are `dynamodb` (fast marts, e.g. `fleet-mart`) or `athena` (analytical marts, e.g. `demand-mart`) |
 | `publishes` | no | domain events it emits (PascalCase: `VehicleReserved`) |
 | `consumes` | sqs/eventbridge/kinesis | events it handles; required with those triggers, forbidden otherwise |
@@ -98,7 +98,7 @@ time in `scripts/functions.mjs` (validation and tables), in `scripts/functions.t
   "name": "reservations-create",
   "service": "reservations",
   "description": "Creates a reservation on an available resource.",
-  "entry": "reservations/src/main/java/com/urbanmove/reservations/CreateReservationHandler.java",
+  "entry": "reservations/architecture/src/main/java/com/urbanmove/reservations/CreateReservationHandler.java",
   "handler": "com.urbanmove.reservations.CreateReservationHandler::handleRequest",
   "trigger": { "type": "http", "method": "POST", "path": "/reservations" },
   "auth": ["users"],
@@ -114,7 +114,7 @@ An event-driven function (queue consumer, no `auth`):
   "name": "history-record",
   "service": "history",
   "description": "Stores every domain event in the history.",
-  "entry": "history/src/main/java/com/urbanmove/history/RecordEventHandler.java",
+  "entry": "history/architecture/src/main/java/com/urbanmove/history/RecordEventHandler.java",
   "handler": "com.urbanmove.history.RecordEventHandler::handleRequest",
   "trigger": { "type": "sqs", "queue": "history-events" },
   "consumes": ["VehicleReserved", "ReservationExpired", "RideFinished"],
@@ -126,7 +126,7 @@ An event-driven function (queue consumer, no `auth`):
 
 - Read the handler before filling `uses`, `publishes` and `consumes`: they must reflect what the code does,
   not what you think it does. Least privilege: `read` if it only reads.
-- Event names are those of `docs/contracts/events.json` (`UserRegistered`, `RideFinished`...). A warning
+- Event names are those of `documents/contracts/events.json` (`UserRegistered`, `RideFinished`...). A warning
   "consumes X but no function publishes it" is almost always a typo or a missing function.
 - Do not invent the `description`: summarize what the handler does.
 - To read the registry from Terraform and for the AWS Academy limitations, see `references/terraform.md`.
