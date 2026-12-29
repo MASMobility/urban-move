@@ -1,7 +1,8 @@
 # ADR-0001: Terraform on AWS Emulator and on AWS, each person with their own copy and state bucket
 
 - **Status:** Accepted
-- **Date:** 2026-10-24 (last changed 2026-12-28)
+- **Date:** 2026-10-24
+- **Last changed:** 2026-12-28
 - **Decided by:** UrbanMove team
 - **Related:** [ADR-0005](0005-one-http-api-with-device-authorizer.md),
   [ADR-0008](0008-give-each-component-its-own-terraform.md) (one state per component inside that bucket), `applications/infra-core/README.md`

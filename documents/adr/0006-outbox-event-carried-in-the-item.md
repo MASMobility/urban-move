@@ -1,7 +1,8 @@
 # ADR-0006: Each event is written as its own item in the same transaction; the Pipe forwards it without code
 
 - **Status:** Accepted
-- **Date:** 2026-12-10 (last changed 2026-12-28)
+- **Date:** 2026-12-10
+- **Last changed:** 2026-12-28
 - **Decided by:** Ángel Sergio Reyes Guedes (outbox forwarded by a Pipe without code); Alejandra Rodríguez (one item
   per event)
 - **Related:** [ADR-0003](0003-stateless-services-and-race-guards.md) (tables, their Pipes and conditional writes),

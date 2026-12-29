@@ -1,7 +1,8 @@
 # ADR-0007: One folder per service under `applications/backend/services/`, each with a hexagonal architecture
 
 - **Status:** Accepted
-- **Date:** 2026-12-22 (last changed 2026-12-29)
+- **Date:** 2026-12-22
+- **Last changed:** 2026-12-29
 - **Decided by:** Ángel Sergio Reyes Guedes
 - **Related:** [ADR-0002](0002-use-one-lambda-per-handler.md), [ADR-0003](0003-stateless-services-and-race-guards.md), [ADR-0006](0006-outbox-event-carried-in-the-item.md), [ADR-0008](0008-give-each-component-its-own-terraform.md), `applications/backend/functions.json`
 

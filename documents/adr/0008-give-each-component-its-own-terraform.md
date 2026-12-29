@@ -1,7 +1,8 @@
 # ADR-0008: Each microservice and the data lake have their own Terraform and their own state
 
 - **Status:** Accepted. It replaces option D, accepted on 2026-12-24
-- **Date:** 2026-12-24 (last changed 2026-12-29)
+- **Date:** 2026-12-24
+- **Last changed:** 2026-12-29
 - **Decided by:** the UrbanMove team (proposed by Alejandra Rodríguez; option D was proposed by Ángel Sergio Reyes Guedes)
 - **Related:** [ADR-0001](0001-deploy-with-terraform-on-aws-emulator-and-aws.md) (one copy and one state bucket per
   person), [ADR-0003](0003-stateless-services-and-race-guards.md) (who owns a table),
