@@ -15,8 +15,8 @@ For now `applications/frontend/` only contains this README: the application is s
 
 ## Which routes each one uses
 
-The complete route table, with method, role and status, is in `applications/README.md` (generated from
-`applications/functions.json`). Here only the split, by prefix:
+The complete route table, with method, role and status, is in `applications/backend/README.md` (generated from
+`applications/backend/functions.json`). Here only the split, by prefix:
 
 | Application | Route prefixes |
 | --- | --- |
@@ -44,4 +44,4 @@ to be set.
 - **API client:** a single interface with a test implementation (simulated data) and one against the real
   backend, chosen by an environment variable.
 - **Mobile performance budget** and the latest measurement.
-- **Deployment:** what is published and where (see `applications/platform/README.md`).
+- **Deployment:** what is published and where (see `applications/infra-core/README.md`).

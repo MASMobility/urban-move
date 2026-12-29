@@ -9,12 +9,13 @@
 ## Affected layers
 | Layer | What changes |
 |---|---|
-| applications/<service> | |
-| applications/platform/ | |
+| applications/backend/services/<service> | |
+| documents/data-model.md | |
+| applications/infra-core/ | |
 | applications/frontend/ | |
 | documents/ | |
 
-## Changes to `applications/functions.json`
+## Changes to `applications/backend/functions.json`
 | Function | Change (add / modify / remove) | Trigger | Publishes / consumes | Data used |
 |---|---|---|---|---|
 

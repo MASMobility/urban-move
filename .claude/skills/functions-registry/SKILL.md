@@ -1,17 +1,17 @@
 ---
 name: functions-registry
-description: "Maintains applications/functions.json, the single registry of every UrbanMove Lambda (HTTP route, SQS/EventBridge/cron trigger, permissions, events it publishes and consumes), and the generated tables of applications/README.md. Use it ALWAYS when you create, delete or rename a Lambda handler, or change its route, trigger, permissions or events, or touch Terraform or README content that depends on the registry."
+description: "Maintains applications/backend/functions.json, the single registry of every UrbanMove Lambda (HTTP route, SQS/EventBridge/cron trigger, permissions, events it publishes and consumes), and the generated tables of applications/backend/README.md. Use it ALWAYS when you create, delete or rename a Lambda handler, or change its route, trigger, permissions or events, or touch Terraform or README content that depends on the registry."
 ---
 
 # functions.json: the function registry
 
-`applications/functions.json` is the **single source** of which Lambdas exist. It feeds:
+`applications/backend/functions.json` is the **single source** of which Lambdas exist. It feeds:
 
 | Consumer | What it takes from the registry |
 |---|---|
 | Packaging (Maven) | which module and which handler each function has |
-| `applications/platform/` (Terraform) | the Lambdas, their API Gateway routes, their triggers and their IAM (`uses`, `publishes`) |
-| `applications/README.md` | four generated tables: routes, event-driven functions, permissions, events |
+| Terraform (`infra/` of each component, through `applications/infra-core/modules/registry_functions`) | the Lambdas, their API Gateway routes, their triggers and their IAM (`uses`, `publishes`) |
+| `applications/backend/README.md` | four generated tables: routes, event-driven functions, permissions, events |
 | The course PDF | event contracts (who publishes, who consumes) and data ownership |
 
 If code and registry drift apart, Terraform deploys something that is not there and the README lies. So the
@@ -29,9 +29,9 @@ If you doubt whether a change affects it, run `check`: it is cheap.
 
 ## Flow
 
-1. Edit `applications/functions.json` together with the code.
+1. Edit `applications/backend/functions.json` together with the code.
 2. `node .claude/skills/functions-registry/scripts/functions.mjs sync`
-   validates the registry and regenerates the blocks of `applications/README.md`. If there are errors it writes nothing.
+   validates the registry and regenerates the blocks of `applications/backend/README.md`. If there are errors it writes nothing.
 3. `node .claude/skills/functions-registry/scripts/functions.mjs check`
    must end with `OK` (exit 0). CI runs it.
 4. Commit code, `functions.json` and README together.
@@ -49,25 +49,27 @@ events) and already appears in the tables with status "planned". When you create
 
 ## Conventions the validator enforces
 
-- One Maven module per microservice: `applications/<service>/`. A function lives in the module of its service.
-- Handlers are in `src/main/java/...` and their class ends in `Handler` (`CreateReservationHandler`).
+- One Maven module per microservice: `applications/backend/services/<service>/architecture/`. A function lives in the module of its service.
+- A Lambda that belongs to no microservice (a step of the data lake, a mart builder) has no `service` and its own module
+  with its name: `applications/backend/data-lake/architecture/<name>/` or `applications/backend/data-marts/architecture/<name>/`.
+- Handlers are in `src/main/java/...`, in the package `adapters.in` (ADR-0007; the validator checks it), and their class ends in `Handler` (`CreateReservationHandler`).
   Any `*Handler.java` that is not in the registry is an error: that is how code never goes unregistered.
-- `name` = `<service>-<action>` in kebab-case (max 32, because AWS allows 64 with the `urbanmove-<owner>-<env>-` prefix): `reservations-create`.
+- `name` = `<service>-<action>` (or `<action>` without a service: `ingest-events`) in kebab-case (max 32, because AWS allows 64 with the `urbanmove-<owner>-<env>-` prefix): `reservations-create`.
 - One function per handler and one function per route (method + path).
 
 ## Schema of each function
 
 | Field | Required | Value |
 |---|---|---|
-| `name` | yes | `<service>-<action>`, kebab-case, unique |
-| `service` | yes | owning microservice; matches the module of `entry` |
+| `name` | yes | `<service>-<action>`, or `<action>` without a service; kebab-case, unique |
+| `service` | no | owning microservice; matches the module of `entry`. Leave it out for an independent Lambda |
 | `status` | no | `planned` (designed, no handler yet) or `implemented` (default). Only `implemented` requires `entry` to exist |
 | `description` | yes | one sentence; it appears in the README tables |
-| `entry` | yes | handler source, relative to `applications/`: `<service>/architecture/src/main/java/<package>/<Class>.java` |
+| `entry` | yes | handler source, relative to `applications/backend/`: `services/<service>/architecture/src/main/java/<package>/<Class>.java`, or `data-lake/architecture/<name>/src/main/java/...` or `data-marts/architecture/<name>/src/main/java/...` without a service |
 | `handler` | yes | `package.Class::method`; must match `entry` |
 | `trigger` | yes | see below |
 | `auth` | HTTP only | list of Cognito groups `users`, `staff`, `admin`, or `["public"]` (the `x-roles` of the operation in `documents/contracts/api.json`) |
-| `uses` | no | `[{ "kind": "dynamodb"\|"s3"\|"secret"\|"sqs"\|"cloudwatch"\|"cognito"\|"kinesis"\|"scheduler"\|"athena"\|"lambda"\|"sns", "name": "kebab", "access": "read"\|"write"\|"readwrite" }]`. Marts are `dynamodb` (fast marts, e.g. `fleet-mart`) or `athena` (analytical marts, e.g. `demand-mart`) |
+| `uses` | no | `[{ "kind": "dynamodb"\|"s3"\|"secret"\|"sqs"\|"cloudwatch"\|"cognito"\|"kinesis"\|"scheduler"\|"athena"\|"lambda"\|"sns", "name": "kebab", "access": "read"\|"write"\|"readwrite" }]`. An `s3` use can add `"prefix": "raw/events/"`: its IAM permission then covers only that folder. Marts are `dynamodb` (fast marts, e.g. `fleet-mart`) or `athena` (analytical marts, e.g. `demand-mart`) |
 | `publishes` | no | domain events it emits (PascalCase: `VehicleReserved`) |
 | `consumes` | sqs/eventbridge/kinesis | events it handles; required with those triggers, forbidden otherwise |
 | `memoryMb`, `timeoutSeconds`, `reservedConcurrency` | no | integers; if missing, Terraform uses its defaults |
@@ -78,15 +80,18 @@ Triggers (`trigger.type`):
 |---|---|---|
 | `http` | `method`, `path` | API Gateway; `path` with parameters `{id}` |
 | `authorizer` | — | API Gateway Lambda authorizer (validates the token once) |
-| `sqs` | `queue` | consumer of a queue (the queue comes with its DLQ) |
+| `sqs` | `queue`, batch fields? | consumer of a queue (the queue comes with its DLQ) |
 | `eventbridge` | — | rule on the events of `consumes` |
 | `schedule` | `expression` | `rate(1 minute)` or `cron(...)` |
 | `scheduler` | — | one-time EventBridge Scheduler schedules created at runtime (e.g. one per reservation) |
-| `invoke` | — | synchronous call from another service's Lambda (the caller lists it in `uses` as `lambda`) |
+| `invoke` | — | direct call from another Lambda (the caller lists it in `uses` as `lambda`) |
 | `kinesis` | `stream` | consumer of a Kinesis stream (telemetry) |
 | `cognito` | `event` | Cognito user pool trigger: `PreSignUp`, `PostConfirmation`, `PreTokenGeneration`, `PostAuthentication` |
 | `dynamodb-stream` | `table` | changes of a table |
-| `s3` | `bucket`, `prefix?` | new objects in the Data Lake |
+| `s3` | `bucket`, `prefix?`, batch fields? | new objects in the Data Lake; they reach the function through a queue with its DLQ |
+
+The batch fields are optional and go to the queue reader: `batchSize` (events per call, 1-10000), `batchWindowSeconds`
+(how long to wait to fill a batch, 0-300; at least 1 if `batchSize` is above 10) and `maxConcurrency` (2-1000).
 
 A field that is not in these tables is an error (it catches typos). To add a new field, change it at the same
 time in `scripts/functions.mjs` (validation and tables), in `scripts/functions.test.mjs` and here.
@@ -98,8 +103,8 @@ time in `scripts/functions.mjs` (validation and tables), in `scripts/functions.t
   "name": "reservations-create",
   "service": "reservations",
   "description": "Creates a reservation on an available resource.",
-  "entry": "reservations/architecture/src/main/java/com/urbanmove/reservations/CreateReservationHandler.java",
-  "handler": "com.urbanmove.reservations.CreateReservationHandler::handleRequest",
+  "entry": "services/reservations/architecture/src/main/java/com/urbanmove/reservations/adapters/in/CreateReservationHandler.java",
+  "handler": "com.urbanmove.reservations.adapters.in.CreateReservationHandler::handleRequest",
   "trigger": { "type": "http", "method": "POST", "path": "/reservations" },
   "auth": ["users"],
   "uses": [{ "kind": "dynamodb", "name": "reservations", "access": "readwrite" }],
@@ -114,8 +119,8 @@ An event-driven function (queue consumer, no `auth`):
   "name": "history-record",
   "service": "history",
   "description": "Stores every domain event in the history.",
-  "entry": "history/architecture/src/main/java/com/urbanmove/history/RecordEventHandler.java",
-  "handler": "com.urbanmove.history.RecordEventHandler::handleRequest",
+  "entry": "services/history/architecture/src/main/java/com/urbanmove/history/adapters/in/RecordEventHandler.java",
+  "handler": "com.urbanmove.history.adapters.in.RecordEventHandler::handleRequest",
   "trigger": { "type": "sqs", "queue": "history-events" },
   "consumes": ["VehicleReserved", "ReservationExpired", "RideFinished"],
   "uses": [{ "kind": "dynamodb", "name": "history", "access": "write" }]

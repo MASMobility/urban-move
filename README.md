@@ -11,12 +11,13 @@ The official assignment is in [documents/assignment.md](documents/assignment.md)
 design is in `documents/adr/` and `documents/contracts/`; the rules for this repository are in `AGENTS.md`.
 
 ```
-applications/                  The registry functions.json and one folder per microservice: architecture/ (hexagonal Java Maven module), infrastructure/ (its Terraform) and its README.
-applications/platform/         General Terraform: bootstrap, environments, shared modules and the stack that composes every service.
-applications/data-platform/    The data lake and the data marts.
-applications/frontend/         Astro + Tailwind client apps: clients/, maintenance/ and dashboard/.
-devops/                        Automation scripts for workflows: testing/, deployment/ (with documentation/) and monitoring/.
-documents/                     The assignment (documents/assignment.md), architecture decision records (documents/adr/), diagrams, vehicle states (documents/vehicle-states.md) and contracts (documents/contracts/).
+applications/     Everything that builds the system.
+├── frontend/     Astro + Tailwind client apps: clients/, maintenance/ and dashboard/.
+├── backend/      Java Lambdas grouped by purpose (services/, data-lake/, data-marts/, shared/) and the registry functions.json.
+│                 Each service and the data lake have their own Terraform in infra/.
+└── infra-core/   Terraform of what everybody shares (bus, API, alarms) and the modules that every infra/ uses.
+devops/           Automation scripts for workflows: testing/, deployment/ and monitoring/.
+documents/        The assignment (documents/assignment.md), architecture decision records (documents/adr/), the data model (documents/data-model.md), diagrams (documents/architecture/), vehicle states (documents/vehicle-states.md) and contracts (documents/contracts/).
 ```
 
 Every folder has its own README so it can be shown on its own.
@@ -29,7 +30,7 @@ The whole team must have the same versions. Check with the commands in the last 
 |---|---|---|---|---|
 | Git | >= 2.40 | version control | `winget install Git.Git` / `brew install git` / `apt install git` | `git --version` |
 | JDK | 21 (Temurin) | Java Lambdas | `winget install EclipseAdoptium.Temurin.21.JDK` / `brew install --cask temurin@21` / `apt install openjdk-21-jdk` | `java -version` |
-| Maven | *do not install* | use the wrapper `./mvnw` (`mvnw.cmd` on Windows) committed once in `applications/`, next to the parent `pom.xml` | n/a | `./mvnw -v` |
+| Maven | *do not install* | use the wrapper `./mvnw` (`mvnw.cmd` on Windows) committed in `applications/backend/` | n/a | `./mvnw -v` |
 | Terraform | >= 1.10 | infrastructure as code | `winget install Hashicorp.Terraform` / `brew install terraform` / see releases.hashicorp.com | `terraform -version` |
 | AWS CLI | v2 | credentials and manual tests | `winget install Amazon.AWSCLI` / `brew install awscli` | `aws --version` |
 | Node.js | >= 22.20 | frontend (Astro) and skills CLI | `winget install OpenJS.NodeJS.LTS` / `brew install node` | `node -v` |
@@ -65,6 +66,16 @@ node .claude/skills/functions-registry/scripts/functions.mjs check # functions.j
 node --test ".claude/skills/functions-registry/scripts/*.test.mjs"  # tests of the validator
 ```
 
+## Pipeline
+
+GitHub Actions runs these checks on every push and pull request. Nothing is deployed from there.
+
+| Workflow | What it checks |
+|---|---|
+| `harness.yml` | The function registry and its tool. |
+| `backend.yml` | The Java code compiles without warnings, its unit tests pass and the jars are built. Publishes the JaCoCo coverage report. |
+| `terraform.yml` | Format, `validate` of every folder that is deployed (`infra-core` and each `infra/`), and the tests of the modules, of `stack` and of the data lake. |
+
 ## Architecture decisions
 
-See [documents/adr/](documents/adr/README.md). Open questions and deferred work are in `MEMORY.md`.
+See [documents/adr/](documents/adr/README.md), and the diagrams in [documents/architecture/](documents/architecture/README.md). Open questions and deferred work are in `MEMORY.md`.

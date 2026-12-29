@@ -1,8 +1,8 @@
 # devops
 
 Automation scripts that the CI/CD workflows run, split by what they automate. The Terraform code is not here: it
-describes the system, so it lives in [`applications/platform/`](../applications/platform/README.md) and in each
-service's `infrastructure/` folder.
+describes the system, so it lives in [`applications/infra-core/`](../applications/infra-core/README.md) and in the
+`infra/` folder of each component of the backend.
 
 | Folder | Content |
 |---|---|

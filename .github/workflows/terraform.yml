@@ -22,26 +22,45 @@ jobs:
           terraform_version: 1.17.3
           terraform_wrapper: false
 
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: maven
+
+      - name: Build the packages that Terraform uploads
+        working-directory: applications/backend
+        run: bash ./mvnw --batch-mode --no-transfer-progress -DskipTests package
+
       - name: Create the provider cache
         run: mkdir -p "$TF_PLUGIN_CACHE_DIR"
 
       - name: Format
-        run: terraform -chdir=applications/platform fmt -check -recursive
+        run: terraform fmt -check -recursive applications
 
-      - name: Validate the roots
+      - name: Validate every folder that is deployed
         run: |
-          for root in bootstrap envs/dev; do
+          for root in \
+            applications/infra-core/bootstrap \
+            applications/infra-core/envs/dev \
+            applications/backend/data-lake/infra \
+            applications/backend/services/*/infra; do
             echo "::group::$root"
-            terraform -chdir="applications/platform/$root" init -backend=false -input=false
-            terraform -chdir="applications/platform/$root" validate
+            terraform -chdir="$root" init -backend=false -input=false
+            terraform -chdir="$root" validate
             echo "::endgroup::"
           done
 
-      - name: Test every module
+      - name: Test the modules, infra-core and the data lake
         run: |
-          for module in applications/platform/modules/*/; do
-            echo "::group::$module"
-            terraform -chdir="$module" init -backend=false -input=false
-            terraform -chdir="$module" test
+          for tested in \
+            applications/infra-core/modules/*/ \
+            applications/infra-core/stack \
+            applications/backend/data-lake/infra \
+            applications/backend/data-lake/infra/modules/*/; do
+            echo "::group::$tested"
+            terraform -chdir="$tested" init -backend=false -input=false
+            terraform -chdir="$tested" validate
+            terraform -chdir="$tested" test
             echo "::endgroup::"
           done

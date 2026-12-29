@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { run, validate, renderBlocks, applyBlocks } from './functions.mjs'
 
-const HANDLER_DIR = 'reservations/architecture/src/main/java/com/urbanmove/reservations/adapters/in'
+const HANDLER_DIR = 'services/reservations/architecture/src/main/java/com/urbanmove/reservations/adapters/in'
 
 const create = {
   name: 'reservations-create',
@@ -32,7 +32,7 @@ const record = {
   name: 'history-record',
   service: 'history',
   description: 'Stores every event in the history.',
-  entry: 'history/architecture/src/main/java/com/urbanmove/history/adapters/in/RecordEventHandler.java',
+  entry: 'services/history/architecture/src/main/java/com/urbanmove/history/adapters/in/RecordEventHandler.java',
   handler: 'com.urbanmove.history.adapters.in.RecordEventHandler::handleRequest',
   trigger: { type: 'sqs', queue: 'history-events' },
   consumes: ['VehicleReserved', 'ReservationExpired'],
@@ -40,14 +40,14 @@ const record = {
 
 async function repo(functions, { extraHandlers = [], readme } = {}) {
   const root = await mkdtemp(join(tmpdir(), 'functions-'))
-  await mkdir(join(root, 'applications'), { recursive: true })
+  await mkdir(join(root, 'applications/backend'), { recursive: true })
   const files = new Set([...functions.map((f) => f.entry), ...extraHandlers])
   for (const file of files) {
-    await mkdir(join(root, 'applications', file, '..'), { recursive: true })
-    await writeFile(join(root, 'applications', file), 'class X {}')
+    await mkdir(join(root, 'applications/backend', file, '..'), { recursive: true })
+    await writeFile(join(root, 'applications/backend', file), 'class X {}')
   }
-  await writeFile(join(root, 'applications/functions.json'), JSON.stringify({ functions }))
-  if (readme !== undefined) await writeFile(join(root, 'applications/README.md'), readme)
+  await writeFile(join(root, 'applications/backend/functions.json'), JSON.stringify({ functions }))
+  if (readme !== undefined) await writeFile(join(root, 'applications/backend/README.md'), readme)
   return root
 }
 
@@ -59,7 +59,7 @@ const quiet = async (fn) => {
 
 test('a correct registry gives no errors', async () => {
   const root = await repo([create, expire, record])
-  const { errors, warnings } = validate({ functions: [create, expire, record] }, { servicesDir: join(root, 'applications') })
+  const { errors, warnings } = validate({ functions: [create, expire, record] }, { backendDir: join(root, 'applications/backend') })
   assert.deepEqual(errors, [])
   assert.deepEqual(warnings, [])
   await rm(root, { recursive: true })
@@ -72,7 +72,7 @@ test('detects duplicates, typos and a handler that does not match entry', async 
     { ...create, name: 'reservations-create' },
     { ...expire, acces: 'x', handler: 'com.urbanmove.reservations.adapters.in.Otra::handleRequest' },
   ]
-  const { errors } = validate({ functions: broken }, { servicesDir: join(root, 'applications') })
+  const { errors } = validate({ functions: broken }, { backendDir: join(root, 'applications/backend') })
   const text = errors.join('\n')
   assert.match(text, /duplicate name/)
   assert.match(text, /is already served by/)
@@ -83,7 +83,7 @@ test('detects duplicates, typos and a handler that does not match entry', async 
 
 test('a name that would not fit in AWS with its prefix is an error', async () => {
   const root = await repo([create])
-  const named = (length) => validate({ functions: [{ ...create, name: 'reservations-'.padEnd(length, 'x') }] }, { servicesDir: join(root, 'applications') }).errors
+  const named = (length) => validate({ functions: [{ ...create, name: 'reservations-'.padEnd(length, 'x') }] }, { backendDir: join(root, 'applications/backend') }).errors
   assert.deepEqual(named(32), [])
   assert.match(named(33).join('\n'), /at most 32 characters/)
   await rm(root, { recursive: true })
@@ -93,12 +93,31 @@ test('requires auth for HTTP, consumes for SQS and a service that matches the mo
   const root = await repo([create, record])
   const { errors } = validate(
     { functions: [{ ...create, auth: undefined }, { ...record, consumes: undefined }, { ...expire, service: 'rides', name: 'rides-expire' }] },
-    { servicesDir: join(root, 'applications') },
+    { backendDir: join(root, 'applications/backend') },
   )
   const text = errors.join('\n')
   assert.match(text, /"auth" is required for HTTP/)
   assert.match(text, /needs "consumes"/)
-  assert.match(text, /must be in the module "rides\/"/)
+  assert.match(text, /must be in the module "services\/rides\/architecture\/"/)
+  await rm(root, { recursive: true })
+})
+
+test('an independent Lambda has no service and lives in its own module of data-lake/architecture/ or data-marts/architecture/', async () => {
+  const build = {
+    name: 'build-rides-mart',
+    description: 'Upserts rides.',
+    entry: 'data-marts/architecture/build-rides-mart/src/main/java/com/urbanmove/datamarts/ridesmart/adapters/in/BuildRidesMartHandler.java',
+    handler: 'com.urbanmove.datamarts.ridesmart.adapters.in.BuildRidesMartHandler::handleRequest',
+    trigger: { type: 'sqs', queue: 'rides-mart-events' },
+    consumes: ['VehicleReserved'],
+  }
+  const root = await repo([create, build])
+  const errorsOf = (fn) => validate({ functions: [create, fn] }, { backendDir: join(root, 'applications/backend') }).errors.join('\n')
+  assert.equal(errorsOf(build), '')
+  assert.match(renderBlocks([build]).triggers, /\| `build-rides-mart` \| — \|/)
+  assert.match(errorsOf({ ...build, name: 'build-mart' }), /must be in the module "data-lake\/architecture\/build-mart\/" or "data-marts\/architecture\/build-mart\/"/)
+  assert.match(errorsOf({ ...build, entry: build.entry.replace('data-marts/', 'lambdas/') }), /"entry" must be services\/<service>/)
+  assert.match(errorsOf({ ...create, name: 'reservations-other', service: undefined }), /must be in the module "data-lake\/architecture\/reservations-other\/"/)
   await rm(root, { recursive: true })
 })
 
@@ -106,11 +125,11 @@ test('an unregistered handler is an error and an orphan consumer a warning', asy
   const root = await repo([create, record], { extraHandlers: [`${HANDLER_DIR}/LooseHandler.java`] })
   const registry = { functions: [create, record] }
   const { errors, warnings } = validate(registry, {
-    servicesDir: join(root, 'applications'),
+    backendDir: join(root, 'applications/backend'),
     handlerFiles: [create.entry, record.entry, `${HANDLER_DIR}/LooseHandler.java`],
   })
   assert.equal(errors.length, 1)
-  assert.match(errors[0], /unregistered handler: applications\/reservations\/.*LooseHandler/)
+  assert.match(errors[0], /unregistered handler: applications\/backend\/services\/reservations\/.*LooseHandler/)
   assert.match(warnings.join('\n'), /history-record: consumes ReservationExpired/)
   await rm(root, { recursive: true })
 })
@@ -118,17 +137,17 @@ test('an unregistered handler is an error and an orphan consumer a warning', asy
 test('a planned function does not need its file; if it exists, it warns', async () => {
   const root = await repo([create])
   const planned = { ...expire, status: 'planned' }
-  const ok = validate({ functions: [create, planned] }, { servicesDir: join(root, 'applications') })
+  const ok = validate({ functions: [create, planned] }, { backendDir: join(root, 'applications/backend') })
   assert.deepEqual(ok.errors, [])
   assert.deepEqual(ok.warnings, [])
 
-  const missing = validate({ functions: [create, expire] }, { servicesDir: join(root, 'applications') })
+  const missing = validate({ functions: [create, expire] }, { backendDir: join(root, 'applications/backend') })
   assert.match(missing.errors.join('\n'), /"entry" does not exist.*"status": "planned"/)
 
-  const stale = validate({ functions: [{ ...create, status: 'planned' }] }, { servicesDir: join(root, 'applications') })
+  const stale = validate({ functions: [{ ...create, status: 'planned' }] }, { backendDir: join(root, 'applications/backend') })
   assert.match(stale.warnings.join('\n'), /already exists; mark it as "implemented"/)
 
-  const wrong = validate({ functions: [{ ...create, status: 'done' }] }, { servicesDir: join(root, 'applications') })
+  const wrong = validate({ functions: [{ ...create, status: 'done' }] }, { backendDir: join(root, 'applications/backend') })
   assert.match(wrong.errors.join('\n'), /"status" must be/)
   await rm(root, { recursive: true })
 })
@@ -137,8 +156,8 @@ test('the authorizer and sqs/cloudwatch uses are valid; an authorizer does not a
   const root = await repo([create])
   const authorizer = { ...expire, name: 'reservations-authorize', status: 'planned', trigger: { type: 'authorizer' }, publishes: undefined,
     uses: [{ kind: 'sqs', name: 'dead-letter-queues', access: 'read' }, { kind: 'cloudwatch', name: 'metrics', access: 'read' }] }
-  assert.deepEqual(validate({ functions: [create, authorizer] }, { servicesDir: join(root, 'applications') }).errors, [])
-  const bad = validate({ functions: [{ ...authorizer, auth: ['users'] }] }, { servicesDir: join(root, 'applications') })
+  assert.deepEqual(validate({ functions: [create, authorizer] }, { backendDir: join(root, 'applications/backend') }).errors, [])
+  const bad = validate({ functions: [{ ...authorizer, auth: ['users'] }] }, { backendDir: join(root, 'applications/backend') })
   assert.match(bad.errors.join('\n'), /"auth" only applies to HTTP functions/)
   assert.match(renderBlocks([authorizer]).triggers, /API Gateway authorizer/)
   await rm(root, { recursive: true })
@@ -157,27 +176,27 @@ test('sync adds the section, check detects drift and sync is idempotent', async 
   assert.equal(await quiet(() => run('check', root)), 1)
 
   assert.equal(await quiet(() => run('sync', root)), 0)
-  const first = await readFile(join(root, 'applications/README.md'), 'utf8')
+  const first = await readFile(join(root, 'applications/backend/README.md'), 'utf8')
   assert.match(first, /Own text\./)
   assert.match(first, /<!-- functions:routes:start -->/)
   assert.equal(await quiet(() => run('check', root)), 0)
 
   await quiet(() => run('sync', root))
-  assert.equal(await readFile(join(root, 'applications/README.md'), 'utf8'), first)
+  assert.equal(await readFile(join(root, 'applications/backend/README.md'), 'utf8'), first)
 
-  await writeFile(join(root, 'applications/functions.json'), JSON.stringify({ functions: [create, expire, record, { ...create, name: 'reservations-cancel', entry: `${HANDLER_DIR}/CancelReservationHandler.java`, handler: 'com.urbanmove.reservations.adapters.in.CancelReservationHandler::handleRequest', trigger: { type: 'http', method: 'POST', path: '/reservations/{id}/cancel' } }] }))
-  await writeFile(join(root, 'applications', `${HANDLER_DIR}/CancelReservationHandler.java`), 'class X {}')
+  await writeFile(join(root, 'applications/backend/functions.json'), JSON.stringify({ functions: [create, expire, record, { ...create, name: 'reservations-cancel', entry: `${HANDLER_DIR}/CancelReservationHandler.java`, handler: 'com.urbanmove.reservations.adapters.in.CancelReservationHandler::handleRequest', trigger: { type: 'http', method: 'POST', path: '/reservations/{id}/cancel' } }] }))
+  await writeFile(join(root, 'applications/backend', `${HANDLER_DIR}/CancelReservationHandler.java`), 'class X {}')
   assert.equal(await quiet(() => run('check', root)), 1)
   await quiet(() => run('sync', root))
-  assert.match(await readFile(join(root, 'applications/README.md'), 'utf8'), /reservations-cancel/)
+  assert.match(await readFile(join(root, 'applications/backend/README.md'), 'utf8'), /reservations-cancel/)
   await rm(root, { recursive: true })
 })
 
 test('sync does not touch the README if the registry is invalid', async () => {
   const root = await repo([create], { readme: '# backend\n' })
-  await writeFile(join(root, 'applications/functions.json'), JSON.stringify({ functions: [{ ...create, trigger: { type: 'http', method: 'POST' } }] }))
+  await writeFile(join(root, 'applications/backend/functions.json'), JSON.stringify({ functions: [{ ...create, trigger: { type: 'http', method: 'POST' } }] }))
   assert.equal(await quiet(() => run('sync', root)), 1)
-  assert.equal(await readFile(join(root, 'applications/README.md'), 'utf8'), '# backend\n')
+  assert.equal(await readFile(join(root, 'applications/backend/README.md'), 'utf8'), '# backend\n')
   await rm(root, { recursive: true })
 })
 
@@ -194,8 +213,8 @@ test('kinesis, cognito and scheduler triggers are valid; roles are Cognito group
   const post = mk('post', 'Post', { trigger: { type: 'cognito', event: 'PostConfirmation' }, publishes: ['UserRegistered'] })
   const once = mk('once', 'Once', { trigger: { type: 'scheduler' } })
   const call = mk('call', 'Call', { trigger: { type: 'invoke' }, uses: [{ kind: 'sns', name: 'push', access: 'write' }] })
-  assert.deepEqual(validate({ functions: [create, rules, post, once, call] }, { servicesDir: join(root, 'applications') }).errors, [])
-  const bad = validate({ functions: [{ ...create, auth: ['maintenance'] }, { ...rules, consumes: undefined }, { ...post, trigger: { type: 'cognito', event: 'Nope' } }] }, { servicesDir: join(root, 'applications') })
+  assert.deepEqual(validate({ functions: [create, rules, post, once, call] }, { backendDir: join(root, 'applications/backend') }).errors, [])
+  const bad = validate({ functions: [{ ...create, auth: ['maintenance'] }, { ...rules, consumes: undefined }, { ...post, trigger: { type: 'cognito', event: 'Nope' } }] }, { backendDir: join(root, 'applications/backend') })
   const text = bad.errors.join('\n')
   assert.match(text, /"auth" only accepts/)
   assert.match(text, /kinesis trigger needs "consumes"/)
@@ -203,9 +222,32 @@ test('kinesis, cognito and scheduler triggers are valid; roles are Cognito group
   await rm(root, { recursive: true })
 })
 
+test('an s3 use can be limited to a prefix, which appears in the README', async () => {
+  const root = await repo([create])
+  const using = (use) => ({ ...create, uses: [use] })
+  const errorsOf = (use) => validate({ functions: [using(use)] }, { backendDir: join(root, 'applications/backend') }).errors.join('\n')
+  const raw = { kind: 's3', name: 'datalake', prefix: 'raw/events/', access: 'write' }
+  assert.equal(errorsOf(raw), '')
+  assert.match(renderBlocks([using(raw)]).permissions, /datalake\/raw\/events\/ \(S3: write\)/)
+  assert.match(errorsOf({ ...raw, prefix: 'raw' }), /must be folders that end in/)
+  assert.match(errorsOf({ ...raw, prefix: '*/' }), /must be folders that end in/)
+  assert.match(errorsOf({ ...raw, kind: 'dynamodb' }), /only applies to s3/)
+  await rm(root, { recursive: true })
+})
+
+test('queue triggers accept batch settings within the limits of Lambda', async () => {
+  const root = await repo([record])
+  const errorsOf = (batch) => validate({ functions: [{ ...record, trigger: { ...record.trigger, ...batch } }] }, { backendDir: join(root, 'applications/backend') }).errors.join('\n')
+  assert.equal(errorsOf({ batchSize: 1000, batchWindowSeconds: 60, maxConcurrency: 2 }), '')
+  assert.match(errorsOf({ batchSize: 1000 }), /needs "trigger.batchWindowSeconds"/)
+  assert.match(errorsOf({ batchWindowSeconds: 301 }), /between 0 and 300/)
+  assert.match(errorsOf({ maxConcurrency: 1 }), /between 2 and 1000/)
+  await rm(root, { recursive: true })
+})
+
 test('handlers must live in the adapters.in package (ADR-0007)', () => {
-  const outside = { ...create, entry: 'reservations/architecture/src/main/java/com/urbanmove/reservations/CreateReservationHandler.java', handler: 'com.urbanmove.reservations.CreateReservationHandler::handleRequest', status: 'planned' }
-  const { errors } = validate({ functions: [outside] }, { servicesDir: '/nonexistent' })
+  const outside = { ...create, entry: create.entry.replace('adapters/in/', ''), handler: create.handler.replace('adapters.in.', ''), status: 'planned' }
+  const { errors } = validate({ functions: [outside] }, { backendDir: '/nonexistent' })
   assert.equal(errors.length, 1)
   assert.match(errors[0], /adapters\.in/)
 })

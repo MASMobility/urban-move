@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * Validates applications/functions.json and keeps the generated tables of
- * applications/README.md up to date.
+ * Validates applications/backend/functions.json and keeps the generated tables of
+ * applications/backend/README.md up to date.
  *
  *   node .claude/skills/functions-registry/scripts/functions.mjs check
  *   node .claude/skills/functions-registry/scripts/functions.mjs sync
@@ -28,10 +28,11 @@ const FUNCTION_KEYS = [
   'name', 'service', 'status', 'description', 'entry', 'handler', 'trigger', 'auth',
   'uses', 'publishes', 'consumes', 'memoryMb', 'timeoutSeconds', 'reservedConcurrency',
 ]
+const BATCH_KEYS = ['batchSize', 'batchWindowSeconds', 'maxConcurrency']
 const TRIGGER_KEYS = {
   http: ['type', 'method', 'path'],
   authorizer: ['type'],
-  sqs: ['type', 'queue'],
+  sqs: ['type', 'queue', ...BATCH_KEYS],
   eventbridge: ['type'],
   schedule: ['type', 'expression'],
   scheduler: ['type'],
@@ -39,7 +40,7 @@ const TRIGGER_KEYS = {
   cognito: ['type', 'event'],
   invoke: ['type'],
   'dynamodb-stream': ['type', 'table'],
-  s3: ['type', 'bucket', 'prefix'],
+  s3: ['type', 'bucket', 'prefix', ...BATCH_KEYS],
 }
 
 // A Lambda and its IAM role allow 64 characters, and Terraform prefixes the name with
@@ -48,18 +49,22 @@ const MAX_NAME = 32
 const KEBAB = /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/
 const EVENT = /^[A-Z][A-Za-z0-9]+$/
 const HANDLER = /^([a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)*)\.([A-Z][A-Za-z0-9_]*)::([a-zA-Z_][A-Za-z0-9_]*)$/
-const ENTRY = /^([a-z0-9-]+)\/architecture\/src\/main\/java\/(.+)\/([A-Z][A-Za-z0-9_]*)\.java$/
+const ENTRY = /^(services\/[a-z0-9-]+\/architecture|(?:data-lake|data-marts)\/architecture\/[a-z0-9-]+)\/src\/main\/java\/(.+)\/([A-Z][A-Za-z0-9_]*)\.java$/
 const SCHEDULE = /^(rate\(\d+ (minute|minutes|hour|hours|day|days)\)|cron\(.+\))$/
+const PREFIX = /^([a-z0-9-]+\/)+$/
+const SERVICES = 'services'
+const CODE = 'architecture'
+const INDEPENDENT = ['data-lake', 'data-marts']
 const SKIP_DIRS = new Set(['node_modules', 'target', 'build', 'dist', '.git', '.terraform'])
 
-export const REGISTRY = 'applications/functions.json'
-export const README = 'applications/README.md'
+export const REGISTRY = 'applications/backend/functions.json'
+export const README = 'applications/backend/README.md'
 
 const isObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v)
 const isStringArray = (v) => Array.isArray(v) && v.every((s) => typeof s === 'string')
 
-/** Validates the registry. `handlerFiles` are the *Handler.java files found in applications/ (relative paths, with "/"). */
-export function validate(registry, { servicesDir, handlerFiles = [] }) {
+/** Validates the registry. `handlerFiles` are the *Handler.java files found in applications/backend/ (relative paths, with "/"). */
+export function validate(registry, { backendDir, handlerFiles = [] }) {
   const errors = []
   const warnings = []
 
@@ -89,9 +94,9 @@ export function validate(registry, { servicesDir, handlerFiles = [] }) {
     } else {
       names.set(fn.name, index)
     }
-    if (typeof fn.service !== 'string' || !KEBAB.test(fn.service)) {
-      bad('"service" must be kebab-case (the microservice that owns the function).')
-    } else if (typeof fn.name === 'string' && !fn.name.startsWith(`${fn.service}-`)) {
+    if (fn.service !== undefined && (typeof fn.service !== 'string' || !KEBAB.test(fn.service))) {
+      bad(`"service" must be kebab-case (the microservice that owns the function). An independent Lambda has no "service".`)
+    } else if (fn.service !== undefined && typeof fn.name === 'string' && !fn.name.startsWith(`${fn.service}-`)) {
       bad(`"name" must start with "${fn.service}-".`)
     }
     if (fn.status !== undefined && !STATUSES.includes(fn.status)) bad(`"status" must be: ${STATUSES.join(' | ')}.`)
@@ -102,14 +107,15 @@ export function validate(registry, { servicesDir, handlerFiles = [] }) {
 
     // Code
     if (typeof fn.entry !== 'string' || !ENTRY.test(fn.entry)) {
-      bad('"entry" must be <service>/architecture/src/main/java/<package>/<Class>.java, relative to applications/.')
+      bad('"entry" must be services/<service>/architecture/src/main/java/<package>/<Class>.java, or data-lake/architecture/<name>/src/... or data-marts/architecture/<name>/src/... without a service, relative to applications/backend/.')
     } else {
       const [, module, pkgPath, cls] = fn.entry.match(ENTRY)
-      if (module !== fn.service) bad(`"entry" must be in the module "${fn.service}/", it is in "${module}/".`)
+      const expected = fn.service ? [`${SERVICES}/${fn.service}/${CODE}`] : INDEPENDENT.map((folder) => `${folder}/${CODE}/${fn.name}`)
+      if (!expected.includes(module)) bad(`"entry" must be in the module ${expected.map((m) => `"${m}/"`).join(' or ')}, it is in "${module}/".`)
       if (!cls.endsWith('Handler')) bad(`class "${cls}" must end in "Handler" (that is how unregistered handlers are detected).`)
-      const present = existsSync(join(servicesDir, fn.entry))
-      if (!planned && !present) bad(`"entry" does not exist: applications/${fn.entry} (if it is not written yet, mark the function with "status": "planned").`)
-      if (planned && present) warnings.push(`${label}: applications/${fn.entry} already exists; mark it as "implemented".`)
+      const present = existsSync(join(backendDir, fn.entry))
+      if (!planned && !present) bad(`"entry" does not exist: applications/backend/${fn.entry} (if it is not written yet, mark the function with "status": "planned").`)
+      if (planned && present) warnings.push(`${label}: applications/backend/${fn.entry} already exists; mark it as "implemented".`)
       if (entries.has(fn.entry)) bad(`the same "entry" is already used by ${entries.get(fn.entry)}: one function per handler.`)
       else entries.set(fn.entry, label)
 
@@ -173,6 +179,8 @@ export function validate(registry, { servicesDir, handlerFiles = [] }) {
       else fn.uses.forEach((use, i) => {
         if (!isObject(use) || !USES_KINDS.includes(use.kind) || typeof use.name !== 'string' || !KEBAB.test(use.name) || !ACCESS.includes(use.access)) {
           bad(`uses[${i}] must be { kind: ${USES_KINDS.join('|')}, name: kebab-case, access: ${ACCESS.join('|')} }.`)
+        } else if (use.prefix !== undefined && (use.kind !== 's3' || typeof use.prefix !== 'string' || !PREFIX.test(use.prefix))) {
+          bad(`uses[${i}].prefix only applies to s3 and must be folders that end in "/" (raw/events/).`)
         }
       })
     }
@@ -193,7 +201,7 @@ export function validate(registry, { servicesDir, handlerFiles = [] }) {
   // The registry must be complete: every *Handler.java is registered.
   const registered = new Set(entries.keys())
   for (const file of handlerFiles) {
-    if (!registered.has(file)) errors.push(`unregistered handler: applications/${file} (add it to functions.json, or rename it if it is not a handler).`)
+    if (!registered.has(file)) errors.push(`unregistered handler: applications/backend/${file} (add it to functions.json, or rename it if it is not a handler).`)
   }
 
   return { errors, warnings }
@@ -207,6 +215,7 @@ function validateTrigger(trigger, bad) {
       break
     case 'sqs':
       if (typeof trigger.queue !== 'string' || !KEBAB.test(trigger.queue)) bad('"trigger.queue" must be kebab-case.')
+      validateBatch(trigger, bad)
       break
     case 'schedule':
       if (typeof trigger.expression !== 'string' || !SCHEDULE.test(trigger.expression)) bad('"trigger.expression" must be rate(...) or cron(...).')
@@ -223,7 +232,18 @@ function validateTrigger(trigger, bad) {
     case 's3':
       if (typeof trigger.bucket !== 'string' || !KEBAB.test(trigger.bucket)) bad('"trigger.bucket" must be kebab-case.')
       if (trigger.prefix !== undefined && typeof trigger.prefix !== 'string') bad('"trigger.prefix" must be text.')
+      validateBatch(trigger, bad)
       break
+  }
+}
+
+// Limits of a Lambda that reads from an SQS queue.
+function validateBatch(trigger, bad) {
+  optionalInt(trigger, 'batchSize', 1, 10000, bad)
+  optionalInt(trigger, 'batchWindowSeconds', 0, 300, bad)
+  optionalInt(trigger, 'maxConcurrency', 2, 1000, bad)
+  if (trigger.batchSize > 10 && !(trigger.batchWindowSeconds >= 1)) {
+    bad('"trigger.batchSize" above 10 needs "trigger.batchWindowSeconds" of at least 1.')
   }
 }
 
@@ -235,6 +255,7 @@ function optionalInt(fn, key, min, max, bad) {
 // --- Generated README blocks -------------------------------------------
 
 const EMPTY = '_None yet._'
+const NO_SERVICE = '—'
 const KIND = { dynamodb: 'DynamoDB', s3: 'S3', secret: 'Secret', sqs: 'SQS', cloudwatch: 'CloudWatch', cognito: 'Cognito', kinesis: 'Kinesis', scheduler: 'Scheduler', athena: 'Athena', lambda: 'Lambda', sns: 'SNS' }
 const STATUS_LABEL = { planned: 'planned', implemented: 'implemented' }
 const statusOf = (f) => STATUS_LABEL[f.status ?? 'implemented']
@@ -255,7 +276,7 @@ function describeTrigger(t) {
     case 'eventbridge': return 'EventBridge'
     case 'schedule': return `Scheduled ${code(t.expression)}`
     case 'scheduler': return 'EventBridge Scheduler (one schedule per item)'
-    case 'invoke': return 'Direct invoke from another service'
+    case 'invoke': return 'Direct invoke from another function'
     case 'kinesis': return `Kinesis ${code(t.stream)}`
     case 'cognito': return `Cognito ${code(t.event)}`
     case 'dynamodb-stream': return `Stream of ${code(t.table)}`
@@ -264,7 +285,7 @@ function describeTrigger(t) {
   }
 }
 
-/** The four blocks that `sync` maintains in applications/README.md. */
+/** The four blocks that `sync` maintains in applications/backend/README.md. */
 export function renderBlocks(functions) {
   const http = functions.filter((f) => f.trigger.type === 'http')
   const async = functions.filter((f) => f.trigger.type !== 'http')
@@ -279,17 +300,17 @@ export function renderBlocks(functions) {
   return {
     routes: table(
       ['Method', 'Route', 'Function', 'Service', 'Who', 'Status', 'What it does'],
-      http.map((f) => [f.trigger.method, code(f.trigger.path), code(f.name), f.service, f.auth.includes('public') ? 'public' : f.auth.join(', '), statusOf(f), f.description]),
+      http.map((f) => [f.trigger.method, code(f.trigger.path), code(f.name), f.service ?? NO_SERVICE, f.auth.includes('public') ? 'public' : f.auth.join(', '), statusOf(f), f.description]),
     ),
     triggers: table(
       ['Function', 'Service', 'Triggered by', 'Consumes', 'Publishes', 'Status', 'What it does'],
-      async.map((f) => [code(f.name), f.service, describeTrigger(f.trigger), list(f.consumes), list(f.publishes), statusOf(f), f.description]),
+      async.map((f) => [code(f.name), f.service ?? NO_SERVICE, describeTrigger(f.trigger), list(f.consumes), list(f.publishes), statusOf(f), f.description]),
     ),
     permissions: table(
       ['Function', 'Data it touches', 'Publishes events'],
       functions.map((f) => [
         code(f.name),
-        f.uses?.length ? f.uses.map((u) => `${u.name} (${KIND[u.kind]}: ${ACCESS_LABEL[u.access]})`).join(', ') : '—',
+        f.uses?.length ? f.uses.map((u) => `${u.name}${u.prefix ? `/${u.prefix}` : ''} (${KIND[u.kind]}: ${ACCESS_LABEL[u.access]})`).join(', ') : '—',
         f.publishes?.length ? 'yes' : 'no',
       ]),
     ),
@@ -321,11 +342,11 @@ export function applyBlocks(readme, blocks) {
     text = `${text.replace(/\n*$/, '\n')}\n## Functions\n\n${intro}\n\n${body}\n`
   } else if (present.length < SECTIONS.length) {
     const missing = SECTIONS.filter((s) => !present.includes(s)).map(([block]) => block)
-    throw new Error(`applications/README.md has incomplete markers (missing: ${missing.join(', ')}). Restore them or delete them all.`)
+    throw new Error(`applications/backend/README.md has incomplete markers (missing: ${missing.join(', ')}). Restore them or delete them all.`)
   } else {
     for (const [block] of SECTIONS) {
       const pattern = new RegExp(`${escapeRegExp(marker(block, 'start'))}[\\s\\S]*?${escapeRegExp(marker(block, 'end'))}`)
-      if (!pattern.test(text)) throw new Error(`The closing marker of "${block}" is missing in applications/README.md.`)
+      if (!pattern.test(text)) throw new Error(`The closing marker of "${block}" is missing in applications/backend/README.md.`)
       text = text.replace(pattern, () => wrap(block, blocks[block]))
     }
   }
@@ -359,8 +380,8 @@ async function load(root) {
   } catch (error) {
     throw new Error(`${REGISTRY} is not valid JSON: ${error.message}`)
   }
-  const servicesDir = join(root, 'applications')
-  const result = validate(registry, { servicesDir, handlerFiles: await findHandlers(servicesDir) })
+  const backendDir = join(root, 'applications/backend')
+  const result = validate(registry, { backendDir, handlerFiles: await findHandlers(backendDir) })
   return { registry, ...result }
 }
 
@@ -375,7 +396,7 @@ export async function run(command, root) {
 
   const readmePath = join(root, README)
   const existing = existsSync(readmePath) ? await readFile(readmePath, 'utf8') : ''
-  const current = existing.trim() === '' ? '# services\n' : existing
+  const current = existing.trim() === '' ? '# backend\n' : existing
   const next = applyBlocks(current, renderBlocks(registry.functions))
   const upToDate = next === existing
 

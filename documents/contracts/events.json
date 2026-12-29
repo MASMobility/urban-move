@@ -467,7 +467,7 @@
       "channel": {
         "$ref": "#/channels/userRegistered"
       },
-      "summary": "Ingest Lambda (every bus event to S3 raw/, Glue partition registered) consumes UserRegistered",
+      "summary": "Ingest Lambda (every bus event to S3 raw/) consumes UserRegistered",
       "messages": [
         {
           "$ref": "#/channels/userRegistered/messages/UserRegistered"
@@ -518,7 +518,7 @@
       "channel": {
         "$ref": "#/channels/profileUpdated"
       },
-      "summary": "Ingest Lambda (every bus event to S3 raw/, Glue partition registered) consumes ProfileUpdated",
+      "summary": "Ingest Lambda (every bus event to S3 raw/) consumes ProfileUpdated",
       "messages": [
         {
           "$ref": "#/channels/profileUpdated/messages/ProfileUpdated"
@@ -603,7 +603,7 @@
       "channel": {
         "$ref": "#/channels/profileDeactivated"
       },
-      "summary": "Ingest Lambda (every bus event to S3 raw/, Glue partition registered) consumes ProfileDeactivated",
+      "summary": "Ingest Lambda (every bus event to S3 raw/) consumes ProfileDeactivated",
       "messages": [
         {
           "$ref": "#/channels/profileDeactivated/messages/ProfileDeactivated"
@@ -654,7 +654,7 @@
       "channel": {
         "$ref": "#/channels/zoneChanged"
       },
-      "summary": "Ingest Lambda (every bus event to S3 raw/, Glue partition registered) consumes ZoneChanged",
+      "summary": "Ingest Lambda (every bus event to S3 raw/) consumes ZoneChanged",
       "messages": [
         {
           "$ref": "#/channels/zoneChanged/messages/ZoneChanged"
@@ -705,7 +705,7 @@
       "channel": {
         "$ref": "#/channels/vehiclePurchased"
       },
-      "summary": "Ingest Lambda (every bus event to S3 raw/, Glue partition registered) consumes VehiclePurchased",
+      "summary": "Ingest Lambda (every bus event to S3 raw/) consumes VehiclePurchased",
       "messages": [
         {
           "$ref": "#/channels/vehiclePurchased/messages/VehiclePurchased"
@@ -773,7 +773,7 @@
       "channel": {
         "$ref": "#/channels/vehicleRetired"
       },
-      "summary": "Ingest Lambda (every bus event to S3 raw/, Glue partition registered) consumes VehicleRetired",
+      "summary": "Ingest Lambda (every bus event to S3 raw/) consumes VehicleRetired",
       "messages": [
         {
           "$ref": "#/channels/vehicleRetired/messages/VehicleRetired"
@@ -858,7 +858,7 @@
       "channel": {
         "$ref": "#/channels/vehicleStatusChanged"
       },
-      "summary": "Ingest Lambda (every bus event to S3 raw/, Glue partition registered) consumes VehicleStatusChanged",
+      "summary": "Ingest Lambda (every bus event to S3 raw/) consumes VehicleStatusChanged",
       "messages": [
         {
           "$ref": "#/channels/vehicleStatusChanged/messages/VehicleStatusChanged"
@@ -1011,7 +1011,7 @@
       "channel": {
         "$ref": "#/channels/vehicleBatteryLow"
       },
-      "summary": "Ingest Lambda (every bus event to S3 raw/, Glue partition registered) consumes VehicleBatteryLow",
+      "summary": "Ingest Lambda (every bus event to S3 raw/) consumes VehicleBatteryLow",
       "messages": [
         {
           "$ref": "#/channels/vehicleBatteryLow/messages/VehicleBatteryLow"
@@ -1079,7 +1079,7 @@
       "channel": {
         "$ref": "#/channels/vehicleAnomalyDetected"
       },
-      "summary": "Ingest Lambda (every bus event to S3 raw/, Glue partition registered) consumes VehicleAnomalyDetected",
+      "summary": "Ingest Lambda (every bus event to S3 raw/) consumes VehicleAnomalyDetected",
       "messages": [
         {
           "$ref": "#/channels/vehicleAnomalyDetected/messages/VehicleAnomalyDetected"
@@ -1164,7 +1164,7 @@
       "channel": {
         "$ref": "#/channels/vehicleReserved"
       },
-      "summary": "Ingest Lambda (every bus event to S3 raw/, Glue partition registered) consumes VehicleReserved",
+      "summary": "Ingest Lambda (every bus event to S3 raw/) consumes VehicleReserved",
       "messages": [
         {
           "$ref": "#/channels/vehicleReserved/messages/VehicleReserved"
@@ -1215,7 +1215,7 @@
       "channel": {
         "$ref": "#/channels/reservationConfirmed"
       },
-      "summary": "Ingest Lambda (every bus event to S3 raw/, Glue partition registered) consumes ReservationConfirmed",
+      "summary": "Ingest Lambda (every bus event to S3 raw/) consumes ReservationConfirmed",
       "messages": [
         {
           "$ref": "#/channels/reservationConfirmed/messages/ReservationConfirmed"
@@ -1300,7 +1300,7 @@
       "channel": {
         "$ref": "#/channels/reservationCancelled"
       },
-      "summary": "Ingest Lambda (every bus event to S3 raw/, Glue partition registered) consumes ReservationCancelled",
+      "summary": "Ingest Lambda (every bus event to S3 raw/) consumes ReservationCancelled",
       "messages": [
         {
           "$ref": "#/channels/reservationCancelled/messages/ReservationCancelled"
@@ -1385,7 +1385,7 @@
       "channel": {
         "$ref": "#/channels/reservationExpired"
       },
-      "summary": "Ingest Lambda (every bus event to S3 raw/, Glue partition registered) consumes ReservationExpired",
+      "summary": "Ingest Lambda (every bus event to S3 raw/) consumes ReservationExpired",
       "messages": [
         {
           "$ref": "#/channels/reservationExpired/messages/ReservationExpired"
@@ -1453,7 +1453,7 @@
       "channel": {
         "$ref": "#/channels/rideStarted"
       },
-      "summary": "Ingest Lambda (every bus event to S3 raw/, Glue partition registered) consumes RideStarted",
+      "summary": "Ingest Lambda (every bus event to S3 raw/) consumes RideStarted",
       "messages": [
         {
           "$ref": "#/channels/rideStarted/messages/RideStarted"
@@ -1555,7 +1555,7 @@
       "channel": {
         "$ref": "#/channels/rideFinished"
       },
-      "summary": "Ingest Lambda (every bus event to S3 raw/, Glue partition registered) consumes RideFinished",
+      "summary": "Ingest Lambda (every bus event to S3 raw/) consumes RideFinished",
       "messages": [
         {
           "$ref": "#/channels/rideFinished/messages/RideFinished"
@@ -1623,7 +1623,7 @@
       "channel": {
         "$ref": "#/channels/incidentReported"
       },
-      "summary": "Ingest Lambda (every bus event to S3 raw/, Glue partition registered) consumes IncidentReported",
+      "summary": "Ingest Lambda (every bus event to S3 raw/) consumes IncidentReported",
       "messages": [
         {
           "$ref": "#/channels/incidentReported/messages/IncidentReported"
@@ -1708,7 +1708,7 @@
       "channel": {
         "$ref": "#/channels/vehicleWithdrawnForMaintenance"
       },
-      "summary": "Ingest Lambda (every bus event to S3 raw/, Glue partition registered) consumes VehicleWithdrawnForMaintenance",
+      "summary": "Ingest Lambda (every bus event to S3 raw/) consumes VehicleWithdrawnForMaintenance",
       "messages": [
         {
           "$ref": "#/channels/vehicleWithdrawnForMaintenance/messages/VehicleWithdrawnForMaintenance"
@@ -1776,7 +1776,7 @@
       "channel": {
         "$ref": "#/channels/maintenanceOrderUpdated"
       },
-      "summary": "Ingest Lambda (every bus event to S3 raw/, Glue partition registered) consumes MaintenanceOrderUpdated",
+      "summary": "Ingest Lambda (every bus event to S3 raw/) consumes MaintenanceOrderUpdated",
       "messages": [
         {
           "$ref": "#/channels/maintenanceOrderUpdated/messages/MaintenanceOrderUpdated"
@@ -1844,7 +1844,7 @@
       "channel": {
         "$ref": "#/channels/vehicleReturnedToService"
       },
-      "summary": "Ingest Lambda (every bus event to S3 raw/, Glue partition registered) consumes VehicleReturnedToService",
+      "summary": "Ingest Lambda (every bus event to S3 raw/) consumes VehicleReturnedToService",
       "messages": [
         {
           "$ref": "#/channels/vehicleReturnedToService/messages/VehicleReturnedToService"
@@ -1895,7 +1895,7 @@
       "channel": {
         "$ref": "#/channels/demandHotspotDetected"
       },
-      "summary": "Ingest Lambda (every bus event to S3 raw/, Glue partition registered) consumes DemandHotspotDetected",
+      "summary": "Ingest Lambda (every bus event to S3 raw/) consumes DemandHotspotDetected",
       "messages": [
         {
           "$ref": "#/channels/demandHotspotDetected/messages/DemandHotspotDetected"
@@ -1946,7 +1946,7 @@
       "channel": {
         "$ref": "#/channels/relocationOrderCreated"
       },
-      "summary": "Ingest Lambda (every bus event to S3 raw/, Glue partition registered) consumes RelocationOrderCreated",
+      "summary": "Ingest Lambda (every bus event to S3 raw/) consumes RelocationOrderCreated",
       "messages": [
         {
           "$ref": "#/channels/relocationOrderCreated/messages/RelocationOrderCreated"
@@ -2014,7 +2014,7 @@
       "channel": {
         "$ref": "#/channels/relocationOrderUpdated"
       },
-      "summary": "Ingest Lambda (every bus event to S3 raw/, Glue partition registered) consumes RelocationOrderUpdated",
+      "summary": "Ingest Lambda (every bus event to S3 raw/) consumes RelocationOrderUpdated",
       "messages": [
         {
           "$ref": "#/channels/relocationOrderUpdated/messages/RelocationOrderUpdated"
@@ -2082,7 +2082,7 @@
       "channel": {
         "$ref": "#/channels/relocationOrderCompleted"
       },
-      "summary": "Ingest Lambda (every bus event to S3 raw/, Glue partition registered) consumes RelocationOrderCompleted",
+      "summary": "Ingest Lambda (every bus event to S3 raw/) consumes RelocationOrderCompleted",
       "messages": [
         {
           "$ref": "#/channels/relocationOrderCompleted/messages/RelocationOrderCompleted"
@@ -2133,7 +2133,7 @@
       "channel": {
         "$ref": "#/channels/availabilityAlertCreated"
       },
-      "summary": "Ingest Lambda (every bus event to S3 raw/, Glue partition registered) consumes AvailabilityAlertCreated",
+      "summary": "Ingest Lambda (every bus event to S3 raw/) consumes AvailabilityAlertCreated",
       "messages": [
         {
           "$ref": "#/channels/availabilityAlertCreated/messages/AvailabilityAlertCreated"
@@ -2184,7 +2184,7 @@
       "channel": {
         "$ref": "#/channels/availabilityAlertClosed"
       },
-      "summary": "Ingest Lambda (every bus event to S3 raw/, Glue partition registered) consumes AvailabilityAlertClosed",
+      "summary": "Ingest Lambda (every bus event to S3 raw/) consumes AvailabilityAlertClosed",
       "messages": [
         {
           "$ref": "#/channels/availabilityAlertClosed/messages/AvailabilityAlertClosed"
@@ -2407,7 +2407,8 @@
         "additionalProperties": false,
         "properties": {
           "restrictionId": {
-            "type": "string"
+            "type": "string",
+            "minLength": 1
           },
           "type": {
             "$ref": "#/components/schemas/RestrictionType"
@@ -2464,14 +2465,16 @@
           },
           "correlationId": {
             "type": "string",
-            "description": "Shared by every event of one flow (reservation -> ride -> finish)."
+            "description": "Shared by every event of one flow (reservation -> ride -> finish).",
+            "minLength": 1
           },
           "causationId": {
             "type": [
               "string",
               "null"
             ],
-            "description": "eventId of the event that caused this one, if any."
+            "description": "eventId of the event that caused this one, if any.",
+            "minLength": 1
           }
         },
         "required": [
@@ -2489,7 +2492,8 @@
         "additionalProperties": false,
         "properties": {
           "userId": {
-            "type": "string"
+            "type": "string",
+            "minLength": 1
           },
           "role": {
             "$ref": "#/components/schemas/Role"
@@ -2575,7 +2579,7 @@
         "x-consumers": [
           "Notifications (welcome email; address read from Cognito)",
           "Profiles snapshot builder (rewrites curated/profiles from Cognito)",
-          "Ingest Lambda (every bus event to S3 raw/, Glue partition registered)"
+          "Ingest Lambda (every bus event to S3 raw/)"
         ],
         "x-feeds-marts": [
           "Users"
@@ -2587,7 +2591,8 @@
         "additionalProperties": false,
         "properties": {
           "userId": {
-            "type": "string"
+            "type": "string",
+            "minLength": 1
           },
           "changedFields": {
             "type": "array",
@@ -2683,7 +2688,7 @@
         "x-producer": "Profiles",
         "x-consumers": [
           "Profiles snapshot builder (rewrites curated/profiles from Cognito)",
-          "Ingest Lambda (every bus event to S3 raw/, Glue partition registered)"
+          "Ingest Lambda (every bus event to S3 raw/)"
         ],
         "x-feeds-marts": [
           "Users"
@@ -2695,7 +2700,8 @@
         "additionalProperties": false,
         "properties": {
           "userId": {
-            "type": "string"
+            "type": "string",
+            "minLength": 1
           },
           "requestedBy": {
             "type": "string",
@@ -2790,7 +2796,7 @@
           "Identity (disables the Cognito user and signs out every session)",
           "Reservations (compensation: cancels affected reservations)",
           "Profiles snapshot builder (rewrites curated/profiles from Cognito)",
-          "Ingest Lambda (every bus event to S3 raw/, Glue partition registered)"
+          "Ingest Lambda (every bus event to S3 raw/)"
         ],
         "x-feeds-marts": [
           "Users"
@@ -2802,7 +2808,8 @@
         "additionalProperties": false,
         "properties": {
           "zoneId": {
-            "type": "string"
+            "type": "string",
+            "minLength": 1
           },
           "changeType": {
             "type": "string",
@@ -2827,7 +2834,8 @@
               "string",
               "null"
             ],
-            "description": "Operating area that contains a parking zone; null for operating areas."
+            "description": "Operating area that contains a parking zone; null for operating areas.",
+            "minLength": 1
           },
           "geometry": {
             "$ref": "#/components/schemas/GeoJsonPolygon"
@@ -2924,7 +2932,7 @@
         "x-producer": "Zones",
         "x-consumers": [
           "Zone catalog builder (fast, from the bus)",
-          "Ingest Lambda (every bus event to S3 raw/, Glue partition registered)"
+          "Ingest Lambda (every bus event to S3 raw/)"
         ],
         "x-feeds-marts": [
           "Demand",
@@ -2938,10 +2946,12 @@
         "properties": {
           "vehicleId": {
             "type": "string",
-            "description": "UUIDv5 of the serial number."
+            "description": "UUIDv5 of the serial number.",
+            "minLength": 1
           },
           "acquisitionId": {
-            "type": "string"
+            "type": "string",
+            "minLength": 1
           },
           "type": {
             "$ref": "#/components/schemas/VehicleType"
@@ -2966,7 +2976,8 @@
             "$ref": "#/components/schemas/Money"
           },
           "initialZoneId": {
-            "type": "string"
+            "type": "string",
+            "minLength": 1
           }
         },
         "required": [
@@ -3053,7 +3064,7 @@
         "x-producer": "Acquisitions",
         "x-consumers": [
           "Fleet mart builder (fast, from the bus) (adds the vehicle and its asset record, available)",
-          "Ingest Lambda (every bus event to S3 raw/, Glue partition registered)"
+          "Ingest Lambda (every bus event to S3 raw/)"
         ],
         "x-feeds-marts": [
           "Fleet",
@@ -3066,7 +3077,8 @@
         "additionalProperties": false,
         "properties": {
           "vehicleId": {
-            "type": "string"
+            "type": "string",
+            "minLength": 1
           },
           "reason": {
             "type": "string",
@@ -3161,7 +3173,7 @@
         "x-consumers": [
           "Fleet mart builder (fast, from the bus)",
           "Reservations (compensation: cancels affected reservations)",
-          "Ingest Lambda (every bus event to S3 raw/, Glue partition registered)"
+          "Ingest Lambda (every bus event to S3 raw/)"
         ],
         "x-feeds-marts": [
           "Fleet",
@@ -3174,7 +3186,8 @@
         "additionalProperties": false,
         "properties": {
           "vehicleId": {
-            "type": "string"
+            "type": "string",
+            "minLength": 1
           },
           "previousStatus": {
             "$ref": "#/components/schemas/VehicleStatus"
@@ -3192,7 +3205,8 @@
           },
           "changedBy": {
             "type": "string",
-            "description": "userId of the staff member."
+            "description": "userId of the staff member.",
+            "minLength": 1
           }
         },
         "required": [
@@ -3278,7 +3292,7 @@
           "Fleet mart builder (fast, from the bus)",
           "Reservations (compensation: cancels affected reservations) (removed)",
           "Notifications (availability alerts: checks the Alerts mart for the zone) (available)",
-          "Ingest Lambda (every bus event to S3 raw/, Glue partition registered)"
+          "Ingest Lambda (every bus event to S3 raw/)"
         ],
         "x-feeds-marts": [
           "Fleet",
@@ -3291,7 +3305,8 @@
         "additionalProperties": false,
         "properties": {
           "vehicleId": {
-            "type": "string"
+            "type": "string",
+            "minLength": 1
           },
           "recordedAt": {
             "type": "string",
@@ -3415,7 +3430,8 @@
         "additionalProperties": false,
         "properties": {
           "vehicleId": {
-            "type": "string"
+            "type": "string",
+            "minLength": 1
           },
           "batteryLevel": {
             "type": "integer",
@@ -3513,7 +3529,7 @@
           "Fleet mart builder (fast, from the bus) (available -> low_battery)",
           "Maintenance detection Lambda (Maintenance orders) (opens a recharge order)",
           "Notifications (staff alert)",
-          "Ingest Lambda (every bus event to S3 raw/, Glue partition registered)"
+          "Ingest Lambda (every bus event to S3 raw/)"
         ],
         "x-feeds-marts": [
           "Fleet",
@@ -3526,7 +3542,8 @@
         "additionalProperties": false,
         "properties": {
           "vehicleId": {
-            "type": "string"
+            "type": "string",
+            "minLength": 1
           },
           "anomalyType": {
             "type": "string",
@@ -3628,7 +3645,7 @@
         "x-consumers": [
           "Maintenance detection Lambda (Maintenance orders) (opens a repair order for fault_code)",
           "Notifications (staff alert)",
-          "Ingest Lambda (every bus event to S3 raw/, Glue partition registered)"
+          "Ingest Lambda (every bus event to S3 raw/)"
         ],
         "x-feeds-marts": [
           "Maintenance"
@@ -3640,16 +3657,20 @@
         "additionalProperties": false,
         "properties": {
           "reservationId": {
-            "type": "string"
+            "type": "string",
+            "minLength": 1
           },
           "userId": {
-            "type": "string"
+            "type": "string",
+            "minLength": 1
           },
           "vehicleId": {
-            "type": "string"
+            "type": "string",
+            "minLength": 1
           },
           "zoneId": {
-            "type": "string"
+            "type": "string",
+            "minLength": 1
           },
           "status": {
             "const": "pending"
@@ -3663,7 +3684,8 @@
               "string",
               "null"
             ],
-            "description": "Set when Reservations rebooked a similar vehicle after cancelling one (compensation)."
+            "description": "Set when Reservations rebooked a similar vehicle after cancelling one (compensation).",
+            "minLength": 1
           }
         },
         "required": [
@@ -3751,7 +3773,7 @@
           "Fleet mart builder (fast, from the bus)",
           "Booking mart builder (fast, from the bus)",
           "Notifications",
-          "Ingest Lambda (every bus event to S3 raw/, Glue partition registered)"
+          "Ingest Lambda (every bus event to S3 raw/)"
         ],
         "x-feeds-marts": [
           "Fleet",
@@ -3765,16 +3787,20 @@
         "additionalProperties": false,
         "properties": {
           "reservationId": {
-            "type": "string"
+            "type": "string",
+            "minLength": 1
           },
           "userId": {
-            "type": "string"
+            "type": "string",
+            "minLength": 1
           },
           "vehicleId": {
-            "type": "string"
+            "type": "string",
+            "minLength": 1
           },
           "zoneId": {
-            "type": "string"
+            "type": "string",
+            "minLength": 1
           },
           "expiresAt": {
             "type": "string",
@@ -3862,7 +3888,7 @@
         "x-producer": "Reservations",
         "x-consumers": [
           "Booking mart builder (fast, from the bus)",
-          "Ingest Lambda (every bus event to S3 raw/, Glue partition registered)"
+          "Ingest Lambda (every bus event to S3 raw/)"
         ],
         "x-feeds-marts": [
           "Booking",
@@ -3875,16 +3901,20 @@
         "additionalProperties": false,
         "properties": {
           "reservationId": {
-            "type": "string"
+            "type": "string",
+            "minLength": 1
           },
           "userId": {
-            "type": "string"
+            "type": "string",
+            "minLength": 1
           },
           "vehicleId": {
-            "type": "string"
+            "type": "string",
+            "minLength": 1
           },
           "zoneId": {
-            "type": "string"
+            "type": "string",
+            "minLength": 1
           },
           "reason": {
             "type": "string",
@@ -3902,7 +3932,8 @@
               "string",
               "null"
             ],
-            "description": "Reservation for a similar vehicle created in its place, if any."
+            "description": "Reservation for a similar vehicle created in its place, if any.",
+            "minLength": 1
           }
         },
         "required": [
@@ -3989,7 +4020,7 @@
           "Booking mart builder (fast, from the bus)",
           "Notifications (only when the system cancelled it)",
           "Notifications (availability alerts: checks the Alerts mart for the zone)",
-          "Ingest Lambda (every bus event to S3 raw/, Glue partition registered)"
+          "Ingest Lambda (every bus event to S3 raw/)"
         ],
         "x-feeds-marts": [
           "Fleet",
@@ -4003,16 +4034,20 @@
         "additionalProperties": false,
         "properties": {
           "reservationId": {
-            "type": "string"
+            "type": "string",
+            "minLength": 1
           },
           "userId": {
-            "type": "string"
+            "type": "string",
+            "minLength": 1
           },
           "vehicleId": {
-            "type": "string"
+            "type": "string",
+            "minLength": 1
           },
           "zoneId": {
-            "type": "string"
+            "type": "string",
+            "minLength": 1
           },
           "statusAtExpiry": {
             "type": "string",
@@ -4106,7 +4141,7 @@
           "Booking mart builder (fast, from the bus)",
           "Notifications",
           "Notifications (availability alerts: checks the Alerts mart for the zone)",
-          "Ingest Lambda (every bus event to S3 raw/, Glue partition registered)"
+          "Ingest Lambda (every bus event to S3 raw/)"
         ],
         "x-feeds-marts": [
           "Fleet",
@@ -4121,19 +4156,24 @@
         "properties": {
           "rideId": {
             "type": "string",
-            "description": "UUIDv5 of the reservationId."
+            "description": "UUIDv5 of the reservationId.",
+            "minLength": 1
           },
           "reservationId": {
-            "type": "string"
+            "type": "string",
+            "minLength": 1
           },
           "userId": {
-            "type": "string"
+            "type": "string",
+            "minLength": 1
           },
           "vehicleId": {
-            "type": "string"
+            "type": "string",
+            "minLength": 1
           },
           "startZoneId": {
-            "type": "string"
+            "type": "string",
+            "minLength": 1
           },
           "startLocation": {
             "$ref": "#/components/schemas/GeoPoint"
@@ -4227,7 +4267,7 @@
         "x-consumers": [
           "Fleet mart builder (fast, from the bus)",
           "Rides mart builder (fast, from the bus)",
-          "Ingest Lambda (every bus event to S3 raw/, Glue partition registered)"
+          "Ingest Lambda (every bus event to S3 raw/)"
         ],
         "x-feeds-marts": [
           "Fleet",
@@ -4241,22 +4281,28 @@
         "additionalProperties": false,
         "properties": {
           "rideId": {
-            "type": "string"
+            "type": "string",
+            "minLength": 1
           },
           "reservationId": {
-            "type": "string"
+            "type": "string",
+            "minLength": 1
           },
           "userId": {
-            "type": "string"
+            "type": "string",
+            "minLength": 1
           },
           "vehicleId": {
-            "type": "string"
+            "type": "string",
+            "minLength": 1
           },
           "startZoneId": {
-            "type": "string"
+            "type": "string",
+            "minLength": 1
           },
           "endZoneId": {
-            "type": "string"
+            "type": "string",
+            "minLength": 1
           },
           "endLocation": {
             "$ref": "#/components/schemas/GeoPoint"
@@ -4373,7 +4419,7 @@
           "Rides mart builder (fast, from the bus)",
           "Notifications (receipt)",
           "Notifications (availability alerts: checks the Alerts mart for the zone)",
-          "Ingest Lambda (every bus event to S3 raw/, Glue partition registered)"
+          "Ingest Lambda (every bus event to S3 raw/)"
         ],
         "x-feeds-marts": [
           "Fleet",
@@ -4388,14 +4434,17 @@
         "additionalProperties": false,
         "properties": {
           "incidentId": {
-            "type": "string"
+            "type": "string",
+            "minLength": 1
           },
           "vehicleId": {
-            "type": "string"
+            "type": "string",
+            "minLength": 1
           },
           "reportedBy": {
             "type": "string",
-            "description": "userId of the reporter."
+            "description": "userId of the reporter.",
+            "minLength": 1
           },
           "reporterRole": {
             "$ref": "#/components/schemas/Role"
@@ -4414,7 +4463,8 @@
             "type": [
               "string",
               "null"
-            ]
+            ],
+            "minLength": 1
           }
         },
         "required": [
@@ -4500,7 +4550,7 @@
         "x-consumers": [
           "Maintenance detection Lambda (Maintenance orders) (opens an order for damage, brakes, battery, vandalism)",
           "Notifications (staff alert)",
-          "Ingest Lambda (every bus event to S3 raw/, Glue partition registered)"
+          "Ingest Lambda (every bus event to S3 raw/)"
         ],
         "x-feeds-marts": [
           "Maintenance"
@@ -4512,10 +4562,12 @@
         "additionalProperties": false,
         "properties": {
           "orderId": {
-            "type": "string"
+            "type": "string",
+            "minLength": 1
           },
           "vehicleId": {
-            "type": "string"
+            "type": "string",
+            "minLength": 1
           },
           "taskType": {
             "$ref": "#/components/schemas/MaintenanceTaskType"
@@ -4527,10 +4579,12 @@
             "type": [
               "string",
               "null"
-            ]
+            ],
+            "minLength": 1
           },
           "zoneId": {
-            "type": "string"
+            "type": "string",
+            "minLength": 1
           }
         },
         "required": [
@@ -4616,7 +4670,7 @@
           "Fleet mart builder (fast, from the bus) (low_battery if the reason is battery_low; if not, charging, in_repair or maintenance)",
           "Reservations (compensation: cancels affected reservations)",
           "Notifications (staff)",
-          "Ingest Lambda (every bus event to S3 raw/, Glue partition registered)"
+          "Ingest Lambda (every bus event to S3 raw/)"
         ],
         "x-feeds-marts": [
           "Fleet",
@@ -4629,10 +4683,12 @@
         "additionalProperties": false,
         "properties": {
           "orderId": {
-            "type": "string"
+            "type": "string",
+            "minLength": 1
           },
           "vehicleId": {
-            "type": "string"
+            "type": "string",
+            "minLength": 1
           },
           "changedFields": {
             "type": "array",
@@ -4749,7 +4805,7 @@
         "x-consumers": [
           "Notifications (tells the assigned mechanic)",
           "Fleet mart builder (fast, from the bus) (in_progress -> charging, in_repair or maintenance; ready -> ready_for_service; cancelled -> available again)",
-          "Ingest Lambda (every bus event to S3 raw/, Glue partition registered)"
+          "Ingest Lambda (every bus event to S3 raw/)"
         ],
         "x-feeds-marts": [
           "Fleet",
@@ -4762,10 +4818,12 @@
         "additionalProperties": false,
         "properties": {
           "orderId": {
-            "type": "string"
+            "type": "string",
+            "minLength": 1
           },
           "vehicleId": {
-            "type": "string"
+            "type": "string",
+            "minLength": 1
           },
           "taskType": {
             "$ref": "#/components/schemas/MaintenanceTaskType"
@@ -4782,7 +4840,8 @@
             "maximum": 100
           },
           "zoneId": {
-            "type": "string"
+            "type": "string",
+            "minLength": 1
           },
           "odometerKm": {
             "type": [
@@ -4875,7 +4934,7 @@
         "x-consumers": [
           "Fleet mart builder (fast, from the bus) (available again)",
           "Notifications (availability alerts: checks the Alerts mart for the zone)",
-          "Ingest Lambda (every bus event to S3 raw/, Glue partition registered)"
+          "Ingest Lambda (every bus event to S3 raw/)"
         ],
         "x-feeds-marts": [
           "Fleet",
@@ -4888,7 +4947,8 @@
         "additionalProperties": false,
         "properties": {
           "zoneId": {
-            "type": "string"
+            "type": "string",
+            "minLength": 1
           },
           "windowStart": {
             "type": "string",
@@ -4911,7 +4971,8 @@
             "minimum": 1
           },
           "suggestedSourceZoneId": {
-            "type": "string"
+            "type": "string",
+            "minLength": 1
           }
         },
         "required": [
@@ -4997,7 +5058,7 @@
         "x-producer": "Relocation Lambda (Relocation orders, scheduled over the Demand mart)",
         "x-consumers": [
           "Notifications (operations alert)",
-          "Ingest Lambda (every bus event to S3 raw/, Glue partition registered)"
+          "Ingest Lambda (every bus event to S3 raw/)"
         ],
         "x-feeds-marts": [
           "Operations",
@@ -5010,18 +5071,22 @@
         "additionalProperties": false,
         "properties": {
           "orderId": {
-            "type": "string"
+            "type": "string",
+            "minLength": 1
           },
           "fromZoneId": {
-            "type": "string"
+            "type": "string",
+            "minLength": 1
           },
           "toZoneId": {
-            "type": "string"
+            "type": "string",
+            "minLength": 1
           },
           "vehicleIds": {
             "type": "array",
             "items": {
-              "type": "string"
+              "type": "string",
+              "minLength": 1
             },
             "minItems": 1,
             "uniqueItems": true
@@ -5040,7 +5105,8 @@
             "type": [
               "string",
               "null"
-            ]
+            ],
+            "minLength": 1
           }
         },
         "required": [
@@ -5125,7 +5191,7 @@
         "x-producer": "Relocation orders",
         "x-consumers": [
           "Notifications (crews)",
-          "Ingest Lambda (every bus event to S3 raw/, Glue partition registered)"
+          "Ingest Lambda (every bus event to S3 raw/)"
         ],
         "x-feeds-marts": [
           "Operations"
@@ -5137,7 +5203,8 @@
         "additionalProperties": false,
         "properties": {
           "orderId": {
-            "type": "string"
+            "type": "string",
+            "minLength": 1
           },
           "status": {
             "type": "string",
@@ -5156,7 +5223,8 @@
           "vehicleIds": {
             "type": "array",
             "items": {
-              "type": "string"
+              "type": "string",
+              "minLength": 1
             },
             "minItems": 1,
             "uniqueItems": true
@@ -5243,7 +5311,7 @@
         "x-consumers": [
           "Fleet mart builder (fast, from the bus) (in_progress -> relocating; cancelled -> available)",
           "Reservations (compensation: cancels affected reservations) (in_progress)",
-          "Ingest Lambda (every bus event to S3 raw/, Glue partition registered)"
+          "Ingest Lambda (every bus event to S3 raw/)"
         ],
         "x-feeds-marts": [
           "Fleet",
@@ -5256,18 +5324,22 @@
         "additionalProperties": false,
         "properties": {
           "orderId": {
-            "type": "string"
+            "type": "string",
+            "minLength": 1
           },
           "fromZoneId": {
-            "type": "string"
+            "type": "string",
+            "minLength": 1
           },
           "toZoneId": {
-            "type": "string"
+            "type": "string",
+            "minLength": 1
           },
           "vehicleIds": {
             "type": "array",
             "items": {
-              "type": "string"
+              "type": "string",
+              "minLength": 1
             },
             "minItems": 1
           },
@@ -5362,7 +5434,7 @@
         "x-consumers": [
           "Fleet mart builder (fast, from the bus) (available again, in the destination zone)",
           "Notifications (availability alerts: checks the Alerts mart for the zone)",
-          "Ingest Lambda (every bus event to S3 raw/, Glue partition registered)"
+          "Ingest Lambda (every bus event to S3 raw/)"
         ],
         "x-feeds-marts": [
           "Fleet",
@@ -5375,13 +5447,16 @@
         "additionalProperties": false,
         "properties": {
           "subscriptionId": {
-            "type": "string"
+            "type": "string",
+            "minLength": 1
           },
           "userId": {
-            "type": "string"
+            "type": "string",
+            "minLength": 1
           },
           "zoneId": {
-            "type": "string"
+            "type": "string",
+            "minLength": 1
           },
           "vehicleType": {
             "$ref": "#/components/schemas/VehicleType"
@@ -5477,7 +5552,7 @@
         "x-producer": "Notifications",
         "x-consumers": [
           "Alerts mart builder (fast, from the bus)",
-          "Ingest Lambda (every bus event to S3 raw/, Glue partition registered)"
+          "Ingest Lambda (every bus event to S3 raw/)"
         ],
         "x-feeds-marts": [
           "Alerts"
@@ -5489,10 +5564,12 @@
         "additionalProperties": false,
         "properties": {
           "subscriptionId": {
-            "type": "string"
+            "type": "string",
+            "minLength": 1
           },
           "userId": {
-            "type": "string"
+            "type": "string",
+            "minLength": 1
           },
           "reason": {
             "type": "string",
@@ -5507,7 +5584,8 @@
               "string",
               "null"
             ],
-            "description": "Vehicle announced, when fulfilled."
+            "description": "Vehicle announced, when fulfilled.",
+            "minLength": 1
           }
         },
         "required": [
@@ -5590,7 +5668,7 @@
         "x-producer": "Notifications",
         "x-consumers": [
           "Alerts mart builder (fast, from the bus)",
-          "Ingest Lambda (every bus event to S3 raw/, Glue partition registered)"
+          "Ingest Lambda (every bus event to S3 raw/)"
         ],
         "x-feeds-marts": [
           "Alerts"
