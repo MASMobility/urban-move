@@ -1,7 +1,8 @@
 # ADR-0003: Stateless by default; a table only where a competing action must be refused, and conflicts between services are compensated
 
 - **Status:** Accepted
-- **Date:** 2026-12-08 (last changed 2026-12-13)
+- **Date:** 2026-12-08
+- **Last changed:** 2026-12-13
 - **Related:** [ADR-0004](0004-cognito-for-authentication.md), [ADR-0006](0006-outbox-event-carried-in-the-item.md)
 
 Every service runs on Lambda and is stateless by default. Only three services own a table: **Reservations**, **Maintenance orders** and **Relocation orders**. Each of them must refuse a competing action at the moment it happens, which takes a conditional write, and each guards its own race with it. When two services act on the same vehicle within the same second, the conflict is detected from events and fixed afterwards. The data lake holds the complete history; marts are views of it that can always be rebuilt.

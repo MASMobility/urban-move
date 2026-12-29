@@ -46,7 +46,7 @@ workaround. If in doubt: would you defend it in the defense with one sentence? T
 ## Rules
 
 - **An ADR is a living document.** If the decision changes, edit that ADR so it states the current decision,
-  move what was chosen before into its alternatives with why it was dropped, and set "last changed" in its date.
+  move what was chosen before into its alternatives with why it was dropped, and set its "Last changed" line.
   git keeps the history. Two ADRs on the same topic are merged into one.
 - Present tense and direct voice ("We use SQS in front of every consumer"), at most one page.
 - Date: today's, as `YYYY-MM-DD`. Authorship: who decided, by name.

@@ -68,7 +68,16 @@ Run from the repo root. Run the checks of every layer you touched before calling
 - Diagrams: text in `documents/architecture/workspace.dsl` (Structurizr, C4 model): one model and several views. A change in the architecture changes it too. How to see and check it: `documents/architecture/README.md`.
 - READMEs per folder: skill `project-readmes`. Architecture decisions that compare alternatives: skill `write-adr`, in `documents/adr/`. Each fact lives in a single README; the others link to it.
 - **Hexagonal structure** (`applications/backend/README.md`): inside each Java module the packages are `domain/model`, `domain/rules`, `ports/in`, `ports/out`, `application`, `adapters/in` (the handlers), `adapters/out` (AWS) and `configuration`. `domain`, `ports` and `application` use only Java, never AWS or JSON libraries; `HexagonalStructureTest` checks it.
-- Code style and naming follow the existing code and the folder READMEs. Java and Terraform carry no comments: a name says what, and the README or the ADR says why. Java methods have 1 to 4 lines, and an interface exists only where something can change (`applications/backend/README.md`, "How the code is written").
+- Code style and naming follow the existing code and the folder READMEs. Java and Terraform carry no comments: a name says what, and the README or the ADR says why.
+
+### Code style
+Write new code like `applications/backend/data-lake/`. The full rules are in `applications/backend/README.md`, "How the code is written".
+- **Small functions:** Java methods have 1 to 4 lines and do one thing. Longer ones are only `try`/`catch` or one call to AWS split over several lines.
+- **Reading order:** the public method first, then the private ones in the order it calls them.
+- **Isolated dependencies:** only `adapters/out` calls AWS, behind an interface of `ports/out`, and only `configuration` chooses the implementation. An interface exists only where something can change.
+- **Immutable data:** records, and streams instead of loops.
+- **Tests:** the name is a sentence that says the behaviour (`aRetryOfTheSameBatchWritesTheSameFile`), and in-memory doubles replace AWS.
+- **Terraform:** one responsibility per module, a `description` in every variable and output, and its own `terraform test`.
 
 ## Known pitfalls
 - **Target environment** (ADR-0001): the same Terraform runs on AWS Emulator (local development, `target = "emulator"`) and on AWS (Academy or real). AWS Academy cannot create IAM roles: use `LabRole`. LocalStack Hobby has no HTTP API, so it is not used. The emulator creates Java Lambdas but does not run them: Java is tested with unit tests and, for the data lake, with `LakePipelineIT` (`applications/backend/README.md`).

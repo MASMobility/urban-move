@@ -1,9 +1,9 @@
 # ADR-0008: Each microservice and the data lake have their own Terraform and their own state
 
-- **Status:** Proposed (already in the code of the data lake branch, waiting for the team to agree). The team accepted
-  option D on 2026-12-24
-- **Date:** 2026-12-24 (last changed 2026-12-28)
-- **Decided by:** Alejandra Rodríguez (proposal). Option D was proposed by Ángel Sergio Reyes Guedes
+- **Status:** Accepted. It replaces option D, accepted on 2026-12-24
+- **Date:** 2026-12-24
+- **Last changed:** 2026-12-29
+- **Decided by:** the UrbanMove team (proposed by Alejandra Rodríguez; option D was proposed by Ángel Sergio Reyes Guedes)
 - **Related:** [ADR-0001](0001-deploy-with-terraform-on-aws-emulator-and-aws.md) (one copy and one state bucket per
   person), [ADR-0003](0003-stateless-services-and-race-guards.md) (who owns a table),
   [ADR-0007](0007-one-folder-per-service-with-hexagonal-architecture.md) (one folder per service),
@@ -59,9 +59,7 @@ through remote state. The parameter avoids the remote state, and a loop runs eve
 and then the components in parallel. What makes them independent is that each one has its own state, not who starts the
 deployment: if one fails, the others finish.
 
-The folders that ADR-0007 calls `applications/<service>/`, `applications/data-platform/` and `applications/platform/` are here
-`applications/backend/services/<service>/`, `applications/backend/data-lake/` (with `data-marts/`) and
-`applications/infra-core/`, and `infrastructure/` is `infra/`. The team must agree on these names too.
+The folders are the ones of [ADR-0007](0007-one-folder-per-service-with-hexagonal-architecture.md).
 
 ## Consequences
 

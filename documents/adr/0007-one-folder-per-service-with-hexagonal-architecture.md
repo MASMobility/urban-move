@@ -1,9 +1,10 @@
-# ADR-0007: One folder per service under `applications/`, each with a hexagonal architecture
+# ADR-0007: One folder per service under `applications/backend/services/`, each with a hexagonal architecture
 
 - **Status:** Accepted
 - **Date:** 2026-12-22
+- **Last changed:** 2026-12-29
 - **Decided by:** Ángel Sergio Reyes Guedes
-- **Related:** [ADR-0002](0002-use-one-lambda-per-handler.md), [ADR-0003](0003-stateless-services-and-race-guards.md), [ADR-0006](0006-outbox-event-carried-in-the-item.md), [ADR-0008](0008-give-each-component-its-own-terraform.md), `applications/functions.json`
+- **Related:** [ADR-0002](0002-use-one-lambda-per-handler.md), [ADR-0003](0003-stateless-services-and-race-guards.md), [ADR-0006](0006-outbox-event-carried-in-the-item.md), [ADR-0008](0008-give-each-component-its-own-terraform.md), `applications/backend/functions.json`
 
 ## Problem
 
@@ -36,27 +37,30 @@ now costs only documentation and paths.
 
 ## Decision
 
-Option C. Each microservice is a folder `applications/<service>/` whose `architecture/` subfolder is one Maven module, with the packages
-`com.urbanmove.<service>.domain` (model, rules and ports), `.application` (use cases), `.adapters.in` (Lambda
-handlers) and `.adapters.out` (DynamoDB, EventBridge, marts). A service's table, keys and access patterns are
-documented in its own README. The data platform is one more folder (`applications/data-platform/`, the lake and the
-marts) and the client apps stay in `applications/frontend/`. The registry stays a single file, `applications/functions.json`.
-Technical code shared by several services (event envelope, `eventId` deduplication, structured logs) goes into a
-library `applications/shared/`, created when a second service needs it; it never holds domain logic or table access.
+Option C. Each microservice is a folder `applications/backend/services/<service>/`: `architecture/` is one Maven module,
+`infra/` its Terraform (ADR-0008) and `integration-tests/` checks both together. The packages are
+`com.urbanmove.<service>.domain` (model and rules), `.ports` (in and out), `.application` (use cases), `.adapters.in`
+(Lambda handlers), `.adapters.out` (DynamoDB, EventBridge, marts) and `.configuration` (chooses the adapters). Tables, keys
+and access patterns are documented in `documents/data-model.md`. The data lake and the marts have their own folders
+(`applications/backend/data-lake/` and `applications/backend/data-marts/`), what every component shares is in
+`applications/infra-core/`, and the client apps stay in `applications/frontend/`. The registry stays a single file,
+`applications/backend/functions.json`. Technical code shared by several components goes into the library
+`applications/backend/shared/`; it never holds domain logic or table access.
 
 ## Consequences
 
 - **Good:** one folder holds everything about a service; the defense can point to one folder per microservice;
   domain tests run without AWS; no shared data module.
 - **Bad:** small services carry a few more files; cross-service facts (the outbox item format, the marts) live in
-  `applications/README.md` and `applications/data-platform/README.md`, not next to each table.
+  `documents/data-model.md`, not next to each service.
 - **Risks and how they are watched:** handlers outside `adapters.in` would break the pattern; every handler is
-  registered in `functions.json` with its package, so a review sees it. Copy-pasted technical code across services
-  is the signal to create `applications/shared/`.
+  registered in `functions.json` with its package, and `HexagonalStructureTest` fails if a class is outside its layer.
+  Copy-pasted technical code across services is the signal to move it to `applications/backend/shared/`.
 
 ## Where it shows in the code
 
-- `applications/functions.json`: every `handler` is `com.urbanmove.<service>.adapters.in.<Class>Handler::handleRequest`.
-- `applications/<service>/architecture/`: one Maven module per microservice (created with its first handler).
-- `applications/reservations/README.md`, `applications/maintenance-orders/README.md`, `applications/relocation-orders/README.md`: each table.
-- `applications/platform/modules/microservice` (ADR-0008): reads the service's functions from `applications/functions.json` and packages `applications/<service>/architecture/target/<service>.jar`.
+- `applications/backend/functions.json`: every `handler` of a service is `com.urbanmove.<service>.adapters.in.<Class>Handler::handleRequest`.
+- `applications/backend/services/<service>/architecture/`: one Maven module per microservice (created with its first handler).
+- `applications/backend/quality-checks/`: `HexagonalStructureTest` checks the layers of the whole backend.
+- `documents/data-model.md`: each table and its owner.
+- `applications/infra-core/modules/registry_functions/` (ADR-0008): reads the functions of a component from `functions.json` and uploads its jar.

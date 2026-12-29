@@ -1,7 +1,8 @@
 # ADR-0002: One Lambda per handler, except the HTTP routes of Reservations and Rides, which run in containers on ECS Fargate
 
 - **Status:** Proposed (until accepted, the decision in force is one Lambda per handler for everything, accepted 2026-10-24)
-- **Date:** 2026-10-24 (last changed 2026-12-13)
+- **Date:** 2026-10-24
+- **Last changed:** 2026-12-13
 - **Decided by:** one Lambda per handler: UrbanMove team (communicated by Marcial). Containers for Reservations and
   Rides: proposed by Alejandra Rodríguez, for the team to decide.
 - **Related:** [ADR-0003](0003-stateless-services-and-race-guards.md), [ADR-0005](0005-one-http-api-with-device-authorizer.md), `applications/backend/functions.json`

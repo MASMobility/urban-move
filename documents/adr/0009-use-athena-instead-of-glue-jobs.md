@@ -1,7 +1,8 @@
 # ADR-0009: Events enter the data lake through Lambda, and Athena SQL (not AWS Glue jobs) turns them into Parquet
 
 - **Status:** Accepted
-- **Date:** 2026-12-13 (last changed 2026-12-28)
+- **Date:** 2026-12-13
+- **Last changed:** 2026-12-28
 - **Decided by:** Alejandra Rodríguez
 - **Related:** [ADR-0003](0003-stateless-services-and-race-guards.md) (fast and analytical marts),
   [ADR-0006](0006-outbox-event-carried-in-the-item.md) (events arrive at least once),
