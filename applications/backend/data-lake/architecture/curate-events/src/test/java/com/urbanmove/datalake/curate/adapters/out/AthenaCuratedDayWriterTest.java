@@ -3,6 +3,7 @@ package com.urbanmove.datalake.curate.adapters.out;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.urbanmove.datalake.curate.domain.model.CurationRun;
+import com.urbanmove.shared.adapters.out.AthenaQueryRunner;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;

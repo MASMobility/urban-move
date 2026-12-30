@@ -2,6 +2,7 @@ package com.urbanmove.datalake.curate.adapters.out;
 
 import com.urbanmove.datalake.curate.domain.model.CurationRun;
 import com.urbanmove.datalake.curate.ports.out.CuratedDayWriter;
+import com.urbanmove.shared.adapters.out.AthenaQueryRunner;
 import java.time.LocalDate;
 
 public record AthenaCuratedDayWriter(

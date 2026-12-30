@@ -1,4 +1,4 @@
-package com.urbanmove.datalake.curate.domain.rules;
+package com.urbanmove.shared.domain.rules;
 
 import java.time.Duration;
 import java.time.Instant;

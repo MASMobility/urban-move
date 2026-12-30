@@ -4,10 +4,10 @@ import static java.util.stream.Collectors.groupingBy;
 import static java.util.stream.Collectors.toList;
 
 import com.urbanmove.datalake.curate.domain.model.CurationRun;
-import com.urbanmove.datalake.curate.domain.model.CurationRunFolder;
-import com.urbanmove.datalake.curate.domain.rules.RunRetention;
 import com.urbanmove.datalake.curate.ports.out.CuratedCatalog;
 import com.urbanmove.datalake.shared.domain.model.LakeZone;
+import com.urbanmove.shared.domain.model.RunName;
+import com.urbanmove.shared.domain.rules.RunRetention;
 import com.urbanmove.shared.ports.out.ObjectLister;
 import com.urbanmove.shared.ports.out.ObjectRemover;
 import java.time.Clock;
@@ -35,7 +35,7 @@ public record ReplacedRunCleaner(
 
   private NavigableMap<Instant, List<String>> filesByRun(LocalDate day) {
     return files.list(LakeZone.CURATED.dayPrefix(day)).stream()
-        .collect(groupingBy(CurationRunFolder::startOf, TreeMap::new, toList()));
+        .collect(groupingBy(RunName::startOf, TreeMap::new, toList()));
   }
 
   private Optional<Instant> shownRun(LocalDate day) {

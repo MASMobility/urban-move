@@ -3,6 +3,7 @@ package com.urbanmove.datalake.curate.adapters.out;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import com.urbanmove.datalake.curate.domain.model.CurationRun;
+import com.urbanmove.shared.adapters.out.GluePartitionedTable;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.HashMap;
@@ -31,8 +32,10 @@ class GlueCuratedCatalogTest {
       new CurationRun(25, Instant.parse("2026-12-13T10:15:00Z"));
 
   private final FakeGlue glue = new FakeGlue();
-  private final GlueCuratedCatalog catalog = 
-      new GlueCuratedCatalog(glue, "urbanmove_test", new LakeAddress("lake"));
+  private final GlueCuratedCatalog catalog =
+      new GlueCuratedCatalog(
+          new GluePartitionedTable(glue, "urbanmove_test", "curated_events"),
+          new LakeAddress("lake"));
 
   @Test
   void aDayThatWasNeverCuratedIsNotFound() {

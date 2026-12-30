@@ -2,7 +2,6 @@ package com.urbanmove.shared.adapters.out;
 
 import com.urbanmove.shared.ports.out.ObjectStore;
 import java.util.List;
-import java.util.stream.IntStream;
 import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.model.DeleteObjectsResponse;
@@ -35,8 +34,7 @@ public record S3ObjectStore(S3Client s3, String bucket) implements ObjectStore {
 
   @Override
   public void delete(List<String> keys) {
-    IntStream.iterate(0, from -> from < keys.size(), from -> from + MAX_KEYS_PER_DELETE)
-        .mapToObj(from -> keys.subList(from, Math.min(from + MAX_KEYS_PER_DELETE, keys.size())))
+    BatchSplitter.split(keys, MAX_KEYS_PER_DELETE)
         .map(S3ObjectStore::identifiersOf)
         .forEach(this::deleteBatch);
   }

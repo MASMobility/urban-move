@@ -1,4 +1,4 @@
-package com.urbanmove.datalake.curate.adapters.out;
+package com.urbanmove.shared.adapters.out;
 
 import java.time.Duration;
 import java.util.Set;
@@ -12,9 +12,10 @@ public record AthenaQueryRunner(AthenaClient athena, String workgroup, Duration 
   private static final Set<QueryExecutionState> UNFINISHED =
       Set.of(QueryExecutionState.QUEUED, QueryExecutionState.RUNNING);
 
-  void runToCompletion(String sql) {
+  public String runToCompletion(String sql) {
     String queryId = start(sql);
     requireSuccess(queryId, waitForEndOf(queryId));
+    return queryId;
   }
 
   private String start(String sql) {
@@ -31,7 +32,7 @@ public record AthenaQueryRunner(AthenaClient athena, String workgroup, Duration 
   }
 
   private QueryExecutionStatus statusAfterPause(String queryId) {
-    pause();
+    ThreadPause.hold(pollInterval);
     return statusOf(queryId);
   }
 
@@ -40,15 +41,6 @@ public record AthenaQueryRunner(AthenaClient athena, String workgroup, Duration 
         .getQueryExecution(request -> request.queryExecutionId(queryId))
         .queryExecution()
         .status();
-  }
-
-  private void pause() {
-    try {
-      Thread.sleep(pollInterval);
-    } catch (InterruptedException e) {
-      Thread.currentThread().interrupt();
-      throw new IllegalStateException("Interrupted while waiting for Athena", e);
-    }
   }
 
   private static void requireSuccess(String queryId, QueryExecutionStatus end) {

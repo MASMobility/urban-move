@@ -1,4 +1,4 @@
-package com.urbanmove.datalake.curate.adapters.out;
+package com.urbanmove.shared.adapters.out;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
