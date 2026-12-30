@@ -1,14 +1,14 @@
 mock_provider "aws" {}
 
 variables {
-  name = "urbanmove-test-dev-bus"
+  name = "urbanmove-dev-bus"
 }
 
 run "bus_with_archive" {
   command = plan
 
   assert {
-    condition     = aws_cloudwatch_event_bus.this.name == "urbanmove-test-dev-bus"
+    condition     = aws_cloudwatch_event_bus.this.name == "urbanmove-dev-bus"
     error_message = "Bus must take the given name."
   }
 

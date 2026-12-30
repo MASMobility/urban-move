@@ -1,5 +1,5 @@
 variable "owner" {
-  description = "Short handle of the person deploying. Prefixes every resource name (ADR-0001)."
+  description = "Short handle of the person deploying, for the Owner tag of every resource (ADR-0001)."
   type        = string
 }
 
@@ -28,7 +28,7 @@ variable "lab_role_name" {
 }
 
 variable "secrets" {
-  description = "Secrets stored as SSM SecureString under /urbanmove/<owner>/<env>/<name>. Pass them with TF_VAR_secrets or a git-ignored terraform.tfvars, never in the repo. Values also end up in the (private) state bucket."
+  description = "Secrets stored as SSM SecureString under /urbanmove/<env>/<name>. Pass them with TF_VAR_secrets or a git-ignored terraform.tfvars, never in the repo. Values also end up in the (private) state bucket."
   type        = map(string)
   default     = {}
   sensitive   = true

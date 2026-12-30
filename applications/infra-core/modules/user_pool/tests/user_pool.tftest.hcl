@@ -7,7 +7,7 @@ mock_provider "aws" {
 }
 
 variables {
-  name = "urbanmove-test-dev-users"
+  name = "urbanmove-dev-users"
 }
 
 run "every_account_needs_an_authenticator_app" {

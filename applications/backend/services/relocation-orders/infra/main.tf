@@ -13,7 +13,6 @@ locals {
 module "context" {
   source = "../../../../infra-core/modules/shared_context"
 
-  owner       = var.owner
   environment = local.environment
 }
 

@@ -43,7 +43,7 @@ mock_provider "aws" {
 
   mock_resource "aws_glue_catalog_database" {
     defaults = {
-      arn = "arn:aws:glue:us-east-1:000000000000:database/urbanmove_test_dev_lake"
+      arn = "arn:aws:glue:us-east-1:000000000000:database/urbanmove_dev_lake"
     }
   }
 
@@ -75,9 +75,9 @@ mock_provider "aws" {
 
 variables {
   context = {
-    name_prefix        = "urbanmove-test-dev"
+    name_prefix        = "urbanmove-dev"
     execution_role_arn = null
-    event_bus_arn      = "arn:aws:events:us-east-1:000000000000:event-bus/urbanmove-test-dev-bus"
+    event_bus_arn      = "arn:aws:events:us-east-1:000000000000:event-bus/urbanmove-dev-bus"
     alarms_topic_arn   = "arn:aws:sns:us-east-1:000000000000:alarms"
   }
   service    = "reservations"
@@ -90,7 +90,7 @@ run "the_table_belongs_to_the_service_and_publishes_to_the_bus" {
   command = apply
 
   assert {
-    condition     = output.name == "urbanmove-test-dev-reservations"
+    condition     = output.name == "urbanmove-dev-reservations"
     error_message = "The table must be named after its service."
   }
 

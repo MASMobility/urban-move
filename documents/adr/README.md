@@ -5,7 +5,7 @@ Each ADR records a problem, the alternatives, the decision and its consequences.
 
 | No. | Decision | Status | Date |
 | --- | --- | --- | --- |
-| [0001](0001-deploy-with-terraform-on-aws-emulator-and-aws.md) | Terraform on AWS Emulator and on AWS, each person with their own copy and state bucket | Accepted | 2026-10-24 (last changed 2026-12-28) |
+| [0001](0001-deploy-with-terraform-on-aws-emulator-and-aws.md) | Terraform on AWS Emulator and on AWS, each person with their own copy and state bucket | Accepted | 2026-10-24 (last changed 2026-12-30) |
 | [0002](0002-use-one-lambda-per-handler.md) | One Lambda per handler, except the HTTP routes of Reservations and Rides, which run in containers on ECS Fargate | Proposed (in force until accepted: one Lambda per handler) | 2026-10-24 (last changed 2026-12-13) |
 | [0003](0003-stateless-services-and-race-guards.md) | Stateless by default; a table only where a competing action must be refused, and conflicts between services are compensated | Accepted | 2026-12-08 (last changed 2026-12-13) |
 | [0004](0004-cognito-for-authentication.md) | Amazon Cognito instead of our own authentication | Accepted | 2026-12-08 |

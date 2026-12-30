@@ -8,19 +8,19 @@ mock_provider "aws" {
 
 variables {
   function = {
-    name            = "urbanmove-test-dev-validate-events"
+    name            = "urbanmove-dev-validate-events"
     handler         = "com.urbanmove.datalake.validate.adapters.in.ValidateEventsHandler::handleRequest"
     package_file    = "main.tf"
     timeout_seconds = 20
   }
-  queue_name = "urbanmove-test-dev-validate"
+  queue_name = "urbanmove-dev-validate"
 }
 
 run "queue_and_dlq" {
   command = plan
 
   assert {
-    condition     = aws_sqs_queue.dlq.name == "urbanmove-test-dev-validate-dlq"
+    condition     = aws_sqs_queue.dlq.name == "urbanmove-dev-validate-dlq"
     error_message = "DLQ must be named <queue>-dlq."
   }
 
@@ -72,7 +72,7 @@ run "dlq_alarm" {
   }
 
   assert {
-    condition     = aws_cloudwatch_metric_alarm.dlq.dimensions["QueueName"] == "urbanmove-test-dev-validate-dlq"
+    condition     = aws_cloudwatch_metric_alarm.dlq.dimensions["QueueName"] == "urbanmove-dev-validate-dlq"
     error_message = "Alarm must watch the DLQ."
   }
 

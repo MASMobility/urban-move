@@ -1,5 +1,5 @@
 variable "name" {
-  description = "User pool name, e.g. urbanmove-<owner>-dev-users."
+  description = "User pool name, e.g. urbanmove-dev-users."
   type        = string
 }
 

@@ -12,7 +12,6 @@ locals {
 module "urbanmove" {
   source = "../../stack"
 
-  owner         = var.owner
   environment   = local.environment
   tags          = local.tags
   lab_role_name = var.lab_role_name

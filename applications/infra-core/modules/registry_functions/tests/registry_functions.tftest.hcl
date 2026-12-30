@@ -43,7 +43,7 @@ mock_provider "aws" {
 
   mock_resource "aws_glue_catalog_database" {
     defaults = {
-      arn = "arn:aws:glue:us-east-1:000000000000:database/urbanmove_test_dev_lake"
+      arn = "arn:aws:glue:us-east-1:000000000000:database/urbanmove_dev_lake"
     }
   }
 
@@ -79,19 +79,19 @@ variables {
   log_retention_days = 7
   context = {
     account_id         = "000000000000"
-    name_prefix        = "urbanmove-test-dev"
+    name_prefix        = "urbanmove-dev"
     execution_role_arn = null
-    event_bus_name     = "urbanmove-test-dev-bus"
-    event_bus_arn      = "arn:aws:events:us-east-1:000000000000:event-bus/urbanmove-test-dev-bus"
+    event_bus_name     = "urbanmove-dev-bus"
+    event_bus_arn      = "arn:aws:events:us-east-1:000000000000:event-bus/urbanmove-dev-bus"
     alarms_topic_arn   = "arn:aws:sns:us-east-1:000000000000:alarms"
     packages_bucket    = "packages"
   }
   data_lake = {
     bucket_name           = "lake"
     bucket_arn            = "arn:aws:s3:::lake"
-    database_name         = "urbanmove_test_dev_lake"
-    workgroup_name        = "urbanmove-test-dev-lake"
-    workgroup_arn         = "arn:aws:athena:us-east-1:000000000000:workgroup/urbanmove-test-dev-lake"
+    database_name         = "urbanmove_dev_lake"
+    workgroup_name        = "urbanmove-dev-lake"
+    workgroup_arn         = "arn:aws:athena:us-east-1:000000000000:workgroup/urbanmove-dev-lake"
     catalog_arns          = ["arn:aws:glue:us-east-1:000000000000:catalog"]
     default_database_arns = ["arn:aws:glue:us-east-1:000000000000:database/default"]
     athena_results_prefix = "athena-results/"

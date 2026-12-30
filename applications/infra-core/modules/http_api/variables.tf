@@ -1,5 +1,5 @@
 variable "name" {
-  description = "API name, e.g. urbanmove-<owner>-dev-api."
+  description = "API name, e.g. urbanmove-dev-api."
   type        = string
 }
 

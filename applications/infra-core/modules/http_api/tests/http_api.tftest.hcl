@@ -13,7 +13,7 @@ mock_provider "aws" {
 }
 
 variables {
-  name = "urbanmove-test-dev-api"
+  name = "urbanmove-dev-api"
 }
 
 run "minimal_api_has_default_throttling_and_no_authorizers" {
@@ -56,7 +56,7 @@ run "device_authorizer_reads_key_header_and_route_override" {
 
   variables {
     device_authorizer = {
-      function_name = "urbanmove-test-dev-telemetry-authorize-device"
+      function_name = "urbanmove-dev-telemetry-authorize-device"
       alias_name    = "live"
       invoke_arn    = "arn:aws:apigateway:us-east-1:lambda:path/2015-03-31/functions/arn:aws:lambda:us-east-1:000000000000:function:x/invocations"
     }

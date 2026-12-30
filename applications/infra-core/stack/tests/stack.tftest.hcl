@@ -49,7 +49,7 @@ mock_provider "aws" {
 
   mock_resource "aws_glue_catalog_database" {
     defaults = {
-      arn = "arn:aws:glue:us-east-1:000000000000:database/urbanmove_test_dev_lake"
+      arn = "arn:aws:glue:us-east-1:000000000000:database/urbanmove_dev_lake"
     }
   }
 
@@ -80,7 +80,6 @@ mock_provider "aws" {
 }
 
 variables {
-  owner                      = "test"
   environment                = "dev"
   tags                       = {}
   lab_role_name              = null
@@ -96,7 +95,7 @@ run "every_component_finds_what_infra_core_shares" {
   command = apply
 
   assert {
-    condition     = aws_ssm_parameter.infra_core.name == "/urbanmove/test/dev/infra-core"
+    condition     = aws_ssm_parameter.infra_core.name == "/urbanmove/dev/infra-core"
     error_message = "modules/shared_context looks for this name."
   }
 

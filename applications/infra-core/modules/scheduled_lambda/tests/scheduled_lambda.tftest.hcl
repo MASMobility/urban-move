@@ -8,7 +8,7 @@ mock_provider "aws" {
 
 variables {
   function = {
-    name         = "urbanmove-test-dev-reservations-expire"
+    name         = "urbanmove-dev-reservations-expire"
     handler      = "com.urbanmove.reservations.ExpireReservationsHandler::handleRequest"
     package_file = "main.tf"
   }
@@ -65,7 +65,7 @@ run "alarm_when_a_run_fails_in_all_its_attempts" {
   }
 
   assert {
-    condition     = aws_cloudwatch_metric_alarm.failing.dimensions["FunctionName"] == "urbanmove-test-dev-reservations-expire"
+    condition     = aws_cloudwatch_metric_alarm.failing.dimensions["FunctionName"] == "urbanmove-dev-reservations-expire"
     error_message = "Alarm must watch this function."
   }
 }
