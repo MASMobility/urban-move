@@ -32,7 +32,7 @@ Two things to keep in mind:
 | Folder | What it creates | State file |
 | --- | --- | --- |
 | `infra-core/bootstrap/` | The S3 bucket that keeps the other states. Once per person. | local, in the folder |
-| `infra-core/envs/dev/` | What is shared: bus, HTTP API, alarms topic, secrets and the bucket of the jars. | `dev/terraform.tfstate` |
+| `infra-core/envs/dev/` | What is shared: bus, HTTP API, Cognito user pool, alarms topic, secrets and the bucket of the jars. | `dev/terraform.tfstate` |
 | `backend/data-lake/infra/` | The lake (bucket, catalog, Athena workgroup) and its three Lambdas. | `dev/data-lake.tfstate` |
 | `backend/services/<service>/infra/` | The table of the service, if it has one, its Pipe to the bus and its Lambdas. Today `reservations`, `maintenance-orders` and `relocation-orders`. | `dev/<service>.tfstate` |
 
@@ -55,7 +55,7 @@ applications/infra-core/
 environment. Another environment is a sibling of `envs/dev` with its own values.
 
 **How a component finds what is shared.** `stack/shared.tf` publishes the names of the bus, the alarms topic, the bucket of
-the jars and the execution role in one SSM parameter, `/urbanmove/<owner>/<env>/infra-core`. The module `shared_context`
+the jars and the execution role, and the ids of the user pool, in one SSM parameter, `/urbanmove/<owner>/<env>/infra-core`. The module `shared_context`
 reads it. No component reads the state of another one, and if `infra-core` is not deployed yet its `plan` stops because
 the parameter does not exist.
 
@@ -140,11 +140,12 @@ Academy, or leave it null and the module creates a least-privilege role (logs + 
 | `object_consumer` | `queue_consumer` whose queue accepts messages only from one S3 bucket. The bucket notification is in `data-lake/infra`, because a bucket can only have one. | `s3` |
 | `scheduled_lambda` | Scheduled rule on the default bus -> Lambda, with an alarm when a run fails in its 3 attempts. Rules need no IAM role, so it works in Academy. | `schedule` |
 | `http_api` | The single HTTP API: `$default` stage with auto-deploy, stage-wide and per-route throttling, JSON access logs, CORS, Cognito JWT authorizer and the device-key Lambda authorizer. | `authorizer` |
+| `user_pool` | Cognito user pool: email sign-up, mandatory TOTP MFA, the groups `users`, `staff` and `admin`, and the app client (ADR-0004). | - |
 | `dynamodb_table` | On-demand table, PITR, encryption, optional stream (outbox, TF-06) and TTL. | - |
 | `outbox_pipe` | EventBridge Pipe from a table's stream to the bus: forwards only the event items, those that carry `outbox` (see `documents/data-model.md`), with an encrypted DLQ (14 days, because the stream keeps a record only 24 h), its alarm and a least-privilege role (or `LabRole`). | - |
 | `service_table` | `dynamodb_table` + `outbox_pipe`: the table of a service with TTL on `ttl`, the stream `NEW_IMAGE` and its Pipe to the bus. | - |
 | `registry_functions` | Every `implemented` Lambda of one folder of the backend, with its jar, permissions and trigger, read from `functions.json`. Each `infra/` calls it once. | `sqs`, `s3`, `schedule`, `invoke` |
-| `shared_context` | Nothing: it reads what `infra-core` published (bus, alarms, role, bucket of the jars). | - |
+| `shared_context` | Nothing: it reads what `infra-core` published (bus, alarms, role, bucket of the jars, user pool). | - |
 | `mart_builder` | `dynamodb_table` (mart) + `event_consumer` whose Lambda may only write that mart (`MART_TABLE`). | `sqs` |
 
 **Device API key (TF-04).** HTTP APIs have no API keys or usage plans (those exist only in REST APIs), so the
@@ -152,7 +153,7 @@ per-device key of `POST /telemetry/readings` is a Lambda REQUEST authorizer (`te
 reading `x-api-key`, the header named in `documents/contracts/api.json` (cached 300 s, ADR-0005). That route is not
 a Lambda: it is a `Kinesis-PutRecord` integration to the `telemetry` stream. It uses `authorization_type = "CUSTOM"` with `device_authorizer_id`. The tighter per-device
 limit is a `route_throttling` entry. User, staff and admin routes use the Cognito `JWT` authorizer
-(`jwt_authorizer_id`), which `stack` wires once TF-03 lands.
+(`jwt_authorizer_id`), which `stack` wires to the user pool.
 
 The data lake has a module of its own, `applications/backend/data-lake/infra/modules/data_lake`, because nobody else uses it:
 bucket (encrypted, private, HTTPS only, versioned, with expiry of query results and replaced files), Glue database with

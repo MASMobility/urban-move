@@ -3,10 +3,11 @@ workspace "UrbanMove" "Shared bicycles and scooters, 100% serverless on AWS" {
     model {
         urbanmove = softwareSystem "UrbanMove" "Reservations, rides, maintenance and analytics" {
             clientApps = container "Client apps" "Users, staff and dashboard" "Astro" "Planned"
-            cognito = container "User pool" "Signs people in and issues the tokens (TF-03)" "Amazon Cognito" "Planned,Cognito"
+            cognito = container "User pool" "Signs people in and issues the tokens (TF-03)" "Amazon Cognito" "Cognito"
             api = container "HTTP API" "Single entry point. It has no routes yet" "API Gateway" "API Gateway"
             bus = container "Event bus" "Domain events, kept 7 days to replay them" "EventBridge" "EventBridge"
 
+            identity = container "Identity" "Sign-up, login with MFA and roles, on top of the user pool" "Java 21, Lambda" "Planned,Lambda"
             reservations = container "Reservations" "Stops two people from reserving the same vehicle" "Java 21, Lambda" "Planned,Lambda"
             maintenanceOrders = container "Maintenance orders" "One open order per vehicle" "Java 21, Lambda" "Planned,Lambda"
             relocationOrders = container "Relocation orders" "Moves vehicles between zones" "Java 21, Lambda" "Planned,Lambda"
@@ -30,9 +31,10 @@ workspace "UrbanMove" "Shared bicycles and scooters, 100% serverless on AWS" {
             }
         }
 
-        clientApps -> cognito "Signs in" "HTTPS" "Planned"
         clientApps -> api "Calls" "HTTPS" "Planned"
-        api -> cognito "Checks tokens" "JWT" "Planned"
+        api -> cognito "Checks tokens" "JWT"
+        api -> identity "Invokes" "" "Planned"
+        identity -> cognito "Signs people in" "" "Planned"
         api -> reservations "Invokes" "" "Planned"
         api -> maintenanceOrders "Invokes" "" "Planned"
         api -> relocationOrders "Invokes" "" "Planned"

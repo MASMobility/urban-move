@@ -21,6 +21,7 @@ How to write here (so merges do not clash):
 - 2026-12-10 (Sergio): TF-06 done on branch feature/event_bus_TF-05: three service tables + module `outbox_pipe` (stream -> Pipe -> bus, DLQ + alarm); applied and tested end to end on AWS Emulator (outbox event reaches the bus, conditional writes and lock transaction reject the loser, GSIs work).
 - 2026-12-13 (Alejandra): the data lake is implemented: module `data_lake` and the three independent Java Lambdas `ingest-events`, `validate-events` and `curate-events` (`backend/lambdas/`, the first Java code). Unit and Terraform tests pass, and `LakePipelineIT` passes on AWS Emulator. Not deployed on AWS.
 - 2026-12-27 (Alejandra): `backend/`, `frontend/`, `db/` and `infrastructure/` moved into `applications/` (`infrastructure/` is now `applications/infra-core/`), `backend/` is split into `services/`, `data-lake/`, `data-marts/` and `shared/`, and the data lake Lambdas have a hexagonal structure. Unit and Terraform tests pass; `LakePipelineIT` has not run again since.
+- 2026-12-30 (Marcial): TF-03 user pool done (Terraform tests pass with mocks, not applied): module `user_pool`, wired to the API as its JWT authorizer and shared through `shared_context`. Pending: the `PostConfirmation` trigger, which needs the Identity Lambdas.
 
 
 ## Decisions (and why)

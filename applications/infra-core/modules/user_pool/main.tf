@@ -16,6 +16,9 @@ resource "aws_cognito_user_pool" "user_pool" {
     require_numbers   = var.password_policy_require_numbers
     require_symbols   = var.password_policy_require_symbols
   }
+  username_configuration {
+    case_sensitive = false
+  }
 }
 
 resource "aws_cognito_user_group" "role" {

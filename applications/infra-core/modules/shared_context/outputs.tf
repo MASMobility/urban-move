@@ -32,3 +32,18 @@ output "packages_bucket" {
   description = "Bucket the jars are uploaded to."
   value       = local.infra_core.packages_bucket
 }
+
+output "user_pool_id" {
+  description = "Id of the Cognito user pool."
+  value       = local.infra_core.user_pool_id
+}
+
+output "user_pool_arn" {
+  description = "ARN of the Cognito user pool."
+  value       = local.infra_core.user_pool_arn
+}
+
+output "user_pool_client_id" {
+  description = "Id of the app client that signs people in."
+  value       = local.infra_core.user_pool_client_id
+}
