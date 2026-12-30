@@ -19,7 +19,7 @@ class AthenaCuratedDayWriterTest {
 
   @Test
   void theFilesOfADayGoToTheFolderOfItsRun() {
-    SuccessfulAthena athena = new SuccessfulAthena();
+    SuccessfulAthenaClient athena = new SuccessfulAthenaClient();
     CurationRun run = new CurationRun(3, Instant.parse("2026-12-13T10:00:00Z"));
 
     new AthenaCuratedDayWriter(
@@ -34,7 +34,7 @@ class AthenaCuratedDayWriterTest {
             "TO 's3://lake/curated/events/day=2026-12-13/run=20261213T100000.000Z/'"));
   }
 
-  private static final class SuccessfulAthena implements AthenaClient {
+  private static final class SuccessfulAthenaClient implements AthenaClient {
 
     String sql;
 

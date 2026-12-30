@@ -19,7 +19,7 @@ import software.amazon.awssdk.services.s3.paginators.ListObjectsV2Iterable;
 
 class S3ObjectStoreTest {
 
-  private final FakeS3 s3 = new FakeS3();
+  private final FakeS3Client s3 = new FakeS3Client();
   private final S3ObjectStore store = new S3ObjectStore(s3, "lake");
 
   @Test
@@ -48,7 +48,7 @@ class S3ObjectStoreTest {
     assertThrows(IllegalStateException.class, () -> store.delete(List.of("a")));
   }
 
-  private static final class FakeS3 implements S3Client {
+  private static final class FakeS3Client implements S3Client {
     final List<Integer> deletedPerRequest = new ArrayList<>();
     boolean deleteFails;
 

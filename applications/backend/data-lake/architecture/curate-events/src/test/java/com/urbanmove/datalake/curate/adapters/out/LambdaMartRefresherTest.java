@@ -19,7 +19,7 @@ class LambdaMartRefresherTest {
   private static final List<LocalDate> DAYS =
       List.of(LocalDate.of(2026, 12, 12), LocalDate.of(2026, 12, 13));
 
-  private final FakeLambda lambda = new FakeLambda();
+  private final FakeLambdaClient lambda = new FakeLambdaClient();
   private final RecordingActivityLog log = new RecordingActivityLog();
 
   @Test
@@ -54,7 +54,7 @@ class LambdaMartRefresherTest {
     return new LambdaMartRefresher(lambda, List.of(builders), log);
   }
 
-  private static final class FakeLambda implements LambdaClient {
+  private static final class FakeLambdaClient implements LambdaClient {
     final List<InvokeRequest> requests = new ArrayList<>();
 
     @Override

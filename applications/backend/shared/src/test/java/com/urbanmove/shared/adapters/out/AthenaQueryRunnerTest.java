@@ -20,7 +20,7 @@ import software.amazon.awssdk.services.athena.model.StartQueryExecutionResponse;
 
 class AthenaQueryRunnerTest {
 
-  private final FakeAthena athena = new FakeAthena();
+  private final FakeAthenaClient athena = new FakeAthenaClient();
   private final AthenaQueryRunner runner =
       new AthenaQueryRunner(athena, "lake-workgroup", Duration.ZERO);
 
@@ -52,7 +52,7 @@ class AthenaQueryRunnerTest {
     assertTrue(error.getMessage().contains("too much data"), error::getMessage);
   }
 
-  private static final class FakeAthena implements AthenaClient {
+  private static final class FakeAthenaClient implements AthenaClient {
     final Deque<QueryExecutionState> states = new ArrayDeque<>();
     StartQueryExecutionRequest started;
 

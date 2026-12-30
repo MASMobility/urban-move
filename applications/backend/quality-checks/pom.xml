@@ -45,6 +45,24 @@
       <scope>provided</scope>
     </dependency>
     <dependency>
+      <groupId>com.urbanmove</groupId>
+      <artifactId>data-marts-shared</artifactId>
+      <version>${project.version}</version>
+      <scope>provided</scope>
+    </dependency>
+    <dependency>
+      <groupId>com.urbanmove</groupId>
+      <artifactId>build-maintenance-mart</artifactId>
+      <version>${project.version}</version>
+      <scope>provided</scope>
+    </dependency>
+    <dependency>
+      <groupId>com.urbanmove</groupId>
+      <artifactId>build-relocation-mart</artifactId>
+      <version>${project.version}</version>
+      <scope>provided</scope>
+    </dependency>
+    <dependency>
       <groupId>org.junit.jupiter</groupId>
       <artifactId>junit-jupiter</artifactId>
       <scope>test</scope>

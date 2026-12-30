@@ -31,7 +31,7 @@ class GlueCuratedCatalogTest {
   private static final CurationRun SECOND =
       new CurationRun(25, Instant.parse("2026-12-13T10:15:00Z"));
 
-  private final FakeGlue glue = new FakeGlue();
+  private final FakeGlueClient glue = new FakeGlueClient();
   private final GlueCuratedCatalog catalog =
       new GlueCuratedCatalog(
           new GluePartitionedTable(glue, "urbanmove_test", "curated_events"),
@@ -70,7 +70,7 @@ class GlueCuratedCatalogTest {
         glue.partitions.get(List.of("2026-12-13")).storageDescriptor().inputFormat());
   }
 
-  private static final class FakeGlue implements GlueClient {
+  private static final class FakeGlueClient implements GlueClient {
     final Map<List<String>, PartitionInput> partitions = new HashMap<>();
 
     @Override
