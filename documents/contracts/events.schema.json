@@ -171,10 +171,9 @@
       "type": "string",
       "enum": [
         "no_parking",
-        "speed_limit",
-        "no_riding"
+        "parking_hours"
       ],
-      "description": "Rule that applies inside a restriction polygon, which sits inside a zone."
+      "description": "no_parking: nobody may park inside the polygon; with a schedule, only during those hours. parking_hours: parking is allowed inside the polygon only during its schedule."
     },
     "IncidentCategory": {
       "type": "string",
@@ -285,10 +284,25 @@
         "from",
         "to"
       ],
-      "description": "Local time window when a restriction applies. Absent = always."
+      "description": "Days and local hours of a restriction, within one day: `to` is later than `from`."
     },
     "ZoneRestriction": {
       "type": "object",
+      "if": {
+        "properties": {
+          "type": {
+            "const": "parking_hours"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "required": [
+          "schedule"
+        ]
+      },
       "additionalProperties": false,
       "properties": {
         "restrictionId": {
@@ -305,13 +319,9 @@
           "$ref": "#/$defs/GeoJsonPolygon",
           "description": "Must lie inside the parent zone's geometry."
         },
-        "speedLimitKmh": {
-          "type": "integer",
-          "minimum": 1,
-          "description": "Required when type is speed_limit."
-        },
         "schedule": {
-          "$ref": "#/$defs/WeeklySchedule"
+          "$ref": "#/$defs/WeeklySchedule",
+          "description": "Required when type is parking_hours. Without it, no_parking applies always."
         }
       },
       "required": [
@@ -319,7 +329,7 @@
         "type",
         "geometry"
       ],
-      "description": "Inner area of a zone with its own rule."
+      "description": "Inner area of a zone with its own parking rule."
     },
     "EventMetadata": {
       "type": "object",

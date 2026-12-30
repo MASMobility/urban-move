@@ -4190,7 +4190,7 @@
           "restrictions",
           "version"
         ],
-        "description": "An area, never a single point. Rides end anywhere inside a parking zone except inside an active no_parking restriction.",
+        "description": "An area, never a single point. Rides end anywhere inside a parking zone except where a restriction forbids parking at that moment.",
         "properties": {
           "zoneId": {
             "type": "string"
@@ -5762,10 +5762,9 @@
         "type": "string",
         "enum": [
           "no_parking",
-          "speed_limit",
-          "no_riding"
+          "parking_hours"
         ],
-        "description": "Rule that applies inside a restriction polygon."
+        "description": "no_parking: nobody may park inside the polygon; with a schedule, only during those hours. parking_hours: parking is allowed inside the polygon only during its schedule."
       },
       "WeeklySchedule": {
         "type": "object",
@@ -5774,7 +5773,7 @@
           "from",
           "to"
         ],
-        "description": "Local time window when a restriction applies. Absent = always.",
+        "description": "Days and local hours of a restriction, within one day: `to` is later than `from`.",
         "properties": {
           "days": {
             "type": "array",
@@ -5811,12 +5810,27 @@
       },
       "ZoneRestriction": {
         "type": "object",
+        "if": {
+          "properties": {
+            "type": {
+              "const": "parking_hours"
+            }
+          },
+          "required": [
+            "type"
+          ]
+        },
+        "then": {
+          "required": [
+            "schedule"
+          ]
+        },
         "required": [
           "restrictionId",
           "type",
           "geometry"
         ],
-        "description": "Inner area of a zone with its own rule, e.g. no parking in front of a hospital entrance, or 10 km/h in a pedestrian street.",
+        "description": "Inner area of a zone with its own parking rule, e.g. no parking in front of a hospital entrance, or parking from 09:00 to 17:00 in a shopping street.",
         "properties": {
           "restrictionId": {
             "type": "string"
@@ -5831,13 +5845,9 @@
             "$ref": "#/components/schemas/GeoJsonPolygon",
             "description": "Must lie inside the parent zone's geometry."
           },
-          "speedLimitKmh": {
-            "type": "integer",
-            "minimum": 1,
-            "description": "Required when type is speed_limit."
-          },
           "schedule": {
-            "$ref": "#/components/schemas/WeeklySchedule"
+            "$ref": "#/components/schemas/WeeklySchedule",
+            "description": "Required when type is parking_hours. Without it, no_parking applies always."
           }
         }
       },
@@ -5866,10 +5876,11 @@
           },
           "canPark": {
             "type": "boolean",
-            "description": "Inside a parking zone and outside every active no_parking restriction."
+            "description": "Inside a parking zone, and no restriction forbids parking there now."
           },
           "activeRestrictions": {
             "type": "array",
+            "description": "Restrictions that forbid parking at that point now.",
             "items": {
               "$ref": "#/components/schemas/ZoneRestriction"
             }

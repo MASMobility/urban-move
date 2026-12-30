@@ -17,6 +17,9 @@
     <module>data-lake/architecture/curate-events</module>
     <module>data-lake/integration-tests</module>
     <module>data-marts/architecture/shared</module>
+    <module>data-marts/architecture/build-bookings-mart</module>
+    <module>data-marts/architecture/build-demand-mart</module>
+    <module>data-marts/architecture/build-zones-mart</module>
     <module>data-marts/architecture/build-maintenance-mart</module>
     <module>data-marts/architecture/build-relocation-mart</module>
     <module>quality-checks</module>
