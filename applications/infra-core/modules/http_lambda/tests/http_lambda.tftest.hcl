@@ -8,7 +8,7 @@ mock_provider "aws" {
 
 variables {
   function = {
-    name         = "urbanmove-test-dev-reservations-create"
+    name         = "urbanmove-dev-reservations-create"
     handler      = "com.urbanmove.reservations.CreateReservationHandler::handleRequest"
     package_file = "main.tf"
   }

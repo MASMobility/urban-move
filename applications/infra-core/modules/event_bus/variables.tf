@@ -1,5 +1,5 @@
 variable "name" {
-  description = "Full bus name, already prefixed (e.g. urbanmove-<owner>-dev-bus)."
+  description = "Full bus name, already prefixed (e.g. urbanmove-dev-bus)."
   type        = string
 }
 

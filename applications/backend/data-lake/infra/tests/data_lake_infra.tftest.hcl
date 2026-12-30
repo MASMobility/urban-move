@@ -43,7 +43,7 @@ mock_provider "aws" {
 
   mock_resource "aws_glue_catalog_database" {
     defaults = {
-      arn = "arn:aws:glue:us-east-1:000000000000:database/urbanmove_test_dev_lake"
+      arn = "arn:aws:glue:us-east-1:000000000000:database/urbanmove_dev_lake"
     }
   }
 
@@ -74,7 +74,7 @@ mock_provider "aws" {
 
   mock_data "aws_ssm_parameter" {
     defaults = {
-      insecure_value = "{\"name_prefix\":\"urbanmove-test-dev\",\"execution_role_arn\":null,\"event_bus_name\":\"bus\",\"event_bus_arn\":\"arn:aws:events:us-east-1:000000000000:event-bus/bus\",\"alarms_topic_arn\":\"arn:aws:sns:us-east-1:000000000000:alarms\",\"packages_bucket\":\"packages\"}"
+      insecure_value = "{\"name_prefix\":\"urbanmove-dev\",\"execution_role_arn\":null,\"event_bus_name\":\"bus\",\"event_bus_arn\":\"arn:aws:events:us-east-1:000000000000:event-bus/bus\",\"alarms_topic_arn\":\"arn:aws:sns:us-east-1:000000000000:alarms\",\"packages_bucket\":\"packages\"}"
     }
   }
 }
@@ -97,7 +97,7 @@ run "the_three_steps_of_the_lake_are_deployed" {
   }
 
   assert {
-    condition     = output.data_lake.database == "urbanmove_test_dev_lake"
+    condition     = output.data_lake.database == "urbanmove_dev_lake"
     error_message = "The names must come from the prefix that infra-core shares."
   }
 }

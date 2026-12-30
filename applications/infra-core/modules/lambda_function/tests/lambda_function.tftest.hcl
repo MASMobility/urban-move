@@ -7,7 +7,7 @@ mock_provider "aws" {
 }
 
 variables {
-  name         = "urbanmove-test-dev-fn"
+  name         = "urbanmove-dev-fn"
   handler      = "com.urbanmove.Example::handleRequest"
   package_file = "main.tf"
 }
@@ -25,7 +25,7 @@ run "creates_own_role_when_none_given" {
   }
 
   assert {
-    condition     = aws_cloudwatch_log_group.this.name == "/aws/lambda/urbanmove-test-dev-fn"
+    condition     = aws_cloudwatch_log_group.this.name == "/aws/lambda/urbanmove-dev-fn"
     error_message = "Log group name must follow the function name."
   }
 }
@@ -91,7 +91,7 @@ run "copies_every_log_line_when_log_archive_is_set" {
 
   variables {
     log_archive = {
-      firehose_arn = "arn:aws:firehose:us-east-1:000000000000:deliverystream/urbanmove-test-dev-logs"
+      firehose_arn = "arn:aws:firehose:us-east-1:000000000000:deliverystream/urbanmove-dev-logs"
       role_arn     = "arn:aws:iam::000000000000:role/LabRole"
     }
   }
@@ -102,7 +102,7 @@ run "copies_every_log_line_when_log_archive_is_set" {
   }
 
   assert {
-    condition     = aws_cloudwatch_log_subscription_filter.archive[0].destination_arn == "arn:aws:firehose:us-east-1:000000000000:deliverystream/urbanmove-test-dev-logs"
+    condition     = aws_cloudwatch_log_subscription_filter.archive[0].destination_arn == "arn:aws:firehose:us-east-1:000000000000:deliverystream/urbanmove-dev-logs"
     error_message = "The subscription filter must point at the given Firehose."
   }
 }

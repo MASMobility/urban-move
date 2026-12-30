@@ -34,7 +34,7 @@ local state of `bootstrap`. They are only needed to deploy. Create them again fr
 | A comment that explains a value | Give the value a name with a `local`. |
 | A comment that explains a reason | Check that the reason is in an ADR or a README, add it there if not, then delete it. |
 | A `TODO` or a task number (`TF-06`) | Delete it. Pending work belongs in `MEMORY.md` or Trello. |
-| A person's name in an example | Use a neutral one: `urbanmove-<owner>-dev-api`. |
+| A person's name in an example | Use a neutral one: `urbanmove-dev-api`. |
 | `description` in a variable or output | Keep it. It is Terraform's standard documentation, not a comment. Remove only names and task numbers. |
 
 Example, in `modules/outbox_pipe/main.tf`:

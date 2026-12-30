@@ -1,13 +1,3 @@
-variable "owner" {
-  description = "Short handle of the person deploying. Prefixes every resource name (ADR-0001)."
-  type        = string
-
-  validation {
-    condition     = can(regex("^[a-z0-9-]{2,16}$", var.owner))
-    error_message = "owner must be 2-16 lowercase letters, digits or hyphens."
-  }
-}
-
 variable "environment" {
   description = "Environment name, part of resource names and tags."
   type        = string
@@ -30,7 +20,7 @@ variable "log_retention_days" {
 }
 
 variable "secrets" {
-  description = "Secrets stored as SSM SecureString under /urbanmove/<owner>/<env>/<name>. Values also end up in the (private) state bucket."
+  description = "Secrets stored as SSM SecureString under /urbanmove/<env>/<name>. Values also end up in the (private) state bucket."
   type        = map(string)
   sensitive   = true
 }

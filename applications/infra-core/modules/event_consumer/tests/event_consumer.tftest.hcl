@@ -8,13 +8,13 @@ mock_provider "aws" {
 
 variables {
   function = {
-    name            = "urbanmove-test-dev-profiles-on-user-registered"
+    name            = "urbanmove-dev-profiles-on-user-registered"
     handler         = "com.urbanmove.profiles.CreateProfileOnRegistrationHandler::handleRequest"
     package_file    = "main.tf"
     timeout_seconds = 20
   }
-  queue_name     = "urbanmove-test-dev-profiles-events"
-  event_bus_name = "urbanmove-test-dev-bus"
+  queue_name     = "urbanmove-dev-profiles-events"
+  event_bus_name = "urbanmove-dev-bus"
   detail_types   = ["UserRegistered"]
 }
 

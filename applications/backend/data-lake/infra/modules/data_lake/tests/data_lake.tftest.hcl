@@ -1,7 +1,7 @@
 mock_provider "aws" {
   mock_resource "aws_glue_catalog_database" {
     defaults = {
-      arn = "arn:aws:glue:us-east-1:000000000000:database/urbanmove_test_dev_lake"
+      arn = "arn:aws:glue:us-east-1:000000000000:database/urbanmove_dev_lake"
     }
   }
 
@@ -13,9 +13,9 @@ mock_provider "aws" {
 }
 
 variables {
-  bucket_name    = "urbanmove-test-dev-datalake-000000000000"
-  database_name  = "urbanmove_test_dev_lake"
-  workgroup_name = "urbanmove-test-dev-lake"
+  bucket_name    = "urbanmove-dev-datalake-000000000000"
+  database_name  = "urbanmove_dev_lake"
+  workgroup_name = "urbanmove-dev-lake"
   event_types    = ["RideStarted", "RideFinished"]
   first_day      = "2026-12-01"
 }
@@ -118,8 +118,8 @@ run "query_permissions_name_the_exact_glue_resources" {
   assert {
     condition = jsonencode(output.catalog_arns) == jsonencode([
       "arn:aws:glue:us-east-1:000000000000:catalog",
-      "arn:aws:glue:us-east-1:000000000000:database/urbanmove_test_dev_lake",
-      "arn:aws:glue:us-east-1:000000000000:table/urbanmove_test_dev_lake/*",
+      "arn:aws:glue:us-east-1:000000000000:database/urbanmove_dev_lake",
+      "arn:aws:glue:us-east-1:000000000000:table/urbanmove_dev_lake/*",
     ])
     error_message = "Only this database and its tables may be reachable."
   }

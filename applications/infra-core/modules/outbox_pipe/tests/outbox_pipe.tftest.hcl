@@ -7,15 +7,15 @@ mock_provider "aws" {
 
   mock_resource "aws_iam_role" {
     defaults = {
-      arn = "arn:aws:iam::000000000000:role/urbanmove-test-dev-reservations-outbox"
+      arn = "arn:aws:iam::000000000000:role/urbanmove-dev-reservations-outbox"
     }
   }
 }
 
 variables {
-  name          = "urbanmove-test-dev-reservations-outbox"
-  stream_arn    = "arn:aws:dynamodb:us-east-1:000000000000:table/urbanmove-test-dev-reservations/stream/2026-01-01T00:00:00.000"
-  event_bus_arn = "arn:aws:events:us-east-1:000000000000:event-bus/urbanmove-test-dev-bus"
+  name          = "urbanmove-dev-reservations-outbox"
+  stream_arn    = "arn:aws:dynamodb:us-east-1:000000000000:table/urbanmove-dev-reservations/stream/2026-01-01T00:00:00.000"
+  event_bus_arn = "arn:aws:events:us-east-1:000000000000:event-bus/urbanmove-dev-bus"
   event_source  = "urbanmove.reservations"
 }
 
@@ -47,12 +47,12 @@ run "dlq_and_alarm" {
   command = plan
 
   assert {
-    condition     = aws_sqs_queue.dlq.name == "urbanmove-test-dev-reservations-outbox-dlq" && aws_sqs_queue.dlq.sqs_managed_sse_enabled
+    condition     = aws_sqs_queue.dlq.name == "urbanmove-dev-reservations-outbox-dlq" && aws_sqs_queue.dlq.sqs_managed_sse_enabled
     error_message = "DLQ must be <name>-dlq and encrypted."
   }
 
   assert {
-    condition     = aws_cloudwatch_metric_alarm.dlq.dimensions["QueueName"] == "urbanmove-test-dev-reservations-outbox-dlq"
+    condition     = aws_cloudwatch_metric_alarm.dlq.dimensions["QueueName"] == "urbanmove-dev-reservations-outbox-dlq"
     error_message = "Alarm must watch the DLQ."
   }
 }

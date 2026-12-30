@@ -55,7 +55,7 @@ applications/infra-core/
 environment. Another environment is a sibling of `envs/dev` with its own values.
 
 **How a component finds what is shared.** `stack/shared.tf` publishes the names of the bus, the alarms topic, the bucket of
-the jars and the execution role in one SSM parameter, `/urbanmove/<owner>/<env>/infra-core`. The module `shared_context`
+the jars and the execution role in one SSM parameter, `/urbanmove/<env>/infra-core`. The module `shared_context`
 reads it. No component reads the state of another one, and if `infra-core` is not deployed yet its `plan` stops because
 the parameter does not exist.
 
@@ -66,8 +66,8 @@ they need it, and destroys it afterwards (ADR-0001). So each person has **their 
 native locking (`use_lockfile`, Terraform >= 1.10, no DynamoDB table), named
 `urbanmove-tfstate-<owner>-<account id>` because bucket names are global across AWS. `bootstrap` keeps its own
 state in a local file: it creates that bucket, so it cannot store its state there. Resource names carry
-`urbanmove-<owner>-<env>` and every resource is tagged `Project`, `Owner`, `Environment`, `ManagedBy` and, in a component,
-`Component`.
+`urbanmove-<env>`, without the owner because each account has one copy, and every resource is tagged `Project`, `Owner`,
+`Environment`, `ManagedBy` and, in a component, `Component`.
 
 Run everything from the root of the repository, in Bash (Git Bash on Windows):
 
@@ -119,7 +119,7 @@ terraform -chdir="$core/bootstrap" destroy -var-file="$core/shared.tfvars"
 - **AWS Academy:** keep `lab_role_name = "LabRole"`; modules use it instead of creating roles. A new lab session
   may wipe the bucket: run the bootstrap again.
 - **Secrets:** pass them as `TF_VAR_secrets='{"name"="value"}'`; they become SSM `SecureString` parameters
-  under `/urbanmove/<owner>/<env>/`. Lambdas read them by name at runtime, so a secret never sits in code or in
+  under `/urbanmove/<env>/`. Lambdas read them by name at runtime, so a secret never sits in code or in
   an environment variable in plain text. The same path holds `name-prefix` (not secret), for other stacks and the
   frontend build. `backend.hcl`, `shared.tfvars` and `terraform.tfvars` are git-ignored.
 

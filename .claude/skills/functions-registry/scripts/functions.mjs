@@ -44,7 +44,7 @@ const TRIGGER_KEYS = {
 }
 
 // A Lambda and its IAM role allow 64 characters, and Terraform prefixes the name with
-// "urbanmove-<owner, up to 16>-<env, up to 4>-" (32 characters).
+// "urbanmove-<env>-", so 32 characters leave plenty of room for the environment.
 const MAX_NAME = 32
 const KEBAB = /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/
 const EVENT = /^[A-Z][A-Za-z0-9]+$/

@@ -8,12 +8,12 @@ mock_provider "aws" {
 
 variables {
   function = {
-    name         = "urbanmove-test-dev-validate-events"
+    name         = "urbanmove-dev-validate-events"
     handler      = "com.urbanmove.datalake.validate.adapters.in.ValidateEventsHandler::handleRequest"
     package_file = "main.tf"
   }
-  queue_name        = "urbanmove-test-dev-validate"
-  bucket_arn        = "arn:aws:s3:::urbanmove-test-dev-datalake-000000000000"
+  queue_name        = "urbanmove-dev-validate"
+  bucket_arn        = "arn:aws:s3:::urbanmove-dev-datalake-000000000000"
   bucket_account_id = "000000000000"
 }
 
@@ -30,7 +30,7 @@ run "only_this_bucket_can_write_to_the_queue" {
 
   assert {
     condition = { for c in data.aws_iam_policy_document.queue.statement[0].condition : c.variable => one(c.values) } == {
-      "aws:SourceArn"     = "arn:aws:s3:::urbanmove-test-dev-datalake-000000000000"
+      "aws:SourceArn"     = "arn:aws:s3:::urbanmove-dev-datalake-000000000000"
       "aws:SourceAccount" = "000000000000"
     }
     error_message = "Only the given bucket of the given account may send messages."

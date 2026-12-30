@@ -1,5 +1,5 @@
 variable "owner" {
-  description = "Short handle of the person deploying. Goes into every resource name so people do not collide in a shared account (ADR-0001)."
+  description = "Short handle of the person deploying. Part of the name of the state bucket and of the Owner tag (ADR-0001)."
   type        = string
 
   validation {

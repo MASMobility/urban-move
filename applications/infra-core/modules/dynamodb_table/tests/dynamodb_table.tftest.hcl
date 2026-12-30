@@ -7,7 +7,7 @@ mock_provider "aws" {
 }
 
 variables {
-  name                     = "urbanmove-test-dev-reservations"
+  name                     = "urbanmove-dev-reservations"
   hash_key                 = "vehicleId"
   attributes               = { vehicleId = "S", userId = "S" }
   global_secondary_indexes = [{ name = "by-user", hash_key = "userId" }]

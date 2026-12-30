@@ -57,6 +57,7 @@ How to write here (so merges do not clash):
 - 2026-12-24 (Sergio): per-service Terraform (ADR-0008): `applications/<service>/infrastructure/` declares its table and calls `platform/modules/microservice`; `stack/services.tf` composes them (one state); services without a folder use the generic module until theirs is created.
 - 2026-12-28 (Alejandra): `develop` merged into the TF-07 branch: `docs/` is `documents/`, specs go to `documents/specs/`, `devops/` comes in and the registry check refuses a handler outside `adapters.in`. This branch keeps its own folders (`applications/backend/{services,data-lake,data-marts}`, `applications/infra-core/`, one state per component), which are not the ones of ADR-0007: ADR-0008 now proposes them, with the single state it had before as an alternative, and the team must agree before merging into `develop`. The ADR about Athena is now 0009.
 - 2026-12-29 (Marcial): ADR-0008 accepted: one Terraform state per component replaces the single state. ADR-0007 now describes the folders `applications/backend/` and `applications/infra-core/`, and the code style is in `AGENTS.md` ("Code style").
+- 2026-12-30 (Alejandra): resource names are `urbanmove-<env>-...` and the SSM path is `/urbanmove/<env>/`, without the owner (ADR-0001): each person has their own account, so it separated nothing. The owner stays in the `Owner` tag and in the name of the state bucket. `dev` is still the only environment.
 
 ## Pitfalls and lessons
 - 2026-10-24 (Marcial): OpenCode silently skips markdown agents with invalid frontmatter; define agents in `opencode.jsonc`, not in `.opencode/agents/`.
@@ -74,6 +75,7 @@ How to write here (so merges do not clash):
 - 2026-12-13 (Alejandra): `skip_requesting_account_id = true` in the provider breaks Glue (empty catalog id and ARNs without account). Version 6 of the provider fails on the emulator with `lookup 000000000000.127.0.0.1: no such host`.
 - 2026-12-28 (Alejandra): before pulling the split of the Terraform (ADR-0008), **run `terraform destroy` with the old code** if you have UrbanMove deployed: the tables and the lake leave the state of `envs/dev`, and the new code would delete them from there while each `infra/` tries to create them again.
 - 2026-12-28 (Alejandra): git does not move ignored files. After pulling, copy the `terraform.tfstate` of `bootstrap` from `infrastructure/bootstrap/` to `applications/infra-core/bootstrap/` (without it, `bootstrap` tries to create your bucket again), create `shared.tfvars` and `backend.hcl` in `applications/infra-core/` from their `.example`, and delete the old `backend/` and `infrastructure/`. Do not reuse the old `backend.hcl`: its `key` would send every component to the same state.
+- 2026-12-30 (Alejandra): before pulling the new names (`urbanmove-<env>`), **run `terraform destroy` with the old code** if you have UrbanMove deployed: changing the prefix makes Terraform delete and create every resource again, with its data.
 
 ## Next steps
 - 2026-10-24 (Marcial): share the infrastructure sketch to compare it with `functions.json`.

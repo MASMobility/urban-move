@@ -148,9 +148,9 @@ credentials exported:
 keytool -importcert -noprompt -alias emulator -file <ca.pem> -keystore <truststore.p12> -storetype PKCS12 -storepass changeit
 export JAVA_TOOL_OPTIONS="-Djavax.net.ssl.trustStore=<truststore.p12> -Djavax.net.ssl.trustStorePassword=changeit"
 
-export LAKE_PREFIX=urbanmove-<owner>-dev
+export LAKE_PREFIX=urbanmove-dev
 export BUCKET_DATALAKE=$LAKE_PREFIX-datalake-000000000000
-export LAKE_DATABASE=urbanmove_<owner>_dev_lake ATHENA_WORKGROUP=$LAKE_PREFIX-lake
+export LAKE_DATABASE=urbanmove_dev_lake ATHENA_WORKGROUP=$LAKE_PREFIX-lake
 export CURATE_MIN_NEW_EVENTS=1 CURATE_MAX_AGE_MINUTES=15
 ./mvnw -pl data-lake/integration-tests -am test -Dtest=LakePipelineIT -Dsurefire.failIfNoSpecifiedTests=false
 ```
@@ -161,7 +161,7 @@ export CURATE_MIN_NEW_EVENTS=1 CURATE_MAX_AGE_MINUTES=15
 the SQL), call it with a window of up to 31 days, both included:
 
 ```bash
-aws lambda invoke --function-name urbanmove-<owner>-dev-curate-events:live \
+aws lambda invoke --function-name urbanmove-dev-curate-events:live \
   --cli-binary-format raw-in-base64-out --cli-read-timeout 660 \
   --payload '{"from": "2026-12-01", "to": "2026-12-07"}' rebuilt.json
 ```

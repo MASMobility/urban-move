@@ -1,7 +1,7 @@
 locals {
-  name_prefix = "urbanmove-${var.owner}-${var.environment}"
+  name_prefix = "urbanmove-${var.environment}"
 
-  ssm_prefix = "/urbanmove/${var.owner}/${var.environment}"
+  ssm_prefix = "/urbanmove/${var.environment}"
 }
 
 data "aws_iam_role" "lab" {
