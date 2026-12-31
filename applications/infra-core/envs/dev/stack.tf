@@ -22,4 +22,5 @@ module "urbanmove" {
   bus_archive_retention_days = 7
   cors_allow_origins         = ["http://localhost:4321"]
   api_throttling             = { rate_limit = 50, burst_limit = 100 }
+  dashboard                  = var.target == "aws"
 }

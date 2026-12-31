@@ -1,0 +1,8 @@
+mutation PublishVehicleActivity($eventId: ID!, $eventType: String!, $occurredAt: AWSDateTime!, $vehicleId: ID!) {
+  publishVehicleActivity(eventId: $eventId, eventType: $eventType, occurredAt: $occurredAt, vehicleId: $vehicleId) {
+    eventId
+    eventType
+    occurredAt
+    vehicleId
+  }
+}

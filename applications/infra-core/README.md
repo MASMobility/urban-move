@@ -32,7 +32,7 @@ Two things to keep in mind:
 | Folder | What it creates | State file |
 | --- | --- | --- |
 | `infra-core/bootstrap/` | The S3 bucket that keeps the other states. Once per person. | local, in the folder |
-| `infra-core/envs/dev/` | What is shared: bus, HTTP API, Cognito user pool, alarms topic, secrets and the bucket of the jars. | `dev/terraform.tfstate` |
+| `infra-core/envs/dev/` | What is shared: bus, HTTP API, Cognito user pool, AppSync API of the dashboard (only on AWS), alarms topic, secrets and the bucket of the jars. | `dev/terraform.tfstate` |
 | `backend/data-lake/infra/` | The lake (bucket, catalog, Athena workgroup) and its three Lambdas. | `dev/data-lake.tfstate` |
 | `backend/services/<service>/infra/` | The table of the service, if it has one, its Pipe to the bus and its Lambdas. Today `identity`, `reservations`, `maintenance-orders` and `relocation-orders`. | `dev/<service>.tfstate` |
 
@@ -143,6 +143,7 @@ Academy, or leave it null and the module creates a least-privilege role (logs + 
 | `object_consumer` | `queue_consumer` whose queue accepts messages only from one S3 bucket. The bucket notification is in `data-lake/infra`, because a bucket can only have one. | `s3` |
 | `scheduled_lambda` | Scheduled rule on the default bus -> Lambda, with an alarm when a run fails in its 3 attempts. Rules need no IAM role, so it works in Academy. | `schedule` |
 | `http_api` | The single HTTP API: `$default` stage with auto-deploy, stage-wide and per-route throttling, JSON access logs, CORS, Cognito JWT authorizer and the device-key Lambda authorizer. | `authorizer` |
+| `dashboard` | AppSync GraphQL API of the dashboard: Cognito groups `staff` and `admin`, queries answered by the HTTP API, and a rule that publishes the vehicle events of the bus to the open subscriptions, with an alarm. | - |
 | `user_pool` | Cognito user pool: email sign-up, mandatory TOTP MFA, the groups `users`, `staff` and `admin`, the attributes `custom:notificationsEnabled` and `custom:pushEndpoint` (they can never be renamed or removed), and the app client (ADR-0004). | - |
 | `dynamodb_table` | On-demand table, PITR, encryption, optional stream (outbox, TF-06) and TTL. | - |
 | `outbox_pipe` | EventBridge Pipe from a table's stream to the bus: forwards only the event items, those that carry `outbox` (see `documents/data-model.md`), with an encrypted DLQ (14 days, because the stream keeps a record only 24 h), its alarm and a least-privilege role (or `LabRole`). | - |
@@ -162,6 +163,11 @@ The data lake has a module of its own, `applications/backend/data-lake/infra/mod
 bucket (encrypted, private, HTTPS only, versioned, with expiry of query results and replaced files), Glue database with
 `trusted_events` and `curated_events`, and an Athena workgroup with a limit of GB per query. Reasons:
 [ADR-0009](../../documents/adr/0009-use-athena-instead-of-glue-jobs.md).
+
+**Dashboard.** `stack/dashboard.tf` creates it when `dashboard` is on, which `envs/dev` does with `target = "aws"`. The path of
+an event is bus, rule, mutation, open screens, without any Lambda. `modules/dashboard/activity.tf` lists the events
+that are shown. Its queries fail until the Lambdas of Operational analytics exist; the live events do not need them.
+`terraform output dashboard_graphql_url` gives the URL. Reasons: [ADR-0005](../../documents/adr/0005-one-http-api-with-device-authorizer.md).
 
 **Bus and consumers (TF-05).** `stack` creates the bus and an SNS topic `<prefix>-alarms` (optional email
 subscription, `alarm_email`) that every DLQ alarm notifies. `registry_functions` creates one `event_consumer` per `implemented`

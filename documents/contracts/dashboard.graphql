@@ -1,0 +1,77 @@
+type Query {
+  kpis(from: AWSDateTime, to: AWSDateTime): Kpis
+    @aws_cognito_user_pools(cognito_groups: ["staff", "admin"])
+  fleetHealth: FleetHealth
+    @aws_cognito_user_pools(cognito_groups: ["staff", "admin"])
+  zoneBalance(state: BalanceState, vehicleType: VehicleType): [ZoneBalance!]
+    @aws_cognito_user_pools(cognito_groups: ["staff", "admin"])
+}
+
+type Mutation {
+  publishVehicleActivity(eventId: ID!, eventType: String!, occurredAt: AWSDateTime!, vehicleId: ID!): VehicleActivity
+    @aws_iam
+}
+
+type Subscription {
+  onVehicleActivity(vehicleId: ID): VehicleActivity
+    @aws_subscribe(mutations: ["publishVehicleActivity"])
+    @aws_cognito_user_pools(cognito_groups: ["staff", "admin"])
+}
+
+type VehicleActivity @aws_iam @aws_cognito_user_pools {
+  eventId: ID!
+  eventType: String!
+  occurredAt: AWSDateTime!
+  vehicleId: ID!
+}
+
+type Kpis {
+  from: AWSDateTime
+  to: AWSDateTime
+  rides: Int
+  activeUsers: Int
+  reservationConversionPct: Float
+  fleetAvailabilityPct: Float
+  occupancyPct: Float
+  avgRideDurationMin: Float
+  vehiclesInMaintenance: Int
+  openRelocationOrders: Int
+  revenue: Money
+}
+
+type Money {
+  amount: Float!
+  currency: String!
+}
+
+type FleetHealth {
+  total: Int
+  byStatus: [StatusCount!]
+  lowBattery: Int
+  avgKmSinceMaintenance: Float
+}
+
+type StatusCount {
+  status: String!
+  vehicles: Int!
+}
+
+type ZoneBalance {
+  zoneId: ID!
+  state: BalanceState!
+  availableVehicles: Int!
+  expectedDemand: Int!
+  difference: Int
+}
+
+enum BalanceState {
+  surplus
+  balanced
+  shortage
+}
+
+enum VehicleType {
+  scooter
+  bike
+  ebike
+}

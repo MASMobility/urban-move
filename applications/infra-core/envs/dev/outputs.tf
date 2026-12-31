@@ -37,3 +37,8 @@ output "alarms_topic_arn" {
   description = "SNS topic notified by the DLQ alarms."
   value       = module.urbanmove.alarms_topic_arn
 }
+
+output "dashboard_graphql_url" {
+  description = "GraphQL URL of the dashboard, or null when it is not deployed."
+  value       = module.urbanmove.dashboard_graphql_url
+}

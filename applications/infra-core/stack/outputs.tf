@@ -37,3 +37,8 @@ output "alarms_topic_arn" {
   description = "SNS topic notified by the DLQ alarms."
   value       = aws_sns_topic.alarms.arn
 }
+
+output "dashboard_graphql_url" {
+  description = "GraphQL URL of the dashboard, or null when it is not deployed."
+  value       = one(module.dashboard[*].graphql_url)
+}

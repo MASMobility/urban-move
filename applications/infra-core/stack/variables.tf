@@ -48,3 +48,8 @@ variable "alarm_email" {
   type        = string
   nullable    = true
 }
+
+variable "dashboard" {
+  description = "Create the AppSync API of the dashboard (ADR-0005)."
+  type        = bool
+}

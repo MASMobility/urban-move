@@ -11,6 +11,13 @@ mock_provider "aws" {
     }
   }
 
+  mock_resource "aws_appsync_graphql_api" {
+    defaults = {
+      arn  = "arn:aws:appsync:us-east-1:000000000000:apis/api1"
+      uris = { GRAPHQL = "https://endpoint1.appsync-api.us-east-1.amazonaws.com/graphql" }
+    }
+  }
+
   mock_data "aws_region" {
     defaults = {
       name = "us-east-1"
@@ -95,6 +102,7 @@ variables {
   api_throttling             = { rate_limit = 50, burst_limit = 100 }
   bus_archive_retention_days = 7
   alarm_email                = null
+  dashboard                  = true
 }
 
 run "every_component_finds_what_infra_core_shares" {
@@ -120,6 +128,19 @@ run "the_api_checks_the_tokens_of_cognito" {
   assert {
     condition     = module.api.jwt_authorizer_id != null
     error_message = "Without the authorizer, the routes that need a token cannot be created."
+  }
+}
+
+run "the_dashboard_can_be_left_out" {
+  command = apply
+
+  variables {
+    dashboard = false
+  }
+
+  assert {
+    condition     = output.dashboard_graphql_url == null
+    error_message = "AWS Emulator deploys everything except the dashboard."
   }
 }
 

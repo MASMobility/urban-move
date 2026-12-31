@@ -5,6 +5,7 @@ workspace "UrbanMove" "Shared bicycles and scooters, 100% serverless on AWS" {
             clientApps = container "Client apps" "Users, staff and dashboard" "Astro" "Planned"
             cognito = container "User pool" "Signs people in and issues the tokens (TF-03)" "Amazon Cognito" "Cognito"
             api = container "HTTP API" "Single entry point. It has no routes yet" "API Gateway" "API Gateway"
+            dashboard = container "Dashboard" "Vehicle events as they happen, and the totals of the dashboard in one request" "AWS AppSync, GraphQL"
             bus = container "Event bus" "Domain events, kept 7 days to replay them" "EventBridge" "EventBridge"
 
             identity = container "Identity" "Sign-up, login with MFA and roles, on top of the user pool" "Java 21, Lambda" "Planned,Lambda"
@@ -33,6 +34,10 @@ workspace "UrbanMove" "Shared bicycles and scooters, 100% serverless on AWS" {
 
         clientApps -> api "Calls" "HTTPS" "Planned"
         api -> cognito "Checks tokens" "JWT"
+        clientApps -> dashboard "Listens and queries (dashboard only)" "GraphQL, WebSocket" "Planned"
+        dashboard -> cognito "Checks tokens and groups" "JWT"
+        dashboard -> api "Reads the totals" "HTTPS"
+        bus -> dashboard "Sends each vehicle event" "EventBridge rule"
         api -> identity "Invokes" "" "Planned"
         identity -> cognito "Signs people in" "" "Planned"
         api -> reservations "Invokes" "" "Planned"
@@ -84,6 +89,7 @@ workspace "UrbanMove" "Shared bicycles and scooters, 100% serverless on AWS" {
                 deploymentNode "infra-core/envs/dev" "" "Terraform, state dev/terraform.tfstate" {
                     containerInstance api
                     containerInstance bus
+                    containerInstance dashboard
                     infrastructureNode "Parameters" "Secrets, and the shared names that every other infra/ reads" "SSM Parameter Store" "Systems Manager"
                     infrastructureNode "Jars bucket" "The code of every Lambda" "Amazon S3" "S3"
                     infrastructureNode "Alarms topic" "Told when a message reaches a DLQ" "Amazon SNS" "SNS"
