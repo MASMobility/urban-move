@@ -74,7 +74,7 @@ mock_provider "aws" {
 
   mock_data "aws_ssm_parameter" {
     defaults = {
-      insecure_value = "{\"name_prefix\":\"urbanmove-dev\",\"execution_role_arn\":null,\"event_bus_name\":\"bus\",\"event_bus_arn\":\"arn:aws:events:us-east-1:000000000000:event-bus/bus\",\"alarms_topic_arn\":\"arn:aws:sns:us-east-1:000000000000:alarms\",\"packages_bucket\":\"packages\",\"user_pool_id\":\"us-east-1_Test12345\",\"user_pool_arn\":\"arn:aws:cognito-idp:us-east-1:000000000000:userpool/us-east-1_Test12345\",\"user_pool_client_id\":\"client\"}"
+      insecure_value = "{\"name_prefix\":\"urbanmove-dev\",\"execution_role_arn\":null,\"event_bus_name\":\"bus\",\"event_bus_arn\":\"arn:aws:events:us-east-1:000000000000:event-bus/bus\",\"alarms_topic_arn\":\"arn:aws:sns:us-east-1:000000000000:alarms\",\"packages_bucket\":\"packages\",\"api_id\":\"abc123\",\"api_execution_arn\":\"arn:aws:execute-api:us-east-1:000000000000:abc123\",\"jwt_authorizer_id\":\"jwt1\",\"user_pool_id\":\"us-east-1_Test12345\",\"user_pool_arn\":\"arn:aws:cognito-idp:us-east-1:000000000000:userpool/us-east-1_Test12345\",\"user_pool_client_id\":\"client\"}"
     }
   }
 }

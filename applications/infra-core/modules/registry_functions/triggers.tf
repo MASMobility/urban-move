@@ -9,6 +9,7 @@ locals {
 
   object_consumers = { for name, f in local.own_functions : name => f if f.trigger.type == "s3" }
   scheduled        = { for name, f in local.own_functions : name => f if f.trigger.type == "schedule" }
+  routes           = { for name, f in local.own_functions : name => f if f.trigger.type == "http" }
   invoked          = { for name, f in local.own_functions : name => f if f.trigger.type == "invoke" }
 }
 
@@ -56,6 +57,22 @@ module "scheduled" {
   log_retention_days  = var.log_retention_days
   alarm_actions       = [var.context.alarms_topic_arn]
   tags                = var.tags
+}
+
+module "route" {
+  source   = "../http_lambda"
+  for_each = local.routes
+
+  function           = local.functions[each.key]
+  api_id             = var.context.api_id
+  api_execution_arn  = var.context.api_execution_arn
+  route_key          = "${each.value.trigger.method} ${each.value.trigger.path}"
+  authorization_type = local.route_access[each.key].authorization_type
+  authorizer_id      = local.route_access[each.key].authorizer_id
+  allowed_roles      = local.route_access[each.key].allowed_roles
+  role_arn           = var.context.execution_role_arn
+  log_retention_days = var.log_retention_days
+  tags               = var.tags
 }
 
 module "invoked" {

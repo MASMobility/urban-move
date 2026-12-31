@@ -107,3 +107,12 @@ run "every_component_finds_what_infra_core_shares" {
     error_message = "Everything that modules/shared_context reads must be in the parameter."
   }
 }
+
+run "the_api_checks_the_tokens_of_cognito" {
+  command = apply
+
+  assert {
+    condition     = module.api.jwt_authorizer_id != null
+    error_message = "Without the authorizer, the routes that need a token cannot be created."
+  }
+}

@@ -1,8 +1,10 @@
 locals {
   backend = "${path.module}/../../../backend"
 
+  registry = jsondecode(file("${local.backend}/functions.json")).functions
+
   implemented_functions = {
-    for f in jsondecode(file("${local.backend}/functions.json")).functions :
+    for f in local.registry :
     f.name => f if try(f.status, "implemented") == "implemented"
   }
 

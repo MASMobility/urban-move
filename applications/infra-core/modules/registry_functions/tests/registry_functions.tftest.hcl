@@ -85,6 +85,9 @@ variables {
     event_bus_arn      = "arn:aws:events:us-east-1:000000000000:event-bus/urbanmove-dev-bus"
     alarms_topic_arn   = "arn:aws:sns:us-east-1:000000000000:alarms"
     packages_bucket    = "packages"
+    api_id             = "abc123"
+    api_execution_arn  = "arn:aws:execute-api:us-east-1:000000000000:abc123"
+    jwt_authorizer_id  = "jwt1"
   }
   data_lake = {
     bucket_name           = "lake"
@@ -131,6 +134,30 @@ run "only_the_functions_of_the_folder_are_deployed" {
   assert {
     condition     = !contains(keys(local.own_functions), "ingest-events")
     error_message = "The data lake is another component."
+  }
+}
+
+run "only_the_public_routes_of_the_contract_work_without_a_token" {
+  command = plan
+
+  assert {
+    condition = toset([
+      for name, f in local.registered_routes : "${f.trigger.method} ${f.trigger.path}"
+      if local.route_access[name].authorization_type == "NONE"
+      ]) == toset(flatten([
+        for path, methods in jsondecode(file("../../../../documents/contracts/api.json")).paths : [
+          for method, operation in methods : "${upper(method)} ${path}" if try(join(",", operation["x-roles"]), "") == "public"
+        ]
+    ]))
+    error_message = "A route is open only when api.json says so."
+  }
+
+  assert {
+    condition = alltrue([
+      for access in values(local.route_access) : access.authorizer_id == "jwt1" && length(access.allowed_roles) > 0
+      if access.authorization_type != "NONE"
+    ])
+    error_message = "Every other route checks the token and tells its Lambda which roles may enter."
   }
 }
 

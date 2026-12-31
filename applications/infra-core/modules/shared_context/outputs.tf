@@ -33,6 +33,21 @@ output "packages_bucket" {
   value       = local.infra_core.packages_bucket
 }
 
+output "api_id" {
+  description = "Id of the HTTP API that receives the routes of every component."
+  value       = local.infra_core.api_id
+}
+
+output "api_execution_arn" {
+  description = "Execution ARN of the HTTP API, to let it invoke each Lambda."
+  value       = local.infra_core.api_execution_arn
+}
+
+output "jwt_authorizer_id" {
+  description = "Authorizer that checks the Cognito tokens on every route that is not public."
+  value       = local.infra_core.jwt_authorizer_id
+}
+
 output "user_pool_id" {
   description = "Id of the Cognito user pool."
   value       = local.infra_core.user_pool_id

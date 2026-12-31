@@ -55,7 +55,7 @@ applications/infra-core/
 environment. Another environment is a sibling of `envs/dev` with its own values.
 
 **How a component finds what is shared.** `stack/shared.tf` publishes the names of the bus, the alarms topic, the bucket of
-the jars and the execution role, and the ids of the user pool, in one SSM parameter, `/urbanmove/<env>/infra-core`. The module `shared_context`
+the jars and the execution role, and the ids of the API and the user pool, in one SSM parameter, `/urbanmove/<env>/infra-core`. The module `shared_context`
 reads it. No component reads the state of another one, and if `infra-core` is not deployed yet its `plan` stops because
 the parameter does not exist.
 
@@ -144,8 +144,8 @@ Academy, or leave it null and the module creates a least-privilege role (logs + 
 | `dynamodb_table` | On-demand table, PITR, encryption, optional stream (outbox, TF-06) and TTL. | - |
 | `outbox_pipe` | EventBridge Pipe from a table's stream to the bus: forwards only the event items, those that carry `outbox` (see `documents/data-model.md`), with an encrypted DLQ (14 days, because the stream keeps a record only 24 h), its alarm and a least-privilege role (or `LabRole`). | - |
 | `service_table` | `dynamodb_table` + `outbox_pipe`: the table of a service with TTL on `ttl`, the stream `NEW_IMAGE` and its Pipe to the bus. | - |
-| `registry_functions` | Every `implemented` Lambda of one folder of the backend, with its jar, permissions and trigger, read from `functions.json`. Each `infra/` calls it once. | `sqs`, `s3`, `schedule`, `invoke` |
-| `shared_context` | Nothing: it reads what `infra-core` published (bus, alarms, role, bucket of the jars, user pool). | - |
+| `registry_functions` | Every `implemented` Lambda of one folder of the backend, with its jar, permissions and trigger, read from `functions.json`. Each `infra/` calls it once. | `http`, `sqs`, `s3`, `schedule`, `invoke` |
+| `shared_context` | Nothing: it reads what `infra-core` published (bus, alarms, role, bucket of the jars, API, user pool). | - |
 | `mart_builder` | `dynamodb_table` (mart) + `event_consumer` whose Lambda may only write that mart (`MART_TABLE`). | `sqs` |
 
 **Device API key (TF-04).** HTTP APIs have no API keys or usage plans (those exist only in REST APIs), so the
@@ -187,9 +187,10 @@ version on every deployment, the alias `live` points to it, and every trigger an
 bare function. `snap_start` is on when `target = "aws"` and off on AWS Emulator, where it has not been checked. It has
 no extra cost for Java. A new trigger must use `alias_arn` (or `invoke_arn`) and, in its permission, `alias_name`.
 
-**Wired today: `sqs`, `s3`, `schedule` and `invoke`.** `registry_functions` ignores an `implemented` function with any other
-trigger, and the mart builders. Wire its trigger before marking the first HTTP function as `implemented`; `stack/shared.tf` must
-then publish the id of the API too.
+**Wired today: `http`, `sqs`, `s3`, `schedule` and `invoke`.** `registry_functions` ignores an `implemented` function with any
+other trigger, and the mart builders. An `http` function gets its route from its `trigger`, and `routes.tf` decides who
+enters from its `auth`: `public` needs no token, and any other value goes through the Cognito authorizer and reaches the
+Lambda as `ALLOWED_ROLES`. A test compares the public routes with `documents/contracts/api.json`.
 
 Not covered yet, on purpose: the `kinesis` trigger and the `Kinesis-PutRecord`
 route with the telemetry of the lake (TF-09/TF-10), the `cognito` trigger (TF-03), the `scheduler` trigger (one schedule per reservation, created

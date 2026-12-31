@@ -13,6 +13,9 @@ variable "context" {
     event_bus_arn      = string
     alarms_topic_arn   = string
     packages_bucket    = string
+    api_id             = string
+    api_execution_arn  = string
+    jwt_authorizer_id  = string
   })
 }
 

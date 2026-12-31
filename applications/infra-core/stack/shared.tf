@@ -9,6 +9,9 @@ resource "aws_ssm_parameter" "infra_core" {
     event_bus_arn       = module.bus.arn
     alarms_topic_arn    = aws_sns_topic.alarms.arn
     packages_bucket     = aws_s3_bucket.packages.id
+    api_id              = module.api.api_id
+    api_execution_arn   = module.api.execution_arn
+    jwt_authorizer_id   = module.api.jwt_authorizer_id
     user_pool_id        = module.users.id
     user_pool_arn       = module.users.arn
     user_pool_client_id = module.users.client_id
