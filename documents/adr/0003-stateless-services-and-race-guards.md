@@ -2,7 +2,7 @@
 
 - **Status:** Accepted. The change of 2026-12-30 (five tables instead of three, and no fast marts) waits for the team, together with the technology of the marts
 - **Date:** 2026-12-08
-- **Last changed:** 2026-12-30
+- **Last changed:** 2026-12-31
 - **Related:** [ADR-0004](0004-cognito-for-authentication.md), [ADR-0006](0006-outbox-event-carried-in-the-item.md), [the marts](../../applications/backend/data-marts/README.md) (what each one holds and its technology)
 
 Every service runs on Lambda and is stateless by default. Only five services own a table. **Reservations**, **Maintenance orders** and **Relocation orders** must refuse a competing action at the moment it happens, which takes a conditional write, and each guards its own race with it. **Availability** and **Rides** must answer with what is true now, and a mart, built from the data lake, arrives too late. When two services act on the same vehicle within the same second, the conflict is detected from events and fixed afterwards. The data lake holds the complete history; marts are views of it that can always be rebuilt.
@@ -58,7 +58,7 @@ Data is stored in two kinds of place, and there is no third one:
 | Relocation orders | DynamoDB | Open orders | Two crews never accept the same order. |
 | Availability | DynamoDB | One item per vehicle: status, zone and position, kept from events | It answers "what can be reserved now", which cannot wait for the lake. It decides only staff withdrawals; the other changes are decided by their owners, so it does not mix their work. |
 | Rides | DynamoDB | Open rides, and a copy of the zones kept from events | A ride can finish before the lake knows that it started. rideId derives from reservationId, so a repeated start is the same ride. Duplicate finishes carry the same rideId and consumers keep the first. The cost is preliminary, so no money moves twice. |
-| Telemetry | To decide with Kinesis | Kinesis to S3 | Each reading is judged with the previous one and the open ride, which cannot wait for the lake. It will probably need its own table. |
+| Telemetry | No | Each reading is an event, and the data lake keeps it ([ADR-0010](0010-use-sqs-instead-of-kinesis-for-telemetry.md)) | One reading is enough to know that a battery is low, and a repeated warning has the same id. |
 | Inventory | No | Fleet mart | Retiring is an idempotent event. |
 | Acquisitions | No | Events | vehicleId and eventId derive from the serial number, so a retry produces the same event. |
 | Zones | No | Zones mart, read through a cache | Admin edits are events. Zones change rarely, so a simultaneous edit is last-write-wins and an edit may take minutes to appear. |

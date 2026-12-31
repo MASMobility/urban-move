@@ -11,8 +11,8 @@
 
 We must decide where the code of each microservice runs. A **handler** is the Java class and method that runs
 one entry point. It is not the same as an endpoint: many handlers are triggered by a queue, a schedule, a file in
-S3 or API Gateway as an authorizer. The registry has 94 handlers: 71 with an HTTP route, 12 that consume a queue,
-4 scheduled, 2 on Kinesis, 2 on S3, 1 Cognito trigger, 1 authorizer and 1 invoked by another service.
+S3 or API Gateway as an authorizer. The registry has 96 handlers: 71 with an HTTP route, 9 that consume a queue,
+8 invoked by another function, 4 scheduled, 1 on S3, 1 Cognito trigger, 1 authorizer and 1 started by EventBridge Scheduler.
 
 The assignment shapes the choice:
 

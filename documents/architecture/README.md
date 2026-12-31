@@ -10,6 +10,7 @@ The diagrams of UrbanMove are written as text in [workspace.dsl](workspace.dsl),
 | --- | --- |
 | `Deployment` | What each Terraform folder creates in the AWS account of one person ([ADR-0008](../adr/0008-give-each-component-its-own-terraform.md)). How to deploy it: [infra-core](../../applications/infra-core/README.md). |
 | `DataLake` | The path of an event from the bus to `curated/`. The reason for each step: [ADR-0009](../adr/0009-use-athena-instead-of-glue-jobs.md). |
+| `Telemetry` | The path of a reading, from the vehicle to `curated/`. The reason for each step: [ADR-0010](../adr/0010-use-sqs-instead-of-kinesis-for-telemetry.md). |
 | `DataMarts` | How the marts are built from `curated/`, and the technology of each one. The reason for each: [README of the marts](../../applications/backend/data-marts/README.md). |
 
 **A solid line is in the code; a dashed one is planned.** Solid does not mean that it is running: each person deploys
@@ -48,5 +49,5 @@ and belong to AWS.
 
 - The views that the assignment asks for (§4.2): context, containers, components of two critical services, and the
   sequences of a reservation, the start of a ride, a maintenance withdrawal and a relocation.
-- Telemetry (Kinesis and Firehose) and the EventBridge Scheduler of reservations, when their tasks are done.
+- The EventBridge Scheduler of reservations, when its task is done.
 - Which services read each mart. The list is already in `functions.json`; the views of §4.2 will draw it.

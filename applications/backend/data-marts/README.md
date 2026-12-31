@@ -284,7 +284,7 @@ These facts are in the lake but in no mart. They are left out for now:
 | Missing | What it would give | Where it would go |
 | --- | --- | --- |
 | The exact reason of a retirement (`stolen`, `sold`, `end_of_life`, `irreparable`) | The exact number of stolen vehicles. Without it, the one that nobody reported as missing is not counted | Fleet |
-| Battery warnings and anomalies | Predicting breakdowns; kilometres and battery level also wait for the telemetry | Maintenance |
+| Battery warnings and anomalies | Predicting breakdowns; kilometres and battery level are in `curated_telemetry`, and no mart reads them yet | Maintenance |
 
 A prediction also needs weeks of history with realistic patterns, so the simulated data must have them: rush hours, weekends and zones that
 behave differently.
@@ -371,6 +371,6 @@ aws lambda invoke --function-name urbanmove-dev-curate-events:live \
 - **Reading Rides together with other marts.** A function that uses Neptune runs in its private network, whose only way out is Athena, so it
   cannot reach DynamoDB or Aurora. `relocation-orders-find-hotspots`, `analytics-get-kpis` and three more need it: open those ways out
   (VPC endpoints), or let one small function read Neptune for the others.
-- **Position, kilometres and battery level of each vehicle**, with the telemetry: they do not reach the lake yet.
+- **Position, kilometres and battery level of each vehicle**: they are in `curated_telemetry`, and no mart reads them yet.
 - **Read-only users in Aurora** for the services that will read Fleet. Today only its builder connects, as the owner.
 - **`api.json`** names the old marts in `x-reads-marts`.

@@ -4,6 +4,7 @@ workspace "UrbanMove" "Shared bicycles and scooters, 100% serverless on AWS" {
         urbanmove = softwareSystem "UrbanMove" "Reservations, rides, maintenance and analytics" {
             clientApps = container "Client apps" "Users, staff and dashboard" "Astro" "Planned"
             cognito = container "User pool" "Signs people in and issues the tokens (TF-03)" "Amazon Cognito" "Planned,Cognito"
+            vehicles = container "Vehicles" "Bicycles and scooters that send their readings" "Device" "Planned"
             api = container "HTTP API" "Single entry point. It has no routes yet" "API Gateway" "API Gateway"
             bus = container "Event bus" "Domain events, kept 7 days to replay them" "EventBridge" "EventBridge"
 
@@ -22,6 +23,9 @@ workspace "UrbanMove" "Shared bicycles and scooters, 100% serverless on AWS" {
             ingestEvents = container "ingest-events" "Groups events into files, without judging them" "Java 21, Lambda" "Lambda"
             validateEvents = container "validate-events" "Checks each event against its contract" "Java 21, Lambda" "Lambda"
             curateEvents = container "curate-events" "Every 5 minutes, rebuilds the days with enough new events" "Java 21, Lambda" "Lambda"
+            telemetry = container "Telemetry" "Publishes each reading as an event, and warns of a low battery" "Java 21, Lambda" "Lambda"
+            readingsQueue = container "Telemetry queue" "Packages of readings, for 24 hours at most, with a DLQ" "Amazon SQS" "SQS"
+            curateTelemetry = container "curate-telemetry" "Every hour, rebuilds the days with new readings" "Java 21, Lambda" "Lambda"
             martBuilders = container "Mart builders" "One Lambda per mart. The only ones that write marts" "Java 21, Lambda" "Lambda"
 
             usersMart = container "Users mart" "Active users, and who rides or cancels the most" "Aurora Serverless, PostgreSQL" "Planned,Aurora"
@@ -32,13 +36,14 @@ workspace "UrbanMove" "Shared bicycles and scooters, 100% serverless on AWS" {
             ridesMart = container "Rides mart" "Zones joined by the rides between them" "Amazon Neptune" "Neptune"
             ordersBucket = container "Orders bucket" "Maintenance and Relocation marts, in maintenance/ and relocation/. Read with Athena" "Amazon S3, Parquet" "S3"
 
-            lakeCatalog = container "Data catalog" "Tables trusted_events and curated_events" "AWS Glue" "Glue"
+            lakeCatalog = container "Data catalog" "Tables of trusted/ and curated/, for events and telemetry" "AWS Glue" "Glue"
             lakeQueries = container "Athena" "Runs the SQL that the Lambdas send, and stops at 1 GB per query" "Amazon Athena" "Athena"
-            lakeBucket = container "Data lake bucket" "The complete history of events" "Amazon S3" "S3" {
+            lakeBucket = container "Data lake bucket" "The complete history of events and readings" "Amazon S3" "S3" {
                 raw = component "raw/events/" "Every event as it arrived, by day of arrival and type" "JSON" "Zone"
                 rejected = component "rejected/events/" "Events that break their contract, with what is wrong" "JSON" "Zone"
                 trusted = component "trusted/events/" "Valid events, by the day they happened and type. May hold duplicates" "JSON" "Zone"
                 curated = component "curated/events/" "Each event once, in day= / run= / domain=. A replaced run is deleted after an hour" "Parquet" "Zone"
+                curatedTelemetry = component "curated/telemetry/" "Each reading once, in day= / run=" "Parquet" "Zone"
             }
         }
 
@@ -77,6 +82,14 @@ workspace "UrbanMove" "Shared bicycles and scooters, 100% serverless on AWS" {
         lakeQueries -> lakeCatalog "Finds the files of a table"
         lakeQueries -> lakeBucket "Reads trusted/ and writes curated/"
 
+        vehicles -> api "Send packages of readings" "HTTPS, device key" "Planned"
+        api -> readingsQueue "Leaves each package untouched" "SQS-SendMessage" "Planned"
+        readingsQueue -> telemetry "Delivers up to 100 packages or 5 seconds"
+        telemetry -> bus "Publishes TelemetryReported and VehicleBatteryLow"
+        curateTelemetry -> lakeBucket "Counts new readings and deletes replaced runs"
+        curateTelemetry -> lakeQueries "Sends the SQL that rebuilds a day"
+        curateTelemetry -> lakeCatalog "Points the day to its new run"
+
         martBuilders -> lakeQueries "Reads curated/ with SQL"
         martBuilders -> usersMart "Loads" "Data API" "Planned"
         martBuilders -> fleetMart "Loads" "Data API"
@@ -93,6 +106,9 @@ workspace "UrbanMove" "Shared bicycles and scooters, 100% serverless on AWS" {
         curateEvents -> trusted "Counts new events"
         lakeQueries -> trusted "Reads every event of the day"
         lakeQueries -> curated "Writes a new run without duplicates"
+
+        curateTelemetry -> trusted "Counts new readings"
+        lakeQueries -> curatedTelemetry "Writes a new run without duplicates"
 
         dev = deploymentEnvironment "dev" {
             deploymentNode "Computer of one person" "" "Windows, macOS or Linux" {
@@ -123,6 +139,7 @@ workspace "UrbanMove" "Shared bicycles and scooters, 100% serverless on AWS" {
                     containerInstance ingestEvents
                     containerInstance validateEvents
                     containerInstance curateEvents
+                    containerInstance curateTelemetry
                     containerInstance lakeBucket
                     containerInstance lakeCatalog
                     containerInstance lakeQueries
@@ -141,6 +158,11 @@ workspace "UrbanMove" "Shared bicycles and scooters, 100% serverless on AWS" {
                 deploymentNode "services/relocation-orders/infra" "" "Terraform, state dev/relocation-orders.tfstate" {
                     containerInstance relocationOrders
                     containerInstance relocationOrdersTable
+                }
+
+                deploymentNode "services/telemetry/infra" "" "Terraform, state dev/telemetry.tfstate" {
+                    containerInstance readingsQueue
+                    containerInstance telemetry
                 }
 
                 deploymentNode "services/availability/infra" "" "Terraform, not written yet" "Planned" {
@@ -172,14 +194,20 @@ workspace "UrbanMove" "Shared bicycles and scooters, 100% serverless on AWS" {
     }
 
     views {
-        deployment urbanmove dev "Deployment" "What each Terraform folder creates. Dashed: planned, without code yet. The other 10 services are not drawn: they have no infra/ yet." {
+        deployment urbanmove dev "Deployment" "What each Terraform folder creates. Dashed: planned, without code yet. The other 9 services are not drawn: they have no infra/ yet." {
             include *
             autoLayout lr 300 200
         }
 
         component lakeBucket "DataLake" "The path of an event through the data lake. Dashed: planned, without code yet." {
-            include *
-            include bus lakeCatalog martBuilders
+            include raw rejected trusted curated
+            include bus ingestEvents validateEvents curateEvents lakeQueries lakeCatalog martBuilders
+            autoLayout lr 300 150
+        }
+
+        component lakeBucket "Telemetry" "The path of a reading, from the vehicle to the data lake. Dashed: planned, without code yet." {
+            include raw rejected trusted curatedTelemetry
+            include vehicles api readingsQueue telemetry bus ingestEvents validateEvents curateTelemetry lakeQueries lakeCatalog
             autoLayout lr 300 150
         }
 
@@ -230,6 +258,9 @@ workspace "UrbanMove" "Shared bicycles and scooters, 100% serverless on AWS" {
             }
             element "Systems Manager" {
                 icon icons/systems-manager.png
+            }
+            element "SQS" {
+                icon icons/sqs.png
             }
             element "SNS" {
                 icon icons/sns.png

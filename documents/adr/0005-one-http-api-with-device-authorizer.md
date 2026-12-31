@@ -2,6 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-12-09
+- **Last changed:** 2026-12-31 (telemetry goes to SQS, ADR-0010)
 - **Related:** [ADR-0003](0003-stateless-services-and-race-guards.md), [ADR-0004](0004-cognito-for-authentication.md)
 
 Every route sits behind a single API Gateway **HTTP API** (v2). User, staff and admin routes use its built-in Cognito JWT authorizer. The per-device key on `POST /telemetry/readings` is checked by a small Lambda REQUEST authorizer with a cached result, because HTTP APIs have no API keys or usage plans.
@@ -11,7 +12,7 @@ Every route sits behind a single API Gateway **HTTP API** (v2). User, staff and 
 The API edge needs three things: Cognito JWTs validated before any Lambda runs (ADR-0004), throttling, and a per-device API key used only on `POST /telemetry/readings`. API Gateway offers two flavours that can do this:
 
 - **REST API (v1):** API keys and usage plans built in, Cognito user pool authorizer, per-method throttling, request validation, caching, WAF and service integrations for any AWS action.
-- **HTTP API (v2):** cheaper and simpler, built-in JWT authorizer, stage and per-route throttling, Lambda and first-class AWS integrations (Kinesis `PutRecord` among them), but **no API keys or usage plans**.
+- **HTTP API (v2):** cheaper and simpler, built-in JWT authorizer, stage and per-route throttling, Lambda and first-class AWS integrations (SQS `SendMessage` among them), but **no API keys or usage plans**.
 
 The per-device key is the only requirement HTTP API does not cover natively. The choice also depends on the local test environment (ADR-0001: the same Terraform on a local emulator and on AWS). LocalStack's free Hobby plan does not include HTTP API, but the team runs AWS Emulator, which does.
 
@@ -37,7 +38,7 @@ Chosen option: 3.
 - **Users, staff and admins:** the JWT authorizer validates the Cognito token (issuer, audience, signature, expiry) before any Lambda runs. Groups are checked in the service, per `x-roles`.
 - **Devices:** a Lambda REQUEST authorizer reads the `x-api-key` header (the name in `documents/contracts/api.json`) and allows or denies with a simple response. Its result is cached per key for 300 s, so a device sending a reading every few seconds invokes it about once every five minutes. A revoked key therefore stops working within 5 minutes.
 - **Throttling:** a stage-wide rate and burst limit, and a per-route override for telemetry. A 429 never reaches a Lambda.
-- **Telemetry ingestion:** `POST /telemetry/readings` keeps its direct-to-Kinesis design through the HTTP API's first-class `Kinesis-PutRecord` integration: one batch is one record (at most 1 MB).
+- **Telemetry ingestion:** `POST /telemetry/readings` writes to the SQS queue in front of the Telemetry service, through the HTTP API's first-class `SQS-SendMessage` integration: one batch is one message (at most 1 MB). A peak waits in the queue instead of starting one Lambda per request. How it scales, and why it is not Kinesis, is in [ADR-0010](0010-use-sqs-instead-of-kinesis-for-telemetry.md).
 
 Cost per million requests (us-east-1): HTTP API 1.00 USD; REST API 3.50 USD. The device authorizer adds about 1 USD per million invocations without cache (inside Lambda's free tier at this scale), and the cache cuts invocations about 30-fold.
 
@@ -60,4 +61,4 @@ Both flavours were checked end to end on AWS Emulator 1.0.1168 (2026-12-09): rou
 - A request without a token, or with an invalid one, gets 401 from API Gateway, with no service Lambda invoked (ADR-0004).
 - `POST /telemetry/readings` returns 401 without `x-api-key`, 403 with an unknown key, and 2xx with a valid one.
 - A burst above the route's limit gets 429.
-- The `Kinesis-PutRecord` integration is checked on AWS Emulator before the Telemetry service is built (not tested yet).
+- The `SQS-SendMessage` integration leaves the body untouched in the queue (checked on AWS Emulator on 2026-12-31, without the authorizer).

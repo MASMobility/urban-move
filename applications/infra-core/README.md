@@ -3,9 +3,9 @@
 All the infrastructure is **serverless** and is defined with Terraform: one HTTP API (API Gateway v2) with a
 Cognito JWT authorizer, Lambda for every service, an EventBridge bus with one SQS queue and DLQ per consumer,
 three DynamoDB tables (Reservations, Maintenance orders, Relocation orders) whose streams publish through
-EventBridge Pipes, EventBridge Scheduler for reservation expiry, Kinesis and Firehose for telemetry, and an S3
+EventBridge Pipes, EventBridge Scheduler for reservation expiry, an SQS queue for telemetry, and an S3
 data lake (`raw/`, `trusted/`, `curated/`) with the marts built from it in Aurora, DynamoDB, Neptune and Parquet ([README](../backend/data-marts/README.md)). The design
-is in [documents/adr/](../../documents/adr/README.md) (ADR-0003 to ADR-0009); the code so far covers TF-01, TF-02, TF-04, TF-05, TF-06 and the bus events of the lake (TF-07).
+is in [documents/adr/](../../documents/adr/README.md) (ADR-0003 to ADR-0010); the code so far covers TF-01, TF-02, TF-04, TF-05, TF-06 the lake (TF-07) and its telemetry (TF-09).
 
 This folder holds only what everybody shares. Each microservice and the data lake have their own Terraform, in a folder
 `infra/` next to their code, and are deployed one by one
@@ -35,7 +35,7 @@ Two things to keep in mind:
 | `infra-core/envs/dev/` | What is shared: bus, HTTP API, alarms topic, secrets and the bucket of the jars. | `dev/terraform.tfstate` |
 | `backend/data-lake/infra/` | The lake (bucket, catalog, Athena workgroup) and its three Lambdas. | `dev/data-lake.tfstate` |
 | `backend/data-marts/infra/` | The databases of the marts, the private network of Neptune and the seven builders. After the data lake. | `dev/data-marts.tfstate` |
-| `backend/services/<service>/infra/` | The table of the service, if it has one, its Pipe to the bus and its Lambdas. Today `reservations`, `maintenance-orders` and `relocation-orders`. | `dev/<service>.tfstate` |
+| `backend/services/<service>/infra/` | The table of the service, if it has one, its Pipe to the bus and its Lambdas. Today `reservations`, `maintenance-orders`, `relocation-orders` and `telemetry` (no table). | `dev/<service>.tfstate` |
 
 The view `Deployment` of [documents/architecture](../../documents/architecture/README.md) draws this table.
 
@@ -137,6 +137,7 @@ Academy, or leave it null and the module creates a least-privilege role (logs + 
 | `http_lambda` | Lambda + API Gateway v2 integration (payload 2.0, 29 s) + route + invoke permission. `allowed_roles` (x-roles) reaches the handler as `ALLOWED_ROLES`. | `http` |
 | `event_bus` | The domain bus (`<prefix>-bus`) and an archive (7 days by default) to replay events into a fixed consumer. | - |
 | `queue_consumer` | Encrypted SQS queue + DLQ -> Lambda with partial batch failures. Visibility timeout = 6x the function timeout plus the batch window. CloudWatch alarm on the first DLQ message (`alarm_actions`). Base of the next two. | - |
+| `queue_route` | Route of the HTTP API that writes the body of each request to a queue, without a Lambda, and the role that may only do that. It needs an authorizer. | `sqs` with `route` |
 | `event_consumer` | EventBridge rule (by `detail-type`) -> `queue_consumer`. | `sqs` |
 | `object_consumer` | `queue_consumer` whose queue accepts messages only from one S3 bucket. The bucket notification is in `data-lake/infra`, because a bucket can only have one. | `s3` |
 | `scheduled_lambda` | Scheduled rule on the default bus -> Lambda, with an alarm when a run fails in its 3 attempts. Rules need no IAM role, so it works in Academy. | `schedule` |
@@ -151,13 +152,15 @@ Academy, or leave it null and the module creates a least-privilege role (logs + 
 **Device API key (TF-04).** HTTP APIs have no API keys or usage plans (those exist only in REST APIs), so the
 per-device key of `POST /telemetry/readings` is a Lambda REQUEST authorizer (`telemetry-authorize-device`)
 reading `x-api-key`, the header named in `documents/contracts/api.json` (cached 300 s, ADR-0005). That route is not
-a Lambda: it is a `Kinesis-PutRecord` integration to the `telemetry` stream. It uses `authorization_type = "CUSTOM"` with `device_authorizer_id`. The tighter per-device
+a Lambda: `queue_route` writes each package to the queue of `telemetry-report-readings` ([ADR-0010](../../documents/adr/0010-use-sqs-instead-of-kinesis-for-telemetry.md)). `stack/shared.tf`
+publishes the ids of the API and of this authorizer, and `registry_functions` creates the route only when the second one exists. Today it does not: the
+queue and the service work, and the API has no route to them. The tighter per-device
 limit is a `route_throttling` entry. User, staff and admin routes use the Cognito `JWT` authorizer
 (`jwt_authorizer_id`), which `stack` wires once TF-03 lands.
 
 The data lake has a module of its own, `applications/backend/data-lake/infra/modules/data_lake`, because nobody else uses it:
 bucket (encrypted, private, HTTPS only, versioned, with expiry of query results and replaced files), Glue database with
-`trusted_events` and `curated_events`, and an Athena workgroup with a limit of GB per query. Reasons:
+`trusted_events`, `curated_events` and `curated_telemetry`, and an Athena workgroup with a limit of GB per query. Reasons:
 [ADR-0009](../../documents/adr/0009-use-athena-instead-of-glue-jobs.md).
 
 **Bus and consumers (TF-05).** `stack` creates the bus and an SNS topic `<prefix>-alarms` (optional email
@@ -189,11 +192,9 @@ bare function. `snap_start` is on when `target = "aws"` and off on AWS Emulator,
 no extra cost for Java. A new trigger must use `alias_arn` (or `invoke_arn`) and, in its permission, `alias_name`.
 
 **Wired today: `sqs`, `s3`, `schedule` and `invoke`.** `registry_functions` ignores an `implemented` function with any other
-trigger, and the mart builders. Wire its trigger before marking the first HTTP function as `implemented`; `stack/shared.tf` must
-then publish the id of the API too.
+trigger. Wire its trigger before marking the first HTTP function as `implemented`.
 
-Not covered yet, on purpose: the `kinesis` trigger and the `Kinesis-PutRecord`
-route with the telemetry of the lake (TF-09/TF-10), the `cognito` trigger (TF-03), the `scheduler` trigger (one schedule per reservation, created
+Not covered yet, on purpose: the `authorizer` trigger, the `cognito` trigger (TF-03), the `scheduler` trigger (one schedule per reservation, created
 by the Reservations Lambdas at runtime).
 
 Check them without AWS (mock provider, nothing is created): `terraform -chdir=<folder> init -backend=false` and then
@@ -225,7 +226,7 @@ What each trigger type of the registry creates:
 | --- | --- |
 | `http` | API Gateway route to the Lambda |
 | `authorizer` | API Gateway authorizer that validates the token once |
-| `sqs` | SQS queue in front of the function, with its dead-letter queue (DLQ) and retries |
+| `sqs` | SQS queue in front of the function, with its dead-letter queue (DLQ) and retries. The bus fills it, or API Gateway if it has a `route` |
 | `eventbridge` | event bus rule |
 | `schedule` | scheduled rule (`rate(...)` or `cron(...)`) |
 | `scheduler` | permission for EventBridge Scheduler to invoke the Lambda; the schedules are created at runtime |
@@ -261,8 +262,8 @@ A section the statement requires (section 17). It is filled in at every real dep
 ## Pending
 
 - **Deploy with one state per component** on the emulator and on AWS: so far it is only checked with mocks.
-- **Check AWS Emulator** for each service before its module: Scheduler, Kinesis (`Kinesis-PutRecord` integration),
-  Firehose and Cognito triggers (ADR-0001). Pipes, Glue and Athena are checked.
+- **Check AWS Emulator** for each service before its module: Scheduler and
+  Cognito triggers (ADR-0001). Pipes, Glue, Athena and the `SQS-SendMessage` integration are checked.
 - **Run the lake on AWS once**, in Academy too: it has only run on the emulator.
 - **Observability:** log groups with retention, dashboard and alarms, and which metric each one watches.
 - **Scaling:** reserved concurrency and parallelism of the event functions.
