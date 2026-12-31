@@ -10,6 +10,8 @@ locals {
   object_consumers = { for name, f in local.own_functions : name => f if f.trigger.type == "s3" }
   scheduled        = { for name, f in local.own_functions : name => f if f.trigger.type == "schedule" }
   invoked          = { for name, f in local.own_functions : name => f if f.trigger.type == "invoke" }
+
+  attempts_per_asynchronous_call = 3
 }
 
 module "bus_consumer" {
@@ -72,7 +74,27 @@ module "invoked" {
   snap_start           = local.functions[each.key].snap_start
   environment          = local.functions[each.key].environment
   policy_statements    = local.functions[each.key].policy_statements
+  network              = local.functions[each.key].network
   role_arn             = var.context.execution_role_arn
   log_retention_days   = var.log_retention_days
   tags                 = var.tags
+}
+
+resource "aws_cloudwatch_metric_alarm" "invoked_failing" {
+  for_each = local.invoked
+
+  alarm_name          = "${local.functions[each.key].name}-failing"
+  alarm_description   = "${local.functions[each.key].name} failed ${local.attempts_per_asynchronous_call} times, all the attempts of an asynchronous call; read its logs."
+  namespace           = "AWS/Lambda"
+  metric_name         = "Errors"
+  dimensions          = { FunctionName = module.invoked[each.key].function_name }
+  statistic           = "Sum"
+  period              = 1800
+  evaluation_periods  = 1
+  comparison_operator = "GreaterThanOrEqualToThreshold"
+  threshold           = local.attempts_per_asynchronous_call
+  treat_missing_data  = "notBreaching"
+  alarm_actions       = [var.context.alarms_topic_arn]
+  ok_actions          = [var.context.alarms_topic_arn]
+  tags                = var.tags
 }

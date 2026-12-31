@@ -72,6 +72,15 @@ variable "policy_statements" {
   default = []
 }
 
+variable "network" {
+  description = "Private network the function runs in, for the databases that can only be reached from inside a VPC. Null runs it outside any VPC."
+  type = object({
+    subnet_ids         = list(string)
+    security_group_ids = list(string)
+  })
+  default = null
+}
+
 variable "snap_start" {
   description = "Enable SnapStart to cut Java cold starts. Turn it off where it is not available."
   type        = bool

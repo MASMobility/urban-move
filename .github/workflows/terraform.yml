@@ -44,6 +44,7 @@ jobs:
             applications/infra-core/bootstrap \
             applications/infra-core/envs/dev \
             applications/backend/data-lake/infra \
+            applications/backend/data-marts/infra \
             applications/backend/services/*/infra; do
             echo "::group::$root"
             terraform -chdir="$root" init -backend=false -input=false
@@ -51,13 +52,15 @@ jobs:
             echo "::endgroup::"
           done
 
-      - name: Test the modules, infra-core and the data lake
+      - name: Test the modules, infra-core, the data lake and the data marts
         run: |
           for tested in \
             applications/infra-core/modules/*/ \
             applications/infra-core/stack \
             applications/backend/data-lake/infra \
-            applications/backend/data-lake/infra/modules/*/; do
+            applications/backend/data-lake/infra/modules/*/ \
+            applications/backend/data-marts/infra \
+            applications/backend/data-marts/infra/modules/*/; do
             echo "::group::$tested"
             terraform -chdir="$tested" init -backend=false -input=false
             terraform -chdir="$tested" validate

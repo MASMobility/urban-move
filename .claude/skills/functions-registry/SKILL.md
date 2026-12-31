@@ -69,7 +69,7 @@ events) and already appears in the tables with status "planned". When you create
 | `handler` | yes | `package.Class::method`; must match `entry` |
 | `trigger` | yes | see below |
 | `auth` | HTTP only | list of Cognito groups `users`, `staff`, `admin`, or `["public"]` (the `x-roles` of the operation in `documents/contracts/api.json`) |
-| `uses` | no | `[{ "kind": "dynamodb"\|"s3"\|"secret"\|"sqs"\|"cloudwatch"\|"cognito"\|"kinesis"\|"scheduler"\|"athena"\|"lambda"\|"sns", "name": "kebab", "access": "read"\|"write"\|"readwrite" }]`. An `s3` use can add `"prefix": "raw/events/"`: its IAM permission then covers only that folder. Marts are `dynamodb` (fast marts, e.g. `fleet-mart`) or `athena` (analytical marts, e.g. `demand-mart`) |
+| `uses` | no | `[{ "kind": "dynamodb"\|"s3"\|"secret"\|"sqs"\|"cloudwatch"\|"cognito"\|"kinesis"\|"scheduler"\|"athena"\|"lambda"\|"sns"\|"aurora"\|"neptune", "name": "kebab", "access": "read"\|"write"\|"readwrite" }]`. An `s3` use can add `"prefix": "raw/events/"`: its IAM permission then covers only that folder. A mart has the kind of the database it lives in (`applications/backend/data-marts/README.md`): `aurora` (`fleet-mart`), `dynamodb` (`bookings-mart`), `neptune` (`rides-mart`) or `athena` (`maintenance-mart`). `athena` with the name `curated-events` is the data lake |
 | `publishes` | no | domain events it emits (PascalCase: `VehicleReserved`) |
 | `consumes` | sqs/eventbridge/kinesis | events it handles; required with those triggers, forbidden otherwise |
 | `memoryMb`, `timeoutSeconds`, `reservedConcurrency` | no | integers; if missing, Terraform uses its defaults |

@@ -5,9 +5,9 @@ Java Lambdas, one Lambda per handler (ADR-0002). There are two kinds:
 - **Lambdas of a microservice**: 15 services, one Maven module each (`services/<service>/architecture/`).
 - **Independent Lambdas**: one Maven module each (`data-lake/architecture/<name>/` and
   `data-marts/architecture/<name>/`). They belong to no microservice and have no API: something happens (an event, a new file, the clock) and they run. They are the three steps of the data lake and the
-  mart builders, including the zone catalog and the profiles snapshot.
+  mart builders.
 
-The design is in `documents/adr/` and `documents/contracts/`. Every service is stateless; only `reservations`, `maintenance-orders` and `relocation-orders` own a DynamoDB table (ADR-0003).
+The design is in `documents/adr/` and `documents/contracts/`. A service owns a DynamoDB table only for what cannot wait or has a race; today, `reservations`, `maintenance-orders` and `relocation-orders` (ADR-0003). Everything else is read from the [marts](data-marts/README.md).
 Users and roles live in Cognito (ADR-0004), and roles are the Cognito groups `users`, `staff` and `admin`.
 
 HTTP routes, roles, mart reads and emitted events follow `documents/contracts/api.json` (`x-roles`,
@@ -38,7 +38,7 @@ applications/backend/
 │   │   └── shared/           # library of the lake: how its files are named (EventFile, LakeZone) and access to its bucket
 │   ├── infra/                # its Terraform: bucket, catalog, Athena and the three Lambdas
 │   └── integration-tests/    # the three steps together (below)
-├── data-marts/       # the mart builders, with the same folders (none written yet)
+├── data-marts/       # the mart builders and their databases, with the same folders (its README explains each one)
 ├── quality-checks/   # what looks at the whole backend: the hexagonal structure and the coverage report
 └── shared/           # library for any Lambda: access to S3, JSON, log, queue messages. Nothing about one part of the system
 ```
@@ -52,7 +52,7 @@ belongs to no service, it goes in `data-lake/` or `data-marts/`. Its folder and 
 function of `functions.json` is one; what marks it in the code is its class, which ends in `Handler`.
 
 Do not confuse two layers with similar names: `adapters/out` (inside `architecture/`) is Java code that talks to AWS, and `infra/` is the Terraform that
-creates what it talks to. Every microservice and the data lake have their own `infra/`
+creates what it talks to. Every microservice, the data lake and the data marts have their own `infra/`
 ([ADR-0008](../../documents/adr/0008-give-each-component-its-own-terraform.md)).
 
 Inside a Lambda, AWS calls only the class whose name ends in `Handler`. The other classes travel in the same jar and the
@@ -96,8 +96,10 @@ backend: it fails if a class breaks the table or is outside these packages.
   another way, or when the handler depends on it. A class with a single possible version is used directly.
 - **A class name says its job.** It is a singular noun with two words or more: `JsonSerializer`, not `Json`;
   `LambdaConfiguration`, not `Settings`.
-- **A class that implements one of our interfaces ends with the whole name of the interface.** `RebuildPolicy` is implemented by
-  `TrafficOrTimeRebuildPolicy`, not `TrafficOrTimePolicy`; the same goes for the test doubles.
+- **A class that implements an interface ends with the whole name of the interface**, ours or from AWS, also in the tests.
+  `RebuildPolicy` is implemented by `TrafficOrTimeRebuildPolicy`, not `TrafficOrTimePolicy`, and `AthenaClient` by
+  `FakeAthenaClient`, not `FakeAthena`. Lambda handlers are the exception: they end in `Handler` (`CurateEventsHandler`).
+- **One class for each direction of a conversion**: `VehicleRowSerializer.write` and `VehicleRowDeserializer.read`, never both in one.
 
 | Principle | Where it shows |
 |---|---|
@@ -153,6 +155,22 @@ export BUCKET_DATALAKE=$LAKE_PREFIX-datalake-000000000000
 export LAKE_DATABASE=urbanmove_dev_lake ATHENA_WORKGROUP=$LAKE_PREFIX-lake
 export CURATE_MIN_NEW_EVENTS=1 CURATE_MAX_AGE_MINUTES=15
 ./mvnw -pl data-lake/integration-tests -am test -Dtest=LakePipelineIT -Dsurefire.failIfNoSpecifiedTests=false
+```
+
+### Integration test of the data marts
+
+`MartBuildersIT` writes two days of events in the lake, runs `curate-events` and then every mart builder twice, and checks what each
+database holds. It needs the lake and the marts deployed on the emulator, the variables above, and these:
+
+```bash
+cluster="aws rds describe-db-clusters --db-cluster-identifier $LAKE_PREFIX-marts --output text --query"
+export AURORA_CLUSTER_ARN=$($cluster 'DBClusters[0].DBClusterArn') AURORA_DATABASE=marts
+export AURORA_SECRET_ARN=$($cluster 'DBClusters[0].MasterUserSecret.SecretArn')
+export NEPTUNE_ENDPOINT=127.0.0.1:9297 BUCKET_ORDERS=$LAKE_PREFIX-orders-000000000000 ORDERS_DATABASE=urbanmove_dev_orders
+for mart in bookings bookings-totals demand zones; do
+  export "TABLE_$(echo "$mart" | tr 'a-z-' 'A-Z_')_MART=$LAKE_PREFIX-$mart-mart"
+done
+./mvnw -pl data-marts/integration-tests -am test -Dtest=MartBuildersIT -Dsurefire.failIfNoSpecifiedTests=false
 ```
 
 ### Rebuilding past days of the lake
@@ -279,14 +297,15 @@ Generated from `functions.json` (`node .claude/skills/functions-registry/scripts
 | `notifications-dispatch` | notifications | SQS `notifications-events` | `UserRegistered`, `VehicleStatusChanged`, `VehicleBatteryLow`, `VehicleAnomalyDetected`, `VehicleReserved`, `ReservationCancelled`, `ReservationExpired`, `RideFinished`, `IncidentReported`, `VehicleWithdrawnForMaintenance`, `MaintenanceOrderUpdated`, `VehicleReturnedToService`, `DemandHotspotDetected`, `RelocationOrderCreated`, `RelocationOrderCompleted` | `AvailabilityAlertClosed` | planned | Turns domain events into messages for users, staff and operations; closes availability alerts when a vehicle frees up. |
 | `ingest-events` | — | SQS `ingest-events` | `UserRegistered`, `ProfileUpdated`, `ProfileDeactivated`, `ZoneChanged`, `VehiclePurchased`, `VehicleRetired`, `VehicleStatusChanged`, `VehicleBatteryLow`, `VehicleAnomalyDetected`, `VehicleReserved`, `ReservationConfirmed`, `ReservationCancelled`, `ReservationExpired`, `RideStarted`, `RideFinished`, `IncidentReported`, `VehicleWithdrawnForMaintenance`, `MaintenanceOrderUpdated`, `VehicleReturnedToService`, `DemandHotspotDetected`, `RelocationOrderCreated`, `RelocationOrderUpdated`, `RelocationOrderCompleted`, `AvailabilityAlertCreated`, `AvailabilityAlertClosed` | — | implemented | Groups the bus events in files and writes them to raw/ as they arrive, by day of arrival and event type. |
 | `validate-events` | — | S3 `datalake/raw/events/` | — | — | implemented | Checks every event of a new raw/ file against events.schema.json: valid events go to trusted/, the others to rejected/ with the reason. |
-| `curate-events` | — | Scheduled `rate(5 minutes)` | — | — | implemented | Rebuilds the last 7 days in curated/ as Parquet with Athena, each one only when it has 500 new events, or any new event and 15 minutes have passed; it can also rebuild a window of days. |
-| `build-analytics` | — | Direct invoke from another function | — | — | planned | Refreshes the Users, Maintenance, Operations and Demand marts with Athena queries over curated/. curate-events calls it when curated/ changes. |
-| `build-fleet-mart` | — | SQS `fleet-mart-events` | `VehiclePurchased`, `VehicleRetired`, `VehicleStatusChanged`, `VehicleBatteryLow`, `VehicleReserved`, `ReservationCancelled`, `ReservationExpired`, `RideStarted`, `RideFinished`, `VehicleWithdrawnForMaintenance`, `MaintenanceOrderUpdated`, `VehicleReturnedToService`, `RelocationOrderUpdated`, `RelocationOrderCompleted` | — | planned | Idempotent upserts of vehicle status, zone, asset record and order state into the Fleet mart. |
+| `curate-events` | — | Scheduled `rate(5 minutes)` | — | — | implemented | Rebuilds the last 7 days in curated/ as Parquet with Athena, each one only when it has 500 new events, or any new event and 15 minutes have passed; it can also rebuild a window of days. Then it starts every mart builder with the days that changed. |
+| `build-fleet-mart` | — | Direct invoke from another function | — | — | implemented | Replays the events of every vehicle from the first day that changed, and stores every change of status or zone, and the end of each day, in the Fleet mart. |
+| `build-bookings-mart` | — | Direct invoke from another function | — | — | implemented | Stores the reservations made on the days that changed, how each one ended, and the totals of each day and zone, in the Bookings mart. |
+| `build-demand-mart` | — | Direct invoke from another function | — | — | implemented | Counts the reservations, departures and arrivals of each zone, hour and vehicle type on the days that changed, and stores them in the Demand mart. |
+| `build-zones-mart` | — | Direct invoke from another function | — | — | implemented | Applies the changes of the zones to the Zones mart; ignores versions older than the stored one. |
+| `build-rides-mart` | — | Direct invoke from another function | — | — | implemented | Adds the rides finished on the days that changed to the Rides mart, a graph with zones as nodes and rides as edges. |
+| `build-maintenance-mart` | — | Direct invoke from another function | — | — | implemented | Rewrites the maintenance orders and the incidents of the Maintenance mart as Parquet. |
+| `build-relocation-mart` | — | Direct invoke from another function | — | — | implemented | Rewrites the relocation orders of the Relocation mart as Parquet. |
 | `build-telemetry` | — | Kinesis `telemetry` | `TelemetryReported` | — | planned | Keeps the latest location, battery and odometer of each vehicle in the Fleet mart. |
-| `build-rides-mart` | — | SQS `rides-mart-events` | `RideStarted`, `RideFinished` | — | planned | Idempotent upserts of rides into the Rides mart. |
-| `build-booking-mart` | — | SQS `booking-mart-events` | `VehicleReserved`, `ReservationConfirmed`, `ReservationCancelled`, `ReservationExpired` | — | planned | Idempotent upserts of reservations into the Booking mart. |
-| `build-alerts-mart` | — | SQS `alerts-mart-events` | `AvailabilityAlertCreated`, `AvailabilityAlertClosed` | — | planned | Idempotent upserts of availability alerts into the Alerts mart. |
-| `build-zone-catalog` | — | SQS `zone-catalog-events` | `ZoneChanged` | — | planned | Idempotent upserts of each zone into the zone catalog; ignores versions older than the stored one. |
 | `build-profiles` | — | SQS `profiles-snapshot-events` | `UserRegistered`, `ProfileUpdated`, `ProfileDeactivated` | — | planned | Rewrites the restricted curated/profiles table from Cognito (own prefix and KMS key). |
 <!-- functions:triggers:end -->
 
@@ -305,89 +324,90 @@ Generated from `functions.json` (`node .claude/skills/functions-registry/scripts
 | `identity-logout` | user-pool (Cognito: write) | no |
 | `identity-get-current-user` | user-pool (Cognito: read) | no |
 | `identity-set-user-role` | user-pool (Cognito: write) | no |
-| `profiles-get-my-profile` | users-mart (Athena: read), user-pool (Cognito: read) | no |
+| `profiles-get-my-profile` | users-mart (Aurora: read), user-pool (Cognito: read) | no |
 | `profiles-update-my-profile` | user-pool (Cognito: write) | yes |
 | `profiles-deactivate-my-profile` | user-pool (Cognito: write) | yes |
-| `profiles-get-profile` | users-mart (Athena: read), user-pool (Cognito: read) | no |
-| `profiles-deactivate-profile` | users-mart (Athena: read), user-pool (Cognito: write) | yes |
-| `zones-list-zones` | zone-catalog (DynamoDB: read) | no |
-| `zones-lookup-position` | zone-catalog (DynamoDB: read) | no |
-| `zones-get-zone` | zone-catalog (DynamoDB: read) | no |
-| `zones-upsert-zone` | zone-catalog (DynamoDB: read) | yes |
-| `zones-delete-zone` | zone-catalog (DynamoDB: read) | yes |
-| `inventory-list-vehicles` | fleet-mart (DynamoDB: read) | no |
-| `inventory-get-vehicle` | fleet-mart (DynamoDB: read) | no |
-| `inventory-retire-vehicle` | fleet-mart (DynamoDB: read) | yes |
-| `availability-list-fleet-state` | fleet-mart (DynamoDB: read), maintenance-mart (Athena: read) | no |
-| `availability-get-vehicle` | fleet-mart (DynamoDB: read) | no |
-| `availability-change-status` | fleet-mart (DynamoDB: read) | yes |
-| `availability-list-zones` | fleet-mart (DynamoDB: read) | no |
-| `availability-search-vehicles` | fleet-mart (DynamoDB: read), demand-mart (Athena: read) | no |
+| `profiles-get-profile` | users-mart (Aurora: read), user-pool (Cognito: read) | no |
+| `profiles-deactivate-profile` | users-mart (Aurora: read), user-pool (Cognito: write) | yes |
+| `zones-list-zones` | zones-mart (DynamoDB: read) | no |
+| `zones-lookup-position` | zones-mart (DynamoDB: read) | no |
+| `zones-get-zone` | zones-mart (DynamoDB: read) | no |
+| `zones-upsert-zone` | zones-mart (DynamoDB: read) | yes |
+| `zones-delete-zone` | zones-mart (DynamoDB: read) | yes |
+| `inventory-list-vehicles` | fleet-mart (Aurora: read) | no |
+| `inventory-get-vehicle` | fleet-mart (Aurora: read) | no |
+| `inventory-retire-vehicle` | fleet-mart (Aurora: read) | yes |
+| `availability-list-fleet-state` | availability (DynamoDB: read), maintenance-mart (Athena: read) | no |
+| `availability-get-vehicle` | availability (DynamoDB: read) | no |
+| `availability-change-status` | availability (DynamoDB: read and write) | yes |
+| `availability-list-zones` | availability (DynamoDB: read) | no |
+| `availability-search-vehicles` | availability (DynamoDB: read), demand-mart (DynamoDB: read) | no |
 | `telemetry-get-vehicle-telemetry` | fleet-mart (DynamoDB: read) | no |
 | `telemetry-get-vehicle-battery` | fleet-mart (DynamoDB: read) | no |
-| `reservations-create-reservation` | reservations (DynamoDB: read and write), fleet-mart (DynamoDB: read), reservation-expiry (Scheduler: write) | yes |
+| `reservations-create-reservation` | reservations (DynamoDB: read and write), reservation-expiry (Scheduler: write) | yes |
 | `reservations-get-active` | reservations (DynamoDB: read) | no |
 | `reservations-confirm-reservation` | reservations (DynamoDB: read and write), reservation-expiry (Scheduler: write) | yes |
 | `reservations-cancel-reservation` | reservations (DynamoDB: read and write), reservation-expiry (Scheduler: write) | yes |
-| `rides-start-ride` | fleet-mart (DynamoDB: read), reservations-convert-reservation (Lambda: write) | yes |
-| `rides-get-active-rides` | rides-mart (DynamoDB: read) | no |
-| `rides-finish-ride` | rides-mart (DynamoDB: read), fleet-mart (DynamoDB: read), zone-catalog (DynamoDB: read) | yes |
-| `history-get-my-ride-history` | rides-mart (DynamoDB: read), users-mart (Athena: read) | no |
-| `history-get-ride` | rides-mart (DynamoDB: read) | no |
-| `history-get-my-reservations` | booking-mart (DynamoDB: read) | no |
-| `history-get-reservation` | booking-mart (DynamoDB: read) | no |
-| `history-get-user-reservations` | booking-mart (DynamoDB: read) | no |
-| `history-get-user-ride-history` | rides-mart (DynamoDB: read), users-mart (Athena: read) | no |
-| `history-get-vehicle-history` | maintenance-mart (Athena: read), operations-mart (Athena: read), rides-mart (DynamoDB: read) | no |
+| `rides-start-ride` | rides (DynamoDB: read and write), reservations-convert-reservation (Lambda: write) | yes |
+| `rides-get-active-rides` | rides (DynamoDB: read) | no |
+| `rides-finish-ride` | rides (DynamoDB: read and write) | yes |
+| `history-get-my-ride-history` | rides-mart (Neptune: read), users-mart (Aurora: read) | no |
+| `history-get-ride` | rides-mart (Neptune: read) | no |
+| `history-get-my-reservations` | bookings-mart (DynamoDB: read) | no |
+| `history-get-reservation` | bookings-mart (DynamoDB: read) | no |
+| `history-get-user-reservations` | bookings-mart (DynamoDB: read) | no |
+| `history-get-user-ride-history` | rides-mart (Neptune: read), users-mart (Aurora: read) | no |
+| `history-get-vehicle-history` | maintenance-mart (Athena: read), relocation-mart (Athena: read), rides-mart (Neptune: read) | no |
 | `history-list-maintenance-orders` | maintenance-mart (Athena: read) | no |
 | `history-get-maintenance-order` | maintenance-mart (Athena: read) | no |
-| `history-list-relocation-orders` | operations-mart (Athena: read), demand-mart (Athena: read) | no |
-| `history-get-relocation-order` | operations-mart (Athena: read) | no |
-| `history-get-incident-history` | maintenance-mart (Athena: read), fleet-mart (DynamoDB: read) | no |
-| `history-get-incident` | maintenance-mart (Athena: read), fleet-mart (DynamoDB: read) | no |
+| `history-list-relocation-orders` | relocation-mart (Athena: read), demand-mart (DynamoDB: read) | no |
+| `history-get-relocation-order` | relocation-mart (Athena: read) | no |
+| `history-get-incident-history` | maintenance-mart (Athena: read), fleet-mart (Aurora: read) | no |
+| `history-get-incident` | maintenance-mart (Athena: read), fleet-mart (Aurora: read) | no |
 | `incidents-report-incident` | — | yes |
 | `maintenance-orders-list-active` | maintenance-orders (DynamoDB: read) | no |
-| `maintenance-orders-create` | maintenance-orders (DynamoDB: read and write), fleet-mart (DynamoDB: read), maintenance-mart (Athena: read) | yes |
+| `maintenance-orders-create` | maintenance-orders (DynamoDB: read and write), fleet-mart (Aurora: read), maintenance-mart (Athena: read) | yes |
 | `maintenance-orders-update` | maintenance-orders (DynamoDB: read and write) | yes |
 | `relocation-orders-list-active` | relocation-orders (DynamoDB: read) | no |
-| `relocation-orders-create` | relocation-orders (DynamoDB: read and write), demand-mart (Athena: read), rides-mart (DynamoDB: read), fleet-mart (DynamoDB: read) | yes |
+| `relocation-orders-create` | relocation-orders (DynamoDB: read and write), demand-mart (DynamoDB: read), rides-mart (Neptune: read), fleet-mart (Aurora: read) | yes |
 | `relocation-orders-update` | relocation-orders (DynamoDB: read and write) | yes |
-| `acquisitions-register` | fleet-mart (DynamoDB: read) | yes |
-| `notifications-send-notification` | users-mart (Athena: read), user-pool (Cognito: read), push-endpoints (SNS: write) | no |
+| `acquisitions-register` | fleet-mart (Aurora: read) | yes |
+| `notifications-send-notification` | users-mart (Aurora: read), user-pool (Cognito: read), push-endpoints (SNS: write) | no |
 | `notifications-register-device` | user-pool (Cognito: write), push-endpoints (SNS: write) | no |
-| `notifications-list-my-alerts` | alerts-mart (DynamoDB: read) | no |
+| `notifications-list-my-alerts` | — | no |
 | `notifications-create-alert` | — | yes |
-| `notifications-delete-alert` | alerts-mart (DynamoDB: read) | yes |
-| `analytics-get-kpis` | users-mart (Athena: read), booking-mart (DynamoDB: read), rides-mart (DynamoDB: read), fleet-mart (DynamoDB: read), maintenance-mart (Athena: read), operations-mart (Athena: read), demand-mart (Athena: read) | no |
-| `analytics-get-demand` | demand-mart (Athena: read) | no |
-| `analytics-get-fleet-health` | fleet-mart (DynamoDB: read), maintenance-mart (Athena: read) | no |
-| `analytics-get-zone-flows` | rides-mart (DynamoDB: read) | no |
-| `analytics-get-zone-balance` | fleet-mart (DynamoDB: read), demand-mart (Athena: read) | no |
-| `analytics-get-order-summary` | maintenance-mart (Athena: read), operations-mart (Athena: read) | no |
+| `notifications-delete-alert` | — | yes |
+| `analytics-get-kpis` | users-mart (Aurora: read), bookings-mart (DynamoDB: read), rides-mart (Neptune: read), fleet-mart (Aurora: read), maintenance-mart (Athena: read), relocation-mart (Athena: read), demand-mart (DynamoDB: read) | no |
+| `analytics-get-demand` | demand-mart (DynamoDB: read) | no |
+| `analytics-get-fleet-health` | fleet-mart (Aurora: read), maintenance-mart (Athena: read) | no |
+| `analytics-get-zone-flows` | rides-mart (Neptune: read) | no |
+| `analytics-get-zone-balance` | fleet-mart (Aurora: read), demand-mart (DynamoDB: read) | no |
+| `analytics-get-order-summary` | maintenance-mart (Athena: read), relocation-mart (Athena: read) | no |
 | `analytics-get-system-health` | metrics (CloudWatch: read), dead-letter-queues (SQS: read) | no |
-| `analytics-get-vandalism-by-zone` | maintenance-mart (Athena: read), fleet-mart (DynamoDB: read) | no |
+| `analytics-get-vandalism-by-zone` | maintenance-mart (Athena: read), fleet-mart (Aurora: read) | no |
 | `identity-on-confirmation` | user-pool (Cognito: write) | yes |
 | `identity-on-profile-deactivated` | user-pool (Cognito: write) | no |
 | `telemetry-authorize-device` | device-keys (Secret: read) | no |
 | `telemetry-apply-rules` | fleet-mart (DynamoDB: read), rides-mart (DynamoDB: read), zone-catalog (DynamoDB: read) | yes |
-| `reservations-convert-reservation` | reservations (DynamoDB: read and write), fleet-mart (DynamoDB: read), reservation-expiry (Scheduler: write) | yes |
+| `reservations-convert-reservation` | reservations (DynamoDB: read and write), reservation-expiry (Scheduler: write) | yes |
 | `reservations-expire-reservation` | reservations (DynamoDB: read and write) | yes |
 | `reservations-on-ride-finished` | reservations (DynamoDB: read and write), reservation-expiry (Scheduler: write) | no |
-| `reservations-compensate` | reservations (DynamoDB: read and write), fleet-mart (DynamoDB: read), reservation-expiry (Scheduler: write) | yes |
-| `maintenance-orders-detect` | maintenance-orders (DynamoDB: read and write), fleet-mart (DynamoDB: read) | yes |
-| `maintenance-orders-check-mileage` | maintenance-orders (DynamoDB: read and write), fleet-mart (DynamoDB: read), maintenance-mart (Athena: read) | yes |
-| `relocation-orders-find-hotspots` | relocation-orders (DynamoDB: read and write), demand-mart (Athena: read), fleet-mart (DynamoDB: read), rides-mart (DynamoDB: read), zone-catalog (DynamoDB: read) | yes |
-| `notifications-dispatch` | user-pool (Cognito: read), alerts-mart (DynamoDB: read), users-mart (Athena: read), push-endpoints (SNS: write) | yes |
+| `reservations-compensate` | reservations (DynamoDB: read and write), fleet-mart (Aurora: read), reservation-expiry (Scheduler: write) | yes |
+| `maintenance-orders-detect` | maintenance-orders (DynamoDB: read and write), fleet-mart (Aurora: read) | yes |
+| `maintenance-orders-check-mileage` | maintenance-orders (DynamoDB: read and write), fleet-mart (Aurora: read), maintenance-mart (Athena: read) | yes |
+| `relocation-orders-find-hotspots` | relocation-orders (DynamoDB: read and write), demand-mart (DynamoDB: read), fleet-mart (Aurora: read), rides-mart (Neptune: read), zones-mart (DynamoDB: read) | yes |
+| `notifications-dispatch` | user-pool (Cognito: read), users-mart (Aurora: read), push-endpoints (SNS: write) | yes |
 | `ingest-events` | datalake/raw/events/ (S3: write) | no |
 | `validate-events` | datalake/raw/events/ (S3: read), datalake/trusted/events/ (S3: write), datalake/rejected/events/ (S3: write) | no |
-| `curate-events` | datalake/trusted/events/ (S3: read), datalake/curated/events/ (S3: read and write), curated-events (Athena: read and write), build-analytics (Lambda: write) | no |
-| `build-analytics` | datalake (S3: read and write), users-mart (Athena: read and write), maintenance-mart (Athena: read and write), operations-mart (Athena: read and write), demand-mart (Athena: read and write) | no |
-| `build-fleet-mart` | fleet-mart (DynamoDB: read and write) | no |
+| `curate-events` | datalake/trusted/events/ (S3: read), datalake/curated/events/ (S3: read and write), curated-events (Athena: read and write), build-fleet-mart (Lambda: write), build-bookings-mart (Lambda: write), build-demand-mart (Lambda: write), build-zones-mart (Lambda: write), build-rides-mart (Lambda: write), build-maintenance-mart (Lambda: write), build-relocation-mart (Lambda: write) | no |
+| `build-fleet-mart` | datalake/curated/events/ (S3: read), curated-events (Athena: read), fleet-mart (Aurora: read and write) | no |
+| `build-bookings-mart` | datalake/curated/events/ (S3: read), curated-events (Athena: read), bookings-mart (DynamoDB: write), bookings-totals-mart (DynamoDB: write) | no |
+| `build-demand-mart` | datalake/curated/events/ (S3: read), curated-events (Athena: read), demand-mart (DynamoDB: write) | no |
+| `build-zones-mart` | datalake/curated/events/ (S3: read), curated-events (Athena: read), zones-mart (DynamoDB: write) | no |
+| `build-rides-mart` | datalake/curated/events/ (S3: read), curated-events (Athena: read), rides-mart (Neptune: read and write) | no |
+| `build-maintenance-mart` | datalake/curated/events/ (S3: read), curated-events (Athena: read), orders/maintenance/ (S3: read and write), maintenance-mart (Athena: read and write) | no |
+| `build-relocation-mart` | datalake/curated/events/ (S3: read), curated-events (Athena: read), orders/relocation/ (S3: read and write), relocation-mart (Athena: read and write) | no |
 | `build-telemetry` | fleet-mart (DynamoDB: read and write) | no |
-| `build-rides-mart` | rides-mart (DynamoDB: read and write) | no |
-| `build-booking-mart` | booking-mart (DynamoDB: read and write) | no |
-| `build-alerts-mart` | alerts-mart (DynamoDB: read and write) | no |
-| `build-zone-catalog` | zone-catalog (DynamoDB: read and write) | no |
 | `build-profiles` | user-pool (Cognito: read), curated-profiles (S3: write) | no |
 <!-- functions:permissions:end -->
 
@@ -396,30 +416,30 @@ Generated from `functions.json` (`node .claude/skills/functions-registry/scripts
 <!-- functions:events:start -->
 | Event | Published by | Consumed by |
 | --- | --- | --- |
-| `AvailabilityAlertClosed` | `notifications-delete-alert`, `notifications-dispatch` | `ingest-events`, `build-alerts-mart` |
-| `AvailabilityAlertCreated` | `notifications-create-alert` | `ingest-events`, `build-alerts-mart` |
+| `AvailabilityAlertClosed` | `notifications-delete-alert`, `notifications-dispatch` | `ingest-events` |
+| `AvailabilityAlertCreated` | `notifications-create-alert` | `ingest-events` |
 | `DemandHotspotDetected` | `relocation-orders-find-hotspots` | `notifications-dispatch`, `ingest-events` |
 | `IncidentReported` | `incidents-report-incident` | `maintenance-orders-detect`, `notifications-dispatch`, `ingest-events` |
-| `MaintenanceOrderUpdated` | `maintenance-orders-update` | `notifications-dispatch`, `ingest-events`, `build-fleet-mart` |
+| `MaintenanceOrderUpdated` | `maintenance-orders-update` | `notifications-dispatch`, `ingest-events` |
 | `ProfileDeactivated` | `profiles-deactivate-my-profile`, `profiles-deactivate-profile` | `identity-on-profile-deactivated`, `reservations-compensate`, `ingest-events`, `build-profiles` |
 | `ProfileUpdated` | `profiles-update-my-profile` | `ingest-events`, `build-profiles` |
-| `RelocationOrderCompleted` | `relocation-orders-update` | `notifications-dispatch`, `ingest-events`, `build-fleet-mart` |
+| `RelocationOrderCompleted` | `relocation-orders-update` | `notifications-dispatch`, `ingest-events` |
 | `RelocationOrderCreated` | `relocation-orders-create`, `relocation-orders-find-hotspots` | `notifications-dispatch`, `ingest-events` |
-| `RelocationOrderUpdated` | `relocation-orders-update` | `reservations-compensate`, `ingest-events`, `build-fleet-mart` |
-| `ReservationCancelled` | `reservations-cancel-reservation`, `reservations-compensate` | `notifications-dispatch`, `ingest-events`, `build-fleet-mart`, `build-booking-mart` |
-| `ReservationConfirmed` | `reservations-confirm-reservation`, `reservations-convert-reservation` | `ingest-events`, `build-booking-mart` |
-| `ReservationExpired` | `reservations-expire-reservation` | `notifications-dispatch`, `ingest-events`, `build-fleet-mart`, `build-booking-mart` |
-| `RideFinished` | `rides-finish-ride` | `reservations-on-ride-finished`, `notifications-dispatch`, `ingest-events`, `build-fleet-mart`, `build-rides-mart` |
-| `RideStarted` | `rides-start-ride` | `ingest-events`, `build-fleet-mart`, `build-rides-mart` |
+| `RelocationOrderUpdated` | `relocation-orders-update` | `reservations-compensate`, `ingest-events` |
+| `ReservationCancelled` | `reservations-cancel-reservation`, `reservations-compensate` | `notifications-dispatch`, `ingest-events` |
+| `ReservationConfirmed` | `reservations-confirm-reservation`, `reservations-convert-reservation` | `ingest-events` |
+| `ReservationExpired` | `reservations-expire-reservation` | `notifications-dispatch`, `ingest-events` |
+| `RideFinished` | `rides-finish-ride` | `reservations-on-ride-finished`, `notifications-dispatch`, `ingest-events` |
+| `RideStarted` | `rides-start-ride` | `ingest-events` |
 | `TelemetryReported` | — | `telemetry-apply-rules`, `build-telemetry` |
 | `UserRegistered` | `identity-on-confirmation` | `notifications-dispatch`, `ingest-events`, `build-profiles` |
 | `VehicleAnomalyDetected` | `telemetry-apply-rules` | `maintenance-orders-detect`, `notifications-dispatch`, `ingest-events` |
-| `VehicleBatteryLow` | `telemetry-apply-rules` | `maintenance-orders-detect`, `notifications-dispatch`, `ingest-events`, `build-fleet-mart` |
-| `VehiclePurchased` | `acquisitions-register` | `ingest-events`, `build-fleet-mart` |
-| `VehicleReserved` | `reservations-create-reservation`, `reservations-convert-reservation`, `reservations-compensate` | `notifications-dispatch`, `ingest-events`, `build-fleet-mart`, `build-booking-mart` |
-| `VehicleRetired` | `inventory-retire-vehicle` | `reservations-compensate`, `ingest-events`, `build-fleet-mart` |
-| `VehicleReturnedToService` | `maintenance-orders-update` | `notifications-dispatch`, `ingest-events`, `build-fleet-mart` |
-| `VehicleStatusChanged` | `availability-change-status` | `reservations-compensate`, `notifications-dispatch`, `ingest-events`, `build-fleet-mart` |
-| `VehicleWithdrawnForMaintenance` | `maintenance-orders-create`, `maintenance-orders-detect`, `maintenance-orders-check-mileage` | `reservations-compensate`, `notifications-dispatch`, `ingest-events`, `build-fleet-mart` |
-| `ZoneChanged` | `zones-upsert-zone`, `zones-delete-zone` | `ingest-events`, `build-zone-catalog` |
+| `VehicleBatteryLow` | `telemetry-apply-rules` | `maintenance-orders-detect`, `notifications-dispatch`, `ingest-events` |
+| `VehiclePurchased` | `acquisitions-register` | `ingest-events` |
+| `VehicleReserved` | `reservations-create-reservation`, `reservations-convert-reservation`, `reservations-compensate` | `notifications-dispatch`, `ingest-events` |
+| `VehicleRetired` | `inventory-retire-vehicle` | `reservations-compensate`, `ingest-events` |
+| `VehicleReturnedToService` | `maintenance-orders-update` | `notifications-dispatch`, `ingest-events` |
+| `VehicleStatusChanged` | `availability-change-status` | `reservations-compensate`, `notifications-dispatch`, `ingest-events` |
+| `VehicleWithdrawnForMaintenance` | `maintenance-orders-create`, `maintenance-orders-detect`, `maintenance-orders-check-mileage` | `reservations-compensate`, `notifications-dispatch`, `ingest-events` |
+| `ZoneChanged` | `zones-upsert-zone`, `zones-delete-zone` | `ingest-events` |
 <!-- functions:events:end -->

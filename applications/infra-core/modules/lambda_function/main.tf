@@ -69,6 +69,13 @@ resource "aws_iam_role_policy" "this" {
   policy = data.aws_iam_policy_document.this[0].json
 }
 
+resource "aws_iam_role_policy_attachment" "network" {
+  count = local.create_role && var.network != null ? 1 : 0
+
+  role       = aws_iam_role.this[0].id
+  policy_arn = "arn:aws:iam::aws:policy/service-role/AWSLambdaVPCAccessExecutionRole"
+}
+
 resource "aws_lambda_function" "this" {
   function_name                  = var.name
   role                           = local.role_arn
@@ -98,6 +105,15 @@ resource "aws_lambda_function" "this" {
     }
   }
 
+  dynamic "vpc_config" {
+    for_each = var.network[*]
+
+    content {
+      subnet_ids         = vpc_config.value.subnet_ids
+      security_group_ids = vpc_config.value.security_group_ids
+    }
+  }
+
   dynamic "snap_start" {
     for_each = var.snap_start ? [1] : []
 
@@ -106,7 +122,7 @@ resource "aws_lambda_function" "this" {
     }
   }
 
-  depends_on = [aws_cloudwatch_log_group.this, aws_iam_role_policy.this]
+  depends_on = [aws_cloudwatch_log_group.this, aws_iam_role_policy.this, aws_iam_role_policy_attachment.network]
 }
 
 resource "aws_lambda_alias" "live" {

@@ -57,6 +57,40 @@ variable "data_lake" {
   default = null
 }
 
+variable "orders" {
+  description = "Bucket and Glue database of the Maintenance and Relocation marts. Null when no function uses them."
+  type = object({
+    bucket_name   = string
+    bucket_arn    = string
+    database_name = string
+    catalog_arns  = list(string)
+  })
+  default = null
+}
+
+variable "aurora" {
+  description = "Aurora cluster of the marts in SQL, reached through its Data API. Null when no function uses it."
+  type = object({
+    cluster_arn   = string
+    secret_arn    = string
+    database_name = string
+  })
+  default = null
+}
+
+variable "neptune" {
+  description = "Neptune cluster of the Rides mart, and the private network its functions need to reach it. Null when no function uses it."
+  type = object({
+    endpoint = string
+    data_arn = string
+    network = object({
+      subnet_ids         = list(string)
+      security_group_ids = list(string)
+    })
+  })
+  default = null
+}
+
 variable "tags" {
   description = "Extra tags."
   type        = map(string)

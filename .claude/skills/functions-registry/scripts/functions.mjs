@@ -22,7 +22,7 @@ const METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE']
 const TRIGGERS = ['http', 'authorizer', 'sqs', 'eventbridge', 'schedule', 'scheduler', 'kinesis', 'cognito', 'invoke', 'dynamodb-stream', 's3']
 const COGNITO_EVENTS = ['PreSignUp', 'PostConfirmation', 'PreTokenGeneration', 'PostAuthentication']
 const STATUSES = ['planned', 'implemented']
-const USES_KINDS = ['dynamodb', 's3', 'secret', 'sqs', 'cloudwatch', 'cognito', 'kinesis', 'scheduler', 'athena', 'lambda', 'sns']
+const USES_KINDS = ['dynamodb', 's3', 'secret', 'sqs', 'cloudwatch', 'cognito', 'kinesis', 'scheduler', 'athena', 'lambda', 'sns', 'aurora', 'neptune']
 const ACCESS = ['read', 'write', 'readwrite']
 const FUNCTION_KEYS = [
   'name', 'service', 'status', 'description', 'entry', 'handler', 'trigger', 'auth',
@@ -256,7 +256,7 @@ function optionalInt(fn, key, min, max, bad) {
 
 const EMPTY = '_None yet._'
 const NO_SERVICE = '—'
-const KIND = { dynamodb: 'DynamoDB', s3: 'S3', secret: 'Secret', sqs: 'SQS', cloudwatch: 'CloudWatch', cognito: 'Cognito', kinesis: 'Kinesis', scheduler: 'Scheduler', athena: 'Athena', lambda: 'Lambda', sns: 'SNS' }
+const KIND = { dynamodb: 'DynamoDB', s3: 'S3', secret: 'Secret', sqs: 'SQS', cloudwatch: 'CloudWatch', cognito: 'Cognito', kinesis: 'Kinesis', scheduler: 'Scheduler', athena: 'Athena', lambda: 'Lambda', sns: 'SNS', aurora: 'Aurora', neptune: 'Neptune' }
 const STATUS_LABEL = { planned: 'planned', implemented: 'implemented' }
 const statusOf = (f) => STATUS_LABEL[f.status ?? 'implemented']
 const ACCESS_LABEL = { read: 'read', write: 'write', readwrite: 'read and write' }

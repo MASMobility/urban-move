@@ -19,5 +19,6 @@ locals {
     snap_start           = var.snap_start
     environment          = merge(local.environment_from_uses[name], lookup(var.settings, name, {}))
     policy_statements    = local.statements_from_uses[name]
+    network              = length(local.uses[name].neptune) == 0 ? null : var.neptune.network
   } }
 }

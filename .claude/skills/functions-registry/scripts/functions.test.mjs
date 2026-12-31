@@ -235,6 +235,20 @@ test('an s3 use can be limited to a prefix, which appears in the README', async 
   await rm(root, { recursive: true })
 })
 
+test('a mart can live in Aurora or Neptune, and the README names the database', async () => {
+  const root = await repo([create])
+  const using = (use) => ({ ...create, uses: [use] })
+  const errorsOf = (use) => validate({ functions: [using(use)] }, { backendDir: join(root, 'applications/backend') }).errors.join('\n')
+  const fleet = { kind: 'aurora', name: 'fleet-mart', access: 'read' }
+  const rides = { kind: 'neptune', name: 'rides-mart', access: 'readwrite' }
+  assert.equal(errorsOf(fleet), '')
+  assert.equal(errorsOf(rides), '')
+  assert.match(renderBlocks([using(fleet)]).permissions, /fleet-mart \(Aurora: read\)/)
+  assert.match(renderBlocks([using(rides)]).permissions, /rides-mart \(Neptune: read and write\)/)
+  assert.match(errorsOf({ ...fleet, kind: 'oracle' }), /must be \{ kind:/)
+  await rm(root, { recursive: true })
+})
+
 test('queue triggers accept batch settings within the limits of Lambda', async () => {
   const root = await repo([record])
   const errorsOf = (batch) => validate({ functions: [{ ...record, trigger: { ...record.trigger, ...batch } }] }, { backendDir: join(root, 'applications/backend') }).errors.join('\n')

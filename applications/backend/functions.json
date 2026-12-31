@@ -254,7 +254,7 @@
       ],
       "uses": [
         {
-          "kind": "athena",
+          "kind": "aurora",
           "name": "users-mart",
           "access": "read"
         },
@@ -338,7 +338,7 @@
       ],
       "uses": [
         {
-          "kind": "athena",
+          "kind": "aurora",
           "name": "users-mart",
           "access": "read"
         },
@@ -366,7 +366,7 @@
       ],
       "uses": [
         {
-          "kind": "athena",
+          "kind": "aurora",
           "name": "users-mart",
           "access": "read"
         },
@@ -398,7 +398,7 @@
       "uses": [
         {
           "kind": "dynamodb",
-          "name": "zone-catalog",
+          "name": "zones-mart",
           "access": "read"
         }
       ]
@@ -421,7 +421,7 @@
       "uses": [
         {
           "kind": "dynamodb",
-          "name": "zone-catalog",
+          "name": "zones-mart",
           "access": "read"
         }
       ]
@@ -444,7 +444,7 @@
       "uses": [
         {
           "kind": "dynamodb",
-          "name": "zone-catalog",
+          "name": "zones-mart",
           "access": "read"
         }
       ]
@@ -467,7 +467,7 @@
       "uses": [
         {
           "kind": "dynamodb",
-          "name": "zone-catalog",
+          "name": "zones-mart",
           "access": "read"
         }
       ],
@@ -493,7 +493,7 @@
       "uses": [
         {
           "kind": "dynamodb",
-          "name": "zone-catalog",
+          "name": "zones-mart",
           "access": "read"
         }
       ],
@@ -519,7 +519,7 @@
       ],
       "uses": [
         {
-          "kind": "dynamodb",
+          "kind": "aurora",
           "name": "fleet-mart",
           "access": "read"
         }
@@ -543,7 +543,7 @@
       ],
       "uses": [
         {
-          "kind": "dynamodb",
+          "kind": "aurora",
           "name": "fleet-mart",
           "access": "read"
         }
@@ -566,7 +566,7 @@
       ],
       "uses": [
         {
-          "kind": "dynamodb",
+          "kind": "aurora",
           "name": "fleet-mart",
           "access": "read"
         }
@@ -594,7 +594,7 @@
       "uses": [
         {
           "kind": "dynamodb",
-          "name": "fleet-mart",
+          "name": "availability",
           "access": "read"
         },
         {
@@ -624,7 +624,7 @@
       "uses": [
         {
           "kind": "dynamodb",
-          "name": "fleet-mart",
+          "name": "availability",
           "access": "read"
         }
       ]
@@ -648,8 +648,8 @@
       "uses": [
         {
           "kind": "dynamodb",
-          "name": "fleet-mart",
-          "access": "read"
+          "name": "availability",
+          "access": "readwrite"
         }
       ],
       "publishes": [
@@ -676,7 +676,7 @@
       "uses": [
         {
           "kind": "dynamodb",
-          "name": "fleet-mart",
+          "name": "availability",
           "access": "read"
         }
       ]
@@ -701,11 +701,11 @@
       "uses": [
         {
           "kind": "dynamodb",
-          "name": "fleet-mart",
+          "name": "availability",
           "access": "read"
         },
         {
-          "kind": "athena",
+          "kind": "dynamodb",
           "name": "demand-mart",
           "access": "read"
         }
@@ -780,11 +780,6 @@
           "kind": "dynamodb",
           "name": "reservations",
           "access": "readwrite"
-        },
-        {
-          "kind": "dynamodb",
-          "name": "fleet-mart",
-          "access": "read"
         },
         {
           "kind": "scheduler",
@@ -899,8 +894,8 @@
       "uses": [
         {
           "kind": "dynamodb",
-          "name": "fleet-mart",
-          "access": "read"
+          "name": "rides",
+          "access": "readwrite"
         },
         {
           "kind": "lambda",
@@ -930,7 +925,7 @@
       "uses": [
         {
           "kind": "dynamodb",
-          "name": "rides-mart",
+          "name": "rides",
           "access": "read"
         }
       ]
@@ -953,18 +948,8 @@
       "uses": [
         {
           "kind": "dynamodb",
-          "name": "rides-mart",
-          "access": "read"
-        },
-        {
-          "kind": "dynamodb",
-          "name": "fleet-mart",
-          "access": "read"
-        },
-        {
-          "kind": "dynamodb",
-          "name": "zone-catalog",
-          "access": "read"
+          "name": "rides",
+          "access": "readwrite"
         }
       ],
       "publishes": [
@@ -988,12 +973,12 @@
       ],
       "uses": [
         {
-          "kind": "dynamodb",
+          "kind": "neptune",
           "name": "rides-mart",
           "access": "read"
         },
         {
-          "kind": "athena",
+          "kind": "aurora",
           "name": "users-mart",
           "access": "read"
         }
@@ -1017,7 +1002,7 @@
       ],
       "uses": [
         {
-          "kind": "dynamodb",
+          "kind": "neptune",
           "name": "rides-mart",
           "access": "read"
         }
@@ -1041,7 +1026,7 @@
       "uses": [
         {
           "kind": "dynamodb",
-          "name": "booking-mart",
+          "name": "bookings-mart",
           "access": "read"
         }
       ]
@@ -1065,7 +1050,7 @@
       "uses": [
         {
           "kind": "dynamodb",
-          "name": "booking-mart",
+          "name": "bookings-mart",
           "access": "read"
         }
       ]
@@ -1088,7 +1073,7 @@
       "uses": [
         {
           "kind": "dynamodb",
-          "name": "booking-mart",
+          "name": "bookings-mart",
           "access": "read"
         }
       ]
@@ -1110,12 +1095,12 @@
       ],
       "uses": [
         {
-          "kind": "dynamodb",
+          "kind": "neptune",
           "name": "rides-mart",
           "access": "read"
         },
         {
-          "kind": "athena",
+          "kind": "aurora",
           "name": "users-mart",
           "access": "read"
         }
@@ -1145,11 +1130,11 @@
         },
         {
           "kind": "athena",
-          "name": "operations-mart",
+          "name": "relocation-mart",
           "access": "read"
         },
         {
-          "kind": "dynamodb",
+          "kind": "neptune",
           "name": "rides-mart",
           "access": "read"
         }
@@ -1222,11 +1207,11 @@
       "uses": [
         {
           "kind": "athena",
-          "name": "operations-mart",
+          "name": "relocation-mart",
           "access": "read"
         },
         {
-          "kind": "athena",
+          "kind": "dynamodb",
           "name": "demand-mart",
           "access": "read"
         }
@@ -1251,7 +1236,7 @@
       "uses": [
         {
           "kind": "athena",
-          "name": "operations-mart",
+          "name": "relocation-mart",
           "access": "read"
         }
       ]
@@ -1279,7 +1264,7 @@
           "access": "read"
         },
         {
-          "kind": "dynamodb",
+          "kind": "aurora",
           "name": "fleet-mart",
           "access": "read"
         }
@@ -1308,7 +1293,7 @@
           "access": "read"
         },
         {
-          "kind": "dynamodb",
+          "kind": "aurora",
           "name": "fleet-mart",
           "access": "read"
         }
@@ -1381,7 +1366,7 @@
           "access": "readwrite"
         },
         {
-          "kind": "dynamodb",
+          "kind": "aurora",
           "name": "fleet-mart",
           "access": "read"
         },
@@ -1470,17 +1455,17 @@
           "access": "readwrite"
         },
         {
-          "kind": "athena",
+          "kind": "dynamodb",
           "name": "demand-mart",
           "access": "read"
         },
         {
-          "kind": "dynamodb",
+          "kind": "neptune",
           "name": "rides-mart",
           "access": "read"
         },
         {
-          "kind": "dynamodb",
+          "kind": "aurora",
           "name": "fleet-mart",
           "access": "read"
         }
@@ -1534,7 +1519,7 @@
       ],
       "uses": [
         {
-          "kind": "dynamodb",
+          "kind": "aurora",
           "name": "fleet-mart",
           "access": "read"
         }
@@ -1560,7 +1545,7 @@
       ],
       "uses": [
         {
-          "kind": "athena",
+          "kind": "aurora",
           "name": "users-mart",
           "access": "read"
         },
@@ -1620,13 +1605,6 @@
       },
       "auth": [
         "users"
-      ],
-      "uses": [
-        {
-          "kind": "dynamodb",
-          "name": "alerts-mart",
-          "access": "read"
-        }
       ]
     },
     {
@@ -1663,13 +1641,6 @@
       "auth": [
         "users"
       ],
-      "uses": [
-        {
-          "kind": "dynamodb",
-          "name": "alerts-mart",
-          "access": "read"
-        }
-      ],
       "publishes": [
         "AvailabilityAlertClosed"
       ]
@@ -1692,22 +1663,22 @@
       ],
       "uses": [
         {
-          "kind": "athena",
+          "kind": "aurora",
           "name": "users-mart",
           "access": "read"
         },
         {
           "kind": "dynamodb",
-          "name": "booking-mart",
+          "name": "bookings-mart",
           "access": "read"
         },
         {
-          "kind": "dynamodb",
+          "kind": "neptune",
           "name": "rides-mart",
           "access": "read"
         },
         {
-          "kind": "dynamodb",
+          "kind": "aurora",
           "name": "fleet-mart",
           "access": "read"
         },
@@ -1718,11 +1689,11 @@
         },
         {
           "kind": "athena",
-          "name": "operations-mart",
+          "name": "relocation-mart",
           "access": "read"
         },
         {
-          "kind": "athena",
+          "kind": "dynamodb",
           "name": "demand-mart",
           "access": "read"
         }
@@ -1746,7 +1717,7 @@
       ],
       "uses": [
         {
-          "kind": "athena",
+          "kind": "dynamodb",
           "name": "demand-mart",
           "access": "read"
         }
@@ -1770,7 +1741,7 @@
       ],
       "uses": [
         {
-          "kind": "dynamodb",
+          "kind": "aurora",
           "name": "fleet-mart",
           "access": "read"
         },
@@ -1799,7 +1770,7 @@
       ],
       "uses": [
         {
-          "kind": "dynamodb",
+          "kind": "neptune",
           "name": "rides-mart",
           "access": "read"
         }
@@ -1823,12 +1794,12 @@
       ],
       "uses": [
         {
-          "kind": "dynamodb",
+          "kind": "aurora",
           "name": "fleet-mart",
           "access": "read"
         },
         {
-          "kind": "athena",
+          "kind": "dynamodb",
           "name": "demand-mart",
           "access": "read"
         }
@@ -1858,7 +1829,7 @@
         },
         {
           "kind": "athena",
-          "name": "operations-mart",
+          "name": "relocation-mart",
           "access": "read"
         }
       ]
@@ -1914,7 +1885,7 @@
           "access": "read"
         },
         {
-          "kind": "dynamodb",
+          "kind": "aurora",
           "name": "fleet-mart",
           "access": "read"
         }
@@ -2035,11 +2006,6 @@
           "access": "readwrite"
         },
         {
-          "kind": "dynamodb",
-          "name": "fleet-mart",
-          "access": "read"
-        },
-        {
           "kind": "scheduler",
           "name": "reservation-expiry",
           "access": "write"
@@ -2116,7 +2082,7 @@
           "access": "readwrite"
         },
         {
-          "kind": "dynamodb",
+          "kind": "aurora",
           "name": "fleet-mart",
           "access": "read"
         },
@@ -2156,7 +2122,7 @@
           "access": "readwrite"
         },
         {
-          "kind": "dynamodb",
+          "kind": "aurora",
           "name": "fleet-mart",
           "access": "read"
         }
@@ -2188,7 +2154,7 @@
           "access": "readwrite"
         },
         {
-          "kind": "dynamodb",
+          "kind": "aurora",
           "name": "fleet-mart",
           "access": "read"
         },
@@ -2220,23 +2186,23 @@
           "access": "readwrite"
         },
         {
-          "kind": "athena",
+          "kind": "dynamodb",
           "name": "demand-mart",
           "access": "read"
         },
         {
-          "kind": "dynamodb",
+          "kind": "aurora",
           "name": "fleet-mart",
           "access": "read"
         },
         {
-          "kind": "dynamodb",
+          "kind": "neptune",
           "name": "rides-mart",
           "access": "read"
         },
         {
           "kind": "dynamodb",
-          "name": "zone-catalog",
+          "name": "zones-mart",
           "access": "read"
         }
       ],
@@ -2263,12 +2229,7 @@
           "access": "read"
         },
         {
-          "kind": "dynamodb",
-          "name": "alerts-mart",
-          "access": "read"
-        },
-        {
-          "kind": "athena",
+          "kind": "aurora",
           "name": "users-mart",
           "access": "read"
         },
@@ -2384,7 +2345,7 @@
     },
     {
       "name": "curate-events",
-      "description": "Rebuilds the last 7 days in curated/ as Parquet with Athena, each one only when it has 500 new events, or any new event and 15 minutes have passed; it can also rebuild a window of days.",
+      "description": "Rebuilds the last 7 days in curated/ as Parquet with Athena, each one only when it has 500 new events, or any new event and 15 minutes have passed; it can also rebuild a window of days. Then it starts every mart builder with the days that changed.",
       "entry": "data-lake/architecture/curate-events/src/main/java/com/urbanmove/datalake/curate/adapters/in/CurateEventsHandler.java",
       "handler": "com.urbanmove.datalake.curate.adapters.in.CurateEventsHandler::handleRequest",
       "trigger": {
@@ -2411,18 +2372,47 @@
         },
         {
           "kind": "lambda",
-          "name": "build-analytics",
+          "name": "build-fleet-mart",
+          "access": "write"
+        },
+        {
+          "kind": "lambda",
+          "name": "build-bookings-mart",
+          "access": "write"
+        },
+        {
+          "kind": "lambda",
+          "name": "build-demand-mart",
+          "access": "write"
+        },
+        {
+          "kind": "lambda",
+          "name": "build-zones-mart",
+          "access": "write"
+        },
+        {
+          "kind": "lambda",
+          "name": "build-rides-mart",
+          "access": "write"
+        },
+        {
+          "kind": "lambda",
+          "name": "build-maintenance-mart",
+          "access": "write"
+        },
+        {
+          "kind": "lambda",
+          "name": "build-relocation-mart",
           "access": "write"
         }
       ],
       "timeoutSeconds": 600
     },
     {
-      "name": "build-analytics",
-      "status": "planned",
-      "description": "Refreshes the Users, Maintenance, Operations and Demand marts with Athena queries over curated/. curate-events calls it when curated/ changes.",
-      "entry": "data-marts/architecture/build-analytics/src/main/java/com/urbanmove/datamarts/analytics/adapters/in/BuildAnalyticalMartsHandler.java",
-      "handler": "com.urbanmove.datamarts.analytics.adapters.in.BuildAnalyticalMartsHandler::handleRequest",
+      "name": "build-fleet-mart",
+      "description": "Replays the events of every vehicle from the first day that changed, and stores every change of status or zone, and the end of each day, in the Fleet mart.",
+      "entry": "data-marts/architecture/build-fleet-mart/src/main/java/com/urbanmove/datamarts/fleet/adapters/in/BuildFleetMartHandler.java",
+      "handler": "com.urbanmove.datamarts.fleet.adapters.in.BuildFleetMartHandler::handleRequest",
       "trigger": {
         "type": "invoke"
       },
@@ -2430,63 +2420,207 @@
         {
           "kind": "s3",
           "name": "datalake",
-          "access": "readwrite"
+          "prefix": "curated/events/",
+          "access": "read"
         },
         {
           "kind": "athena",
-          "name": "users-mart",
+          "name": "curated-events",
+          "access": "read"
+        },
+        {
+          "kind": "aurora",
+          "name": "fleet-mart",
+          "access": "readwrite"
+        }
+      ],
+      "timeoutSeconds": 300,
+      "memoryMb": 1024
+    },
+    {
+      "name": "build-bookings-mart",
+      "description": "Stores the reservations made on the days that changed, how each one ended, and the totals of each day and zone, in the Bookings mart.",
+      "entry": "data-marts/architecture/build-bookings-mart/src/main/java/com/urbanmove/datamarts/bookings/adapters/in/BuildBookingsMartHandler.java",
+      "handler": "com.urbanmove.datamarts.bookings.adapters.in.BuildBookingsMartHandler::handleRequest",
+      "trigger": {
+        "type": "invoke"
+      },
+      "uses": [
+        {
+          "kind": "s3",
+          "name": "datalake",
+          "prefix": "curated/events/",
+          "access": "read"
+        },
+        {
+          "kind": "athena",
+          "name": "curated-events",
+          "access": "read"
+        },
+        {
+          "kind": "dynamodb",
+          "name": "bookings-mart",
+          "access": "write"
+        },
+        {
+          "kind": "dynamodb",
+          "name": "bookings-totals-mart",
+          "access": "write"
+        }
+      ],
+      "timeoutSeconds": 300
+    },
+    {
+      "name": "build-demand-mart",
+      "description": "Counts the reservations, departures and arrivals of each zone, hour and vehicle type on the days that changed, and stores them in the Demand mart.",
+      "entry": "data-marts/architecture/build-demand-mart/src/main/java/com/urbanmove/datamarts/demand/adapters/in/BuildDemandMartHandler.java",
+      "handler": "com.urbanmove.datamarts.demand.adapters.in.BuildDemandMartHandler::handleRequest",
+      "trigger": {
+        "type": "invoke"
+      },
+      "uses": [
+        {
+          "kind": "s3",
+          "name": "datalake",
+          "prefix": "curated/events/",
+          "access": "read"
+        },
+        {
+          "kind": "athena",
+          "name": "curated-events",
+          "access": "read"
+        },
+        {
+          "kind": "dynamodb",
+          "name": "demand-mart",
+          "access": "write"
+        }
+      ],
+      "timeoutSeconds": 300
+    },
+    {
+      "name": "build-zones-mart",
+      "description": "Applies the changes of the zones to the Zones mart; ignores versions older than the stored one.",
+      "entry": "data-marts/architecture/build-zones-mart/src/main/java/com/urbanmove/datamarts/zones/adapters/in/BuildZonesMartHandler.java",
+      "handler": "com.urbanmove.datamarts.zones.adapters.in.BuildZonesMartHandler::handleRequest",
+      "trigger": {
+        "type": "invoke"
+      },
+      "uses": [
+        {
+          "kind": "s3",
+          "name": "datalake",
+          "prefix": "curated/events/",
+          "access": "read"
+        },
+        {
+          "kind": "athena",
+          "name": "curated-events",
+          "access": "read"
+        },
+        {
+          "kind": "dynamodb",
+          "name": "zones-mart",
+          "access": "write"
+        }
+      ],
+      "timeoutSeconds": 300
+    },
+    {
+      "name": "build-rides-mart",
+      "description": "Adds the rides finished on the days that changed to the Rides mart, a graph with zones as nodes and rides as edges.",
+      "entry": "data-marts/architecture/build-rides-mart/src/main/java/com/urbanmove/datamarts/rides/adapters/in/BuildRidesMartHandler.java",
+      "handler": "com.urbanmove.datamarts.rides.adapters.in.BuildRidesMartHandler::handleRequest",
+      "trigger": {
+        "type": "invoke"
+      },
+      "uses": [
+        {
+          "kind": "s3",
+          "name": "datalake",
+          "prefix": "curated/events/",
+          "access": "read"
+        },
+        {
+          "kind": "athena",
+          "name": "curated-events",
+          "access": "read"
+        },
+        {
+          "kind": "neptune",
+          "name": "rides-mart",
+          "access": "readwrite"
+        }
+      ],
+      "timeoutSeconds": 300
+    },
+    {
+      "name": "build-maintenance-mart",
+      "description": "Rewrites the maintenance orders and the incidents of the Maintenance mart as Parquet.",
+      "entry": "data-marts/architecture/build-maintenance-mart/src/main/java/com/urbanmove/datamarts/maintenance/adapters/in/BuildMaintenanceMartHandler.java",
+      "handler": "com.urbanmove.datamarts.maintenance.adapters.in.BuildMaintenanceMartHandler::handleRequest",
+      "trigger": {
+        "type": "invoke"
+      },
+      "uses": [
+        {
+          "kind": "s3",
+          "name": "datalake",
+          "prefix": "curated/events/",
+          "access": "read"
+        },
+        {
+          "kind": "athena",
+          "name": "curated-events",
+          "access": "read"
+        },
+        {
+          "kind": "s3",
+          "name": "orders",
+          "prefix": "maintenance/",
           "access": "readwrite"
         },
         {
           "kind": "athena",
           "name": "maintenance-mart",
           "access": "readwrite"
-        },
-        {
-          "kind": "athena",
-          "name": "operations-mart",
-          "access": "readwrite"
-        },
-        {
-          "kind": "athena",
-          "name": "demand-mart",
-          "access": "readwrite"
         }
-      ]
+      ],
+      "timeoutSeconds": 300
     },
     {
-      "name": "build-fleet-mart",
-      "status": "planned",
-      "description": "Idempotent upserts of vehicle status, zone, asset record and order state into the Fleet mart.",
-      "entry": "data-marts/architecture/build-fleet-mart/src/main/java/com/urbanmove/datamarts/fleetmart/adapters/in/BuildFleetMartHandler.java",
-      "handler": "com.urbanmove.datamarts.fleetmart.adapters.in.BuildFleetMartHandler::handleRequest",
+      "name": "build-relocation-mart",
+      "description": "Rewrites the relocation orders of the Relocation mart as Parquet.",
+      "entry": "data-marts/architecture/build-relocation-mart/src/main/java/com/urbanmove/datamarts/relocation/adapters/in/BuildRelocationMartHandler.java",
+      "handler": "com.urbanmove.datamarts.relocation.adapters.in.BuildRelocationMartHandler::handleRequest",
       "trigger": {
-        "type": "sqs",
-        "queue": "fleet-mart-events"
+        "type": "invoke"
       },
       "uses": [
         {
-          "kind": "dynamodb",
-          "name": "fleet-mart",
+          "kind": "s3",
+          "name": "datalake",
+          "prefix": "curated/events/",
+          "access": "read"
+        },
+        {
+          "kind": "athena",
+          "name": "curated-events",
+          "access": "read"
+        },
+        {
+          "kind": "s3",
+          "name": "orders",
+          "prefix": "relocation/",
+          "access": "readwrite"
+        },
+        {
+          "kind": "athena",
+          "name": "relocation-mart",
           "access": "readwrite"
         }
       ],
-      "consumes": [
-        "VehiclePurchased",
-        "VehicleRetired",
-        "VehicleStatusChanged",
-        "VehicleBatteryLow",
-        "VehicleReserved",
-        "ReservationCancelled",
-        "ReservationExpired",
-        "RideStarted",
-        "RideFinished",
-        "VehicleWithdrawnForMaintenance",
-        "MaintenanceOrderUpdated",
-        "VehicleReturnedToService",
-        "RelocationOrderUpdated",
-        "RelocationOrderCompleted"
-      ]
+      "timeoutSeconds": 300
     },
     {
       "name": "build-telemetry",
@@ -2507,95 +2641,6 @@
       ],
       "consumes": [
         "TelemetryReported"
-      ]
-    },
-    {
-      "name": "build-rides-mart",
-      "status": "planned",
-      "description": "Idempotent upserts of rides into the Rides mart.",
-      "entry": "data-marts/architecture/build-rides-mart/src/main/java/com/urbanmove/datamarts/ridesmart/adapters/in/BuildRidesMartHandler.java",
-      "handler": "com.urbanmove.datamarts.ridesmart.adapters.in.BuildRidesMartHandler::handleRequest",
-      "trigger": {
-        "type": "sqs",
-        "queue": "rides-mart-events"
-      },
-      "uses": [
-        {
-          "kind": "dynamodb",
-          "name": "rides-mart",
-          "access": "readwrite"
-        }
-      ],
-      "consumes": [
-        "RideStarted",
-        "RideFinished"
-      ]
-    },
-    {
-      "name": "build-booking-mart",
-      "status": "planned",
-      "description": "Idempotent upserts of reservations into the Booking mart.",
-      "entry": "data-marts/architecture/build-booking-mart/src/main/java/com/urbanmove/datamarts/bookingmart/adapters/in/BuildBookingMartHandler.java",
-      "handler": "com.urbanmove.datamarts.bookingmart.adapters.in.BuildBookingMartHandler::handleRequest",
-      "trigger": {
-        "type": "sqs",
-        "queue": "booking-mart-events"
-      },
-      "uses": [
-        {
-          "kind": "dynamodb",
-          "name": "booking-mart",
-          "access": "readwrite"
-        }
-      ],
-      "consumes": [
-        "VehicleReserved",
-        "ReservationConfirmed",
-        "ReservationCancelled",
-        "ReservationExpired"
-      ]
-    },
-    {
-      "name": "build-alerts-mart",
-      "status": "planned",
-      "description": "Idempotent upserts of availability alerts into the Alerts mart.",
-      "entry": "data-marts/architecture/build-alerts-mart/src/main/java/com/urbanmove/datamarts/alertsmart/adapters/in/BuildAlertsMartHandler.java",
-      "handler": "com.urbanmove.datamarts.alertsmart.adapters.in.BuildAlertsMartHandler::handleRequest",
-      "trigger": {
-        "type": "sqs",
-        "queue": "alerts-mart-events"
-      },
-      "uses": [
-        {
-          "kind": "dynamodb",
-          "name": "alerts-mart",
-          "access": "readwrite"
-        }
-      ],
-      "consumes": [
-        "AvailabilityAlertCreated",
-        "AvailabilityAlertClosed"
-      ]
-    },
-    {
-      "name": "build-zone-catalog",
-      "status": "planned",
-      "description": "Idempotent upserts of each zone into the zone catalog; ignores versions older than the stored one.",
-      "entry": "data-marts/architecture/build-zone-catalog/src/main/java/com/urbanmove/datamarts/zonecatalog/adapters/in/BuildZoneCatalogHandler.java",
-      "handler": "com.urbanmove.datamarts.zonecatalog.adapters.in.BuildZoneCatalogHandler::handleRequest",
-      "trigger": {
-        "type": "sqs",
-        "queue": "zone-catalog-events"
-      },
-      "uses": [
-        {
-          "kind": "dynamodb",
-          "name": "zone-catalog",
-          "access": "readwrite"
-        }
-      ],
-      "consumes": [
-        "ZoneChanged"
       ]
     },
     {

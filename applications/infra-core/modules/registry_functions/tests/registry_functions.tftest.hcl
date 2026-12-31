@@ -209,8 +209,12 @@ run "functions_receive_what_their_code_reads" {
   }
 
   assert {
-    condition     = !contains(keys(local.functions["curate-events"].environment), "FUNCTION_BUILD_ANALYTICS") || contains(keys(local.implemented_functions), "build-analytics")
-    error_message = "Curate must not call a function that is not deployed."
+    condition = toset([
+      for variable in keys(local.functions["curate-events"].environment) : variable if startswith(variable, "FUNCTION_BUILD_")
+      ]) == toset([
+      for name, f in local.implemented_functions : "FUNCTION_${upper(replace(name, "-", "_"))}" if startswith(f.entry, "data-marts/")
+    ])
+    error_message = "Curate must start every mart builder that exists, and no other."
   }
 }
 
@@ -228,5 +232,82 @@ run "each_package_is_uploaded_once" {
       endswith(local.functions[name].package_file, "backend/data-lake/architecture/${name}/target/${name}.jar")
     ])
     error_message = "Each step of the lake must be deployed from its own package."
+  }
+}
+
+run "each_mart_builder_only_reaches_its_own_mart" {
+  command = apply
+
+  variables {
+    folder   = "data-marts"
+    settings = {}
+    tables = {
+      for name in ["bookings-mart", "bookings-totals-mart", "demand-mart", "zones-mart"] : name => {
+        name       = name
+        arn        = "arn:aws:dynamodb:us-east-1:000000000000:table/${name}"
+        index_arns = "arn:aws:dynamodb:us-east-1:000000000000:table/${name}/index/*"
+      }
+    }
+    orders = {
+      bucket_name   = "orders"
+      bucket_arn    = "arn:aws:s3:::orders"
+      database_name = "urbanmove_dev_orders"
+      catalog_arns  = ["arn:aws:glue:us-east-1:000000000000:table/urbanmove_dev_orders/*"]
+    }
+    aurora = {
+      cluster_arn   = "arn:aws:rds:us-east-1:000000000000:cluster:marts"
+      secret_arn    = "arn:aws:secretsmanager:us-east-1:000000000000:secret:marts"
+      database_name = "marts"
+    }
+    neptune = {
+      endpoint = "rides:8182"
+      data_arn = "arn:aws:neptune-db:us-east-1:000000000000:cluster-RIDES/*"
+      network  = { subnet_ids = ["subnet-1"], security_group_ids = ["sg-1"] }
+    }
+  }
+
+  assert {
+    condition     = [for name, f in local.functions : name if f.network != null] == ["build-rides-mart"]
+    error_message = "Only the builder of rides needs the private network."
+  }
+
+  assert {
+    condition = {
+      for name, statements in local.statements_from_uses : name => sort(distinct(flatten([
+        for s in statements : [for r in s.resources : r if anytrue([for mart in ["dynamodb", "rds", "neptune-db"] : startswith(r, "arn:aws:${mart}:")])]
+      ]))) if !contains(["build-maintenance-mart", "build-relocation-mart"], name)
+      } == {
+      build-fleet-mart    = tolist(["arn:aws:rds:us-east-1:000000000000:cluster:marts"])
+      build-rides-mart    = tolist(["arn:aws:neptune-db:us-east-1:000000000000:cluster-RIDES/*"])
+      build-demand-mart   = tolist(["arn:aws:dynamodb:us-east-1:000000000000:table/demand-mart", "arn:aws:dynamodb:us-east-1:000000000000:table/demand-mart/index/*"])
+      build-zones-mart    = tolist(["arn:aws:dynamodb:us-east-1:000000000000:table/zones-mart", "arn:aws:dynamodb:us-east-1:000000000000:table/zones-mart/index/*"])
+      build-bookings-mart = tolist(["arn:aws:dynamodb:us-east-1:000000000000:table/bookings-mart", "arn:aws:dynamodb:us-east-1:000000000000:table/bookings-mart/index/*", "arn:aws:dynamodb:us-east-1:000000000000:table/bookings-totals-mart", "arn:aws:dynamodb:us-east-1:000000000000:table/bookings-totals-mart/index/*"])
+    }
+    error_message = "A builder must not reach the database of another mart."
+  }
+
+  assert {
+    condition = !anytrue(flatten([
+      for statements in local.statements_from_uses : [
+        for s in statements : contains(s.actions, "s3:DeleteObject") && anytrue([for r in s.resources : startswith(r, "arn:aws:s3:::lake/")])
+      ]
+    ]))
+    error_message = "No mart builder may delete files of the lake."
+  }
+
+  assert {
+    condition = (
+      local.functions["build-fleet-mart"].environment.AURORA_CLUSTER_ARN == var.aurora.cluster_arn &&
+      local.functions["build-rides-mart"].environment.NEPTUNE_ENDPOINT == "rides:8182" &&
+      local.functions["build-relocation-mart"].environment.ORDERS_DATABASE == "urbanmove_dev_orders" &&
+      local.functions["build-relocation-mart"].environment.BUCKET_ORDERS == "orders" &&
+      local.functions["build-bookings-mart"].environment.TABLE_BOOKINGS_TOTALS_MART == "bookings-totals-mart"
+    )
+    error_message = "Each builder needs the address of its mart."
+  }
+
+  assert {
+    condition     = toset(keys(aws_cloudwatch_metric_alarm.invoked_failing)) == toset(keys(local.own_functions))
+    error_message = "A builder that fails must raise an alarm: nobody waits for its answer."
   }
 }

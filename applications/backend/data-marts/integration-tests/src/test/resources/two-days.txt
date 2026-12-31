@@ -1,0 +1,19 @@
+2026-12-12T07:00:00Z ZoneChanged {"zoneId":"zone-a","changeType":"created","version":1,"kind":"parking_zone","name":"Triana","capacity":12}
+2026-12-12T07:01:00Z ZoneChanged {"zoneId":"zone-b","changeType":"created","version":1,"kind":"parking_zone","name":"Vegueta","capacity":8}
+2026-12-13T07:00:00Z ZoneChanged {"zoneId":"zone-b","changeType":"updated","version":2,"capacity":10,"restrictions":[{"restrictionId":"r-1","type":"no_parking","name":"Hospital entrance","geometry":{"type":"Polygon","coordinates":[[[-15.41,28.1],[-15.4,28.1],[-15.4,28.11],[-15.41,28.1]]]}},{"restrictionId":"r-2","type":"parking_hours","name":"Shopping street","geometry":{"type":"Polygon","coordinates":[[[-15.42,28.1],[-15.41,28.1],[-15.41,28.11],[-15.42,28.1]]]},"schedule":{"days":["mon","fri"],"from":"09:00","to":"17:00"}}]}
+2026-12-12T08:00:00Z VehiclePurchased {"vehicleId":"vehicle-1","acquisitionId":"acq-1","type":"scooter","model":"Model S","serialNumber":"serial-1","purchaseDate":"2026-12-01","initialZoneId":"zone-a"}
+2026-12-12T08:00:00Z VehiclePurchased {"vehicleId":"vehicle-2","acquisitionId":"acq-1","type":"bike","model":"Model B","serialNumber":"serial-2","purchaseDate":"2026-12-01","initialZoneId":"zone-a"}
+2026-12-12T23:55:00Z VehicleReserved {"reservationId":"res-1","userId":"user-1","vehicleId":"vehicle-1","zoneId":"zone-a","status":"pending","expiresAt":"2026-12-13T00:10:00Z"}
+2026-12-13T00:05:00Z RideStarted {"rideId":"ride-1","reservationId":"res-1","userId":"user-1","vehicleId":"vehicle-1","startZoneId":"zone-a","startedAt":"2026-12-13T00:05:00Z"}
+2026-12-13T00:25:00Z RideFinished {"rideId":"ride-1","reservationId":"res-1","userId":"user-1","vehicleId":"vehicle-1","startZoneId":"zone-a","endZoneId":"zone-b","endLocation":{"lat":28.1,"lng":-15.4},"startedAt":"2026-12-13T00:05:00Z","finishedAt":"2026-12-13T00:25:00Z","durationMin":20,"preliminaryCost":{"amountCents":350,"currency":"EUR"}}
+2026-12-13T10:00:00Z VehicleReserved {"reservationId":"res-2","userId":"user-1","vehicleId":"vehicle-2","zoneId":"zone-a","status":"pending","expiresAt":"2026-12-13T10:15:00Z"}
+2026-12-13T10:02:00Z ReservationCancelled {"reservationId":"res-2","userId":"user-1","vehicleId":"vehicle-2","reason":"user_request"}
+2026-12-13T10:20:00Z AvailabilityAlertCreated {"subscriptionId":"alert-1","userId":"user-2","zoneId":"zone-a","vehicleType":"scooter","from":"2026-12-13T10:20:00Z","to":"2026-12-13T12:00:00Z"}
+2026-12-13T10:30:00Z AvailabilityAlertCreated {"subscriptionId":"alert-2","userId":"user-3","zoneId":"zone-a","from":"2026-12-13T10:30:00Z","to":"2026-12-13T12:00:00Z"}
+2026-12-13T10:50:00Z IncidentReported {"incidentId":"incident-1","vehicleId":"vehicle-2","reportedBy":"user-1","reporterRole":"users","category":"brakes"}
+2026-12-13T11:00:00Z VehicleWithdrawnForMaintenance {"orderId":"order-1","vehicleId":"vehicle-2","taskType":"repair","reason":"incident","incidentId":"incident-1","zoneId":"zone-a"}
+2026-12-13T11:30:00Z MaintenanceOrderUpdated {"orderId":"order-1","vehicleId":"vehicle-2","changedFields":["status"],"status":"in_progress","assignedTo":"staff-1"}
+2026-12-13T12:30:00Z MaintenanceOrderUpdated {"orderId":"order-1","vehicleId":"vehicle-2","changedFields":["status"],"status":"ready"}
+2026-12-13T13:00:00Z RelocationOrderCreated {"orderId":"move-1","fromZoneId":"zone-b","toZoneId":"zone-a","vehicleIds":["vehicle-1"],"source":"manual","status":"pending"}
+2026-12-13T13:10:00Z RelocationOrderUpdated {"orderId":"move-1","status":"in_progress","assignedCrew":"crew-1","vehicleIds":["vehicle-1"]}
+2026-12-13T13:40:00Z RelocationOrderCompleted {"orderId":"move-1","fromZoneId":"zone-b","toZoneId":"zone-a","vehicleIds":["vehicle-1"],"assignedCrew":"crew-1"}

@@ -24,6 +24,7 @@
     <module>data-marts/architecture/build-rides-mart</module>
     <module>data-marts/architecture/build-maintenance-mart</module>
     <module>data-marts/architecture/build-relocation-mart</module>
+    <module>data-marts/integration-tests</module>
     <module>quality-checks</module>
   </modules>
 
