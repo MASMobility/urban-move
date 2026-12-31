@@ -71,6 +71,7 @@ variable "message_retention_days" {
   description = "Days the main queue keeps a message."
   type        = number
   default     = 4
+  nullable    = false
 }
 
 variable "dlq_retention_days" {

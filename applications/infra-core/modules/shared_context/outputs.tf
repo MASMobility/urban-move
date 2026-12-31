@@ -28,6 +28,16 @@ output "alarms_topic_arn" {
   value       = local.infra_core.alarms_topic_arn
 }
 
+output "api_id" {
+  description = "Id of the HTTP API, for the components that add routes to it."
+  value       = local.infra_core.api_id
+}
+
+output "device_authorizer_id" {
+  description = "Authorizer that checks the key of a vehicle, or null while it does not exist."
+  value       = local.infra_core.device_authorizer_id
+}
+
 output "packages_bucket" {
   description = "Bucket the jars are uploaded to."
   value       = local.infra_core.packages_bucket

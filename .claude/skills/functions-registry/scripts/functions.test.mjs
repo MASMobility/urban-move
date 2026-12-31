@@ -265,3 +265,16 @@ test('handlers must live in the adapters.in package (ADR-0007)', () => {
   assert.equal(errors.length, 1)
   assert.match(errors[0], /adapters\.in/)
 })
+
+test('a queue filled by the API needs a route instead of events', async () => {
+  const readings = { ...record, trigger: { type: 'sqs', queue: 'readings', route: 'POST /readings', retentionDays: 1 } }
+  const { consumes, ...withoutEvents } = readings
+  const root = await repo([withoutEvents])
+  const errorsOf = (fn) => validate({ functions: [].concat(fn) }, { backendDir: join(root, 'applications/backend') }).errors
+  assert.deepEqual(errorsOf(withoutEvents), [])
+  assert.match(errorsOf(readings).join(), /"consumes" only applies/)
+  assert.match(errorsOf({ ...withoutEvents, trigger: { ...readings.trigger, route: 'readings' } }).join(), /"trigger.route" must be/)
+  assert.match(errorsOf({ ...withoutEvents, trigger: { ...readings.trigger, retentionDays: 30 } }).join(), /"retentionDays" must be/)
+  assert.match(errorsOf([withoutEvents, { ...create, trigger: { type: 'http', method: 'POST', path: '/readings' } }]).join(), /already served by/)
+  await rm(root, { recursive: true })
+})
