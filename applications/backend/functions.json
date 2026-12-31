@@ -1927,7 +1927,7 @@
       "description": "Cognito PostConfirmation trigger: gives the first role (users, or admin to the configured email) and emits UserRegistered (userId only).",
       "entry": "services/identity/architecture/src/main/java/com/urbanmove/identity/adapters/in/PostConfirmationHandler.java",
       "handler": "com.urbanmove.identity.adapters.in.PostConfirmationHandler::handleRequest",
-      "memoryMb": 1024,
+      "memoryMb": 1769,
       "trigger": {
         "type": "cognito",
         "event": "PostConfirmation"
