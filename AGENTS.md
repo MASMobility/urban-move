@@ -41,7 +41,7 @@ The design is in `documents/adr/` and `documents/contracts/`. It came from the a
 - **Authentication** (ADR-0004): Amazon Cognito (mandatory TOTP MFA). API Gateway's JWT authorizer validates every token; roles are the Cognito groups `users`, `staff`, `admin`. Personal data stays in Cognito: **events carry the `userId` only**.
 - **Edge** (ADR-0005): one HTTP API. `POST /telemetry/readings` goes straight to Kinesis, guarded by a device key (`x-api-key`) checked by a Lambda authorizer.
 - **Events**: EventBridge bus with one SQS queue and DLQ per consumer. Stateful services write each event as its own item in the same transaction as the change, and their table's stream publishes it through EventBridge Pipes (outbox, ADR-0006); stateless ones call PutEvents.
-- **Idempotent handlers**: events are delivered at least once. Consumers deduplicate on `eventId`; ids are deterministic where a retry must produce the same event (UUIDv5: `rideId` from `reservationId`, `vehicleId` from the serial number).
+- **Idempotent handlers**: events are delivered at least once. Consumers deduplicate on `eventId`; ids are deterministic where a retry must produce the same event (UUIDv3, Java's `UUID.nameUUIDFromBytes`: `rideId` from `reservationId`, `vehicleId` from the serial number).
 - **Data lake**: S3 `raw/` -> `trusted/` -> `curated/`, the complete history; every mart can be rebuilt from it.
 
 ## Single source of truth: `applications/backend/functions.json`

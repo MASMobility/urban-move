@@ -1,6 +1,7 @@
 package com.urbanmove.identity.adapters.in;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import com.urbanmove.identity.InMemoryUserDirectory;
@@ -46,6 +47,14 @@ class EventHandlersTest {
     confirmation.handleRequest(confirmed("PostConfirmation_ConfirmSignUp", "user-1"), null);
 
     assertEquals(1, announced.stream().map(RegisteredUser::eventId).distinct().count());
+  }
+
+  @Test
+  void twoPeopleNeverShareAnEvent() {
+    RegisteredUser ana = new RegisteredUser("user-1", Role.USERS, NOW);
+    RegisteredUser luis = new RegisteredUser("user-2", Role.USERS, NOW);
+
+    assertNotEquals(ana.eventId(), luis.eventId());
   }
 
   @Test

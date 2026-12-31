@@ -2443,7 +2443,7 @@
           "eventId": {
             "type": "string",
             "format": "uuid",
-            "description": "Unique id. Deterministic where a retry must produce the same event (UUIDv5 of the natural key, e.g. serial number or rideId + transition), so consumers and the lake deduplicate on it."
+            "description": "Unique id. Deterministic where a retry must produce the same event (UUIDv3 of the natural key, e.g. serial number or rideId + transition), so consumers and the lake deduplicate on it."
           },
           "eventType": {
             "type": "string",
@@ -2946,7 +2946,7 @@
         "properties": {
           "vehicleId": {
             "type": "string",
-            "description": "UUIDv5 of the serial number.",
+            "description": "UUIDv3 of the serial number.",
             "minLength": 1
           },
           "acquisitionId": {
@@ -4156,7 +4156,7 @@
         "properties": {
           "rideId": {
             "type": "string",
-            "description": "UUIDv5 of the reservationId.",
+            "description": "UUIDv3 of the reservationId.",
             "minLength": 1
           },
           "reservationId": {

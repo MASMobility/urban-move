@@ -1,11 +1,13 @@
 package com.urbanmove.identity.domain.model;
 
-import com.urbanmove.shared.domain.model.NameBasedId;
+import java.nio.charset.StandardCharsets;
 import java.time.Instant;
+import java.util.UUID;
 
 public record RegisteredUser(String userId, Role role, Instant registeredAt) {
 
   public String eventId() {
-    return NameBasedId.of("UserRegistered:" + userId);
+    String operation = "UserRegistered:" + userId;
+    return UUID.nameUUIDFromBytes(operation.getBytes(StandardCharsets.UTF_8)).toString();
   }
 }

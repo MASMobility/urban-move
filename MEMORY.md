@@ -64,6 +64,7 @@ How to write here (so merges do not clash):
 - 2026-12-31 (Marcial): the custom Cognito attributes of ADR-0004 are `notificationsEnabled` (as in `api.json`) and `pushEndpoint`; agreed by the team because Cognito can never rename or remove them. The ARN of the `PostConfirmation` Lambda will be built from its fixed name, with Identity; check then that Cognito accepts a Lambda that does not exist yet.
 - 2026-12-31 (Marcial): AppSync for the dashboard, added to ADR-0005 as Proposed: subscriptions without a connections table or Lambdas. The team must agree.
 - 2026-12-31 (Marcial): every HTTP handler extends `HttpEndpoint` of `shared`: it checks `ALLOWED_ROLES`, turns `RejectedRequestException` into the error of `api.json` and hides the details of a failure. A restricted handler without `ALLOWED_ROLES` does not start, so a missing variable never opens a route.
+- 2026-12-31 (Marcial): ids calculated from a text are UUIDv3 (`UUID.nameUUIDFromBytes`), not UUIDv5 as the contracts said: Java has it built in and nothing was published yet. Tell Alejandra and Sergio.
 
 ## Pitfalls and lessons
 - 2026-10-24 (Marcial): OpenCode silently skips markdown agents with invalid frontmatter; define agents in `opencode.jsonc`, not in `.opencode/agents/`.
