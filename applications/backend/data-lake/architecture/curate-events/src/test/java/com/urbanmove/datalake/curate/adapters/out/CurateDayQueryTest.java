@@ -3,6 +3,7 @@ package com.urbanmove.datalake.curate.adapters.out;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.urbanmove.datalake.shared.adapters.out.CurateDayQuery;
 import com.urbanmove.shared.adapters.JsonDeserializer;
 import com.urbanmove.shared.adapters.ResourceReader;
 import java.time.LocalDate;
@@ -12,7 +13,7 @@ import org.junit.jupiter.api.Test;
 class CurateDayQueryTest {
 
   private final String sql =
-      new CurateDayQuery("urbanmove_test")
+      new CurateDayQuery(ResourceReader.read("/curate-events.sql"), "urbanmove_test")
           .sql(LocalDate.of(2026, 12, 13), "s3://lake/curated/events/run=1/");
 
   @Test

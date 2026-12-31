@@ -35,7 +35,7 @@ applications/backend/
 │   │   ├── ingest-events/    # bus events to raw/
 │   │   ├── validate-events/  # raw/ to trusted/ or rejected/
 │   │   ├── curate-events/    # trusted/ to curated/, and when it is worth doing
-│   │   └── shared/           # library of the lake: how its files are named (EventFile, LakeZone) and access to its bucket
+│   │   └── shared/           # library of the lake: how its files are named, access to its bucket, and how a day is rebuilt
 │   ├── infra/                # its Terraform: bucket, catalog, Athena and the three Lambdas
 │   └── integration-tests/    # the three steps together (below)
 ├── data-marts/       # the mart builders and their databases, with the same folders (its README explains each one)
@@ -117,7 +117,7 @@ cd applications/backend
 
 **The event contract is part of the jar.** `validate-events` copies `documents/contracts/events.schema.json` when it is built, so a
 change in the contract takes effect with the next deployment. A test fails if an event type of the contract has no
-`event_domain` in `curate-day.sql`.
+`event_domain` in `curate-events.sql`.
 
 **A warning stops the build** (`-Xlint:all -Werror`). It is easier to keep at zero than to reduce later.
 

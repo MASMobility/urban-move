@@ -2,9 +2,10 @@ package com.urbanmove.datalake.curate.adapters.in;
 
 import com.amazonaws.services.lambda.runtime.Context;
 import com.amazonaws.services.lambda.runtime.RequestHandler;
-import com.urbanmove.datalake.curate.configuration.EventCuratorFactory;
-import com.urbanmove.datalake.curate.ports.in.EventCurator;
-import java.time.LocalDate;
+import com.urbanmove.datalake.shared.adapters.in.DayWindowRequest;
+import com.urbanmove.datalake.shared.configuration.EventCuratorFactory;
+import com.urbanmove.datalake.shared.domain.model.CuratedDataset;
+import com.urbanmove.datalake.shared.ports.in.EventCurator;
 import java.util.List;
 import java.util.Map;
 
@@ -14,7 +15,7 @@ public final class CurateEventsHandler
   private final EventCurator curator;
 
   public CurateEventsHandler() {
-    this(EventCuratorFactory.fromEnvironment().curator());
+    this(EventCuratorFactory.curating(CuratedDataset.EVENTS).curator());
   }
 
   CurateEventsHandler(EventCurator curator) {
@@ -23,12 +24,6 @@ public final class CurateEventsHandler
 
   @Override
   public List<String> handleRequest(Map<String, Object> event, Context context) {
-    return curate(event).stream().map(LocalDate::toString).toList();
-  }
-
-  private List<LocalDate> curate(Map<String, Object> event) {
-    return new DayWindowRequest(event).window()
-        .map(curator::rebuild)
-        .orElseGet(curator::refreshRecentDays);
+    return new DayWindowRequest(event).curatedBy(curator);
   }
 }
