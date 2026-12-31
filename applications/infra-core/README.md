@@ -5,7 +5,7 @@ Cognito JWT authorizer, Lambda for every service, an EventBridge bus with one SQ
 three DynamoDB tables (Reservations, Maintenance orders, Relocation orders) whose streams publish through
 EventBridge Pipes, EventBridge Scheduler for reservation expiry, Kinesis and Firehose for telemetry, and an S3
 data lake (`raw/`, `trusted/`, `curated/`) with fast marts in DynamoDB and analytical marts in Athena. The design
-is in [documents/adr/](../../documents/adr/README.md) (ADR-0003 to ADR-0009); the code so far covers TF-01, TF-02, TF-04, TF-05, TF-06 and the bus events of the lake (TF-07).
+is in [documents/adr/](../../documents/adr/README.md) (ADR-0003 to ADR-0009).
 
 This folder holds only what everybody shares. Each microservice and the data lake have their own Terraform, in a folder
 `infra/` next to their code, and are deployed one by one
@@ -140,7 +140,7 @@ Academy, or leave it null and the module creates a least-privilege role (logs + 
 | `object_consumer` | `queue_consumer` whose queue accepts messages only from one S3 bucket. The bucket notification is in `data-lake/infra`, because a bucket can only have one. | `s3` |
 | `scheduled_lambda` | Scheduled rule on the default bus -> Lambda, with an alarm when a run fails in its 3 attempts. Rules need no IAM role, so it works in Academy. | `schedule` |
 | `http_api` | The single HTTP API: `$default` stage with auto-deploy, stage-wide and per-route throttling, JSON access logs, CORS, Cognito JWT authorizer and the device-key Lambda authorizer. | `authorizer` |
-| `user_pool` | Cognito user pool: email sign-up, mandatory TOTP MFA, the groups `users`, `staff` and `admin`, and the app client (ADR-0004). | - |
+| `user_pool` | Cognito user pool: email sign-up, mandatory TOTP MFA, the groups `users`, `staff` and `admin`, the attributes `custom:notificationsEnabled` and `custom:pushEndpoint` (they can never be renamed or removed), and the app client (ADR-0004). | - |
 | `dynamodb_table` | On-demand table, PITR, encryption, optional stream (outbox, TF-06) and TTL. | - |
 | `outbox_pipe` | EventBridge Pipe from a table's stream to the bus: forwards only the event items, those that carry `outbox` (see `documents/data-model.md`), with an encrypted DLQ (14 days, because the stream keeps a record only 24 h), its alarm and a least-privilege role (or `LabRole`). | - |
 | `service_table` | `dynamodb_table` + `outbox_pipe`: the table of a service with TTL on `ttl`, the stream `NEW_IMAGE` and its Pipe to the bus. | - |

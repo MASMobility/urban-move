@@ -24,6 +24,20 @@ run "every_account_needs_an_authenticator_app" {
   }
 }
 
+run "profiles_keep_the_notification_data_and_can_change_it" {
+  command = plan
+
+  assert {
+    condition     = tomap({ for s in aws_cognito_user_pool.user_pool.schema : s.name => s.attribute_data_type }) == tomap({ notificationsEnabled = "Boolean", pushEndpoint = "String" })
+    error_message = "Attributes cannot be renamed or removed after the first deployment."
+  }
+
+  assert {
+    condition     = alltrue([for s in aws_cognito_user_pool.user_pool.schema : s.mutable])
+    error_message = "Users must be able to change their preference and their phone."
+  }
+}
+
 run "there_is_one_group_per_role" {
   command = plan
 
