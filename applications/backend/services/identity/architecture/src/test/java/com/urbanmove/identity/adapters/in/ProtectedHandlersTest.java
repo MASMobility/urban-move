@@ -65,6 +65,26 @@ class ProtectedHandlersTest {
   }
 
   @Test
+  void anAdminGivesAndTakesAwayTheStaffRole() {
+    changeRole("boss", "[admin]", "user-1", "staff");
+    changeRole("boss", "[admin]", "user-1", "users");
+
+    assertEquals(Set.of(Role.USERS), users.rolesOf("user-1"));
+  }
+
+  @Test
+  void notEvenAnAdminCanCreateAnotherAdmin() {
+    assertEquals(403, changeRole("boss", "[admin]", "user-1", "admin").getStatusCode());
+    assertEquals(Set.of(Role.USERS), users.rolesOf("user-1"));
+  }
+
+  @Test
+  void anAdminCannotLoseTheRoleThroughTheApi() {
+    assertEquals(403, changeRole("boss", "[admin]", "boss", "users").getStatusCode());
+    assertEquals(Set.of(Role.ADMIN), users.rolesOf("boss"));
+  }
+
+  @Test
   void anUnknownRoleOrUserIsRejected() {
     assertEquals(400, changeRole("boss", "[admin]", "user-1", "king").getStatusCode());
     assertEquals(404, changeRole("boss", "[admin]", "nobody", "staff").getStatusCode());

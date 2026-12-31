@@ -13,6 +13,10 @@ public enum Role {
     return Stream.of(values()).filter(role -> role.group().equals(group)).findFirst();
   }
 
+  public boolean canBeAssigned() {
+    return this != ADMIN;
+  }
+
   public String group() {
     return name().toLowerCase(Locale.ROOT);
   }

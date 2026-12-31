@@ -16,7 +16,7 @@ import java.util.regex.Pattern;
 public record HttpRequest(
     JsonNode body, Map<String, String> pathParameters, Map<String, String> claims) {
 
-  private static final Pattern GROUP_SEPARATOR = Pattern.compile("[\\[\\],\\s]+");
+  private static final Pattern GROUP_SEPARATOR = Pattern.compile("[\\[\\]\",\\s]+");
 
   public static HttpRequest of(APIGatewayV2HTTPEvent event) {
     return new HttpRequest(bodyOf(event), pathParametersOf(event), claimsOf(event));

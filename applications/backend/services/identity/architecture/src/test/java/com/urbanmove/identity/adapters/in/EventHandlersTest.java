@@ -1,6 +1,7 @@
 package com.urbanmove.identity.adapters.in;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
@@ -9,6 +10,7 @@ import com.urbanmove.identity.application.AccountCloser;
 import com.urbanmove.identity.application.RegistrationCompleter;
 import com.urbanmove.identity.domain.model.RegisteredUser;
 import com.urbanmove.identity.domain.model.Role;
+import com.urbanmove.identity.domain.rules.FirstRoleRule;
 import com.urbanmove.shared.RecordingActivityLog;
 import com.urbanmove.shared.SampleSqsEvent;
 import java.time.Clock;
@@ -17,6 +19,7 @@ import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 
@@ -28,7 +31,11 @@ class EventHandlersTest {
   private final List<RegisteredUser> announced = new ArrayList<>();
   private final PostConfirmationHandler confirmation =
       new PostConfirmationHandler(
-          new RegistrationCompleter(users, announced::add, Clock.fixed(NOW, ZoneOffset.UTC)));
+          new RegistrationCompleter(
+              users,
+              announced::add,
+              new FirstRoleRule(Optional.of("Boss@example.com")),
+              Clock.fixed(NOW, ZoneOffset.UTC)));
   private final DisableUserOnDeactivationHandler deactivation =
       new DisableUserOnDeactivationHandler(new AccountCloser(users), new RecordingActivityLog());
 
@@ -39,6 +46,28 @@ class EventHandlersTest {
     assertEquals(event, confirmation.handleRequest(event, null));
     assertEquals(Set.of(Role.USERS), users.rolesOf("user-1"));
     assertEquals(List.of(new RegisteredUser("user-1", Role.USERS, NOW)), announced);
+  }
+
+  @Test
+  void theConfiguredEmailIsTheAdmin() {
+    users.with("boss");
+
+    confirmation.handleRequest(confirmed("PostConfirmation_ConfirmSignUp", "boss"), null);
+
+    assertEquals(Set.of(Role.ADMIN), users.rolesOf("boss"));
+    assertEquals(Role.ADMIN, announced.get(0).role());
+  }
+
+  @Test
+  void withoutAConfiguredEmailNobodyIsAdmin() {
+    FirstRoleRule rule = new FirstRoleRule(Optional.empty());
+
+    assertEquals(Role.USERS, rule.roleOf("boss@example.com"));
+  }
+
+  @Test
+  void theEmailOfTheAdminIsNeverWrittenInALog() {
+    assertFalse(new FirstRoleRule(Optional.of("boss@example.com")).toString().contains("boss"));
   }
 
   @Test

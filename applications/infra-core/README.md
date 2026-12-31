@@ -122,6 +122,9 @@ terraform -chdir="$core/bootstrap" destroy -var-file="$core/shared.tfvars"
   under `/urbanmove/<env>/`. Lambdas read them by name at runtime, so a secret never sits in code or in
   an environment variable in plain text. The same path holds `name-prefix` (not secret), for other stacks and the
   frontend build. `backend.hcl`, `shared.tfvars` and `terraform.tfvars` are git-ignored.
+- **The admin:** before step 4, copy `terraform.tfvars.example` to `terraform.tfvars` in `services/identity/infra/` and set
+  `admin_email`. Sign up with that email right after deploying, and never confirm a code that you did not ask for: somebody else
+  may have signed up with your email and their own password (ADR-0004).
 
 ## Reusable modules
 

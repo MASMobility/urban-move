@@ -19,3 +19,14 @@ variable "target" {
     error_message = "target must be aws or emulator."
   }
 }
+
+variable "admin_email" {
+  description = "Email whose account becomes admin when it is confirmed. Set it in terraform.tfvars, never in the repository."
+  type        = string
+  sensitive   = true
+
+  validation {
+    condition     = can(regex("^[^@\\s]+@[^@\\s]+$", var.admin_email))
+    error_message = "admin_email must be an email address."
+  }
+}

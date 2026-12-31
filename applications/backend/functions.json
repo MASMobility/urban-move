@@ -216,7 +216,7 @@
       "name": "identity-set-user-role",
       "service": "identity",
       "status": "implemented",
-      "description": "Put a user in a Cognito group.",
+      "description": "Make a user staff, or take the role away. Admins are not touched.",
       "entry": "services/identity/architecture/src/main/java/com/urbanmove/identity/adapters/in/SetUserRoleHandler.java",
       "handler": "com.urbanmove.identity.adapters.in.SetUserRoleHandler::handleRequest",
       "trigger": {
@@ -1924,7 +1924,7 @@
       "name": "identity-on-confirmation",
       "service": "identity",
       "status": "implemented",
-      "description": "Cognito PostConfirmation trigger: adds the user to the users group and emits UserRegistered (userId only).",
+      "description": "Cognito PostConfirmation trigger: gives the first role (users, or admin to the configured email) and emits UserRegistered (userId only).",
       "entry": "services/identity/architecture/src/main/java/com/urbanmove/identity/adapters/in/PostConfirmationHandler.java",
       "handler": "com.urbanmove.identity.adapters.in.PostConfirmationHandler::handleRequest",
       "memoryMb": 1024,
@@ -1936,7 +1936,7 @@
         {
           "kind": "cognito",
           "name": "user-pool",
-          "access": "write"
+          "access": "readwrite"
         }
       ],
       "publishes": [

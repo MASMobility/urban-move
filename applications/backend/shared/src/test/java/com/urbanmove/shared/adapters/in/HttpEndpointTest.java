@@ -54,7 +54,7 @@ class HttpEndpointTest {
   }
 
   @ParameterizedTest
-  @ValueSource(strings = {"[admin]", "[users admin]", "[users, admin]", "admin"})
+  @ValueSource(strings = {"[admin]", "[users admin]", "[users, admin]", "admin", "[\"users\",\"admin\"]"})
   void anyOfTheRolesOfThePersonIsEnough(String groups) {
     assertEquals(204, onlyAdmin(signedIn("user-1", groups, null)).getStatusCode());
   }

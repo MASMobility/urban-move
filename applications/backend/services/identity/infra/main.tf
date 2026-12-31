@@ -23,5 +23,6 @@ module "functions" {
   context            = module.context
   snap_start         = var.target == "aws"
   log_retention_days = 7
+  settings           = { identity-on-confirmation = { ADMIN_EMAIL = var.admin_email } }
   tags               = local.tags
 }

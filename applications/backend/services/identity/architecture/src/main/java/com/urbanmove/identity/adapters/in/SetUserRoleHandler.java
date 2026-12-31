@@ -36,6 +36,6 @@ public final class SetUserRoleHandler extends HttpEndpoint {
 
   private static RejectedRequestException unknownRole() {
     return new RejectedRequestException(
-        RejectionReason.INVALID_INPUT, "UNKNOWN_ROLE", "The role must be users, staff or admin");
+        RejectionReason.INVALID_INPUT, "UNKNOWN_ROLE", "The role must be users or staff");
   }
 }

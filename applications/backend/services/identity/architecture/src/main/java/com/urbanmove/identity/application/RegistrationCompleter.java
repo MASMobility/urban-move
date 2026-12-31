@@ -2,15 +2,17 @@ package com.urbanmove.identity.application;
 
 import com.urbanmove.identity.domain.model.RegisteredUser;
 import com.urbanmove.identity.domain.model.Role;
+import com.urbanmove.identity.domain.rules.FirstRoleRule;
 import com.urbanmove.identity.ports.out.RegistrationAnnouncer;
 import com.urbanmove.identity.ports.out.UserDirectory;
 import java.time.Clock;
 
 public record RegistrationCompleter(
-    UserDirectory users, RegistrationAnnouncer announcer, Clock clock) {
+    UserDirectory users, RegistrationAnnouncer announcer, FirstRoleRule rule, Clock clock) {
 
   public void complete(String userId) {
-    users.addRole(userId, Role.USERS);
-    announcer.announce(new RegisteredUser(userId, Role.USERS, clock.instant()));
+    Role role = rule.roleOf(users.emailOf(userId));
+    users.addRole(userId, role);
+    announcer.announce(new RegisteredUser(userId, role, clock.instant()));
   }
 }

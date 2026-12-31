@@ -480,7 +480,7 @@
           "Identity"
         ],
         "operationId": "setUserRole",
-        "summary": "Put a user in a Cognito group",
+        "summary": "Make a user staff, or take the role away",
         "x-roles": [
           "admin"
         ],
@@ -4110,7 +4110,12 @@
         ],
         "properties": {
           "role": {
-            "$ref": "#/components/schemas/Role"
+            "type": "string",
+            "enum": [
+              "users",
+              "staff"
+            ],
+            "description": "Never admin: that role comes from the configuration of the deployment and cannot be changed here."
           }
         }
       },

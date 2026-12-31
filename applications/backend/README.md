@@ -155,6 +155,19 @@ export CURATE_MIN_NEW_EVENTS=1 CURATE_MAX_AGE_MINUTES=15
 ./mvnw -pl data-lake/integration-tests -am test -Dtest=LakePipelineIT -Dsurefire.failIfNoSpecifiedTests=false
 ```
 
+### Integration test of Identity
+
+`IdentityFlowIT` follows real accounts through sign-up, MFA, login, roles, logout and deactivation, with the handlers running on
+your computer against the user pool of AWS Emulator. The emulator does not show the emailed code, so the test confirms the
+accounts as an administrator and calls the `PostConfirmation` handler itself. With `infra-core` and Identity deployed on the
+emulator and its variables exported:
+
+```bash
+export IDENTITY_PREFIX=urbanmove-dev
+./mvnw -pl services/identity/integration-tests -am test -Dtest=IdentityFlowIT -Dsurefire.failIfNoSpecifiedTests=false \
+  -DargLine="-Djavax.net.ssl.trustStore=$HOME/.aws/emulator/9297/truststore.p12 -Djavax.net.ssl.trustStorePassword=changeit"
+```
+
 ### Rebuilding past days of the lake
 
 `curate-events` looks at the last 7 days by itself. For older days (events that arrived very late, or a fix in
@@ -196,7 +209,7 @@ Generated from `functions.json` (`node .claude/skills/functions-registry/scripts
 | POST | `/identity/refresh` | `identity-refresh-session` | identity | public | implemented | Get new tokens from a refresh token. |
 | POST | `/identity/logout` | `identity-logout` | identity | users, staff, admin | implemented | Log out and revoke the session. |
 | GET | `/identity/me` | `identity-get-current-user` | identity | users, staff, admin | implemented | Current user's id and roles. |
-| PUT | `/identity/users/{userId}/role` | `identity-set-user-role` | identity | admin | implemented | Put a user in a Cognito group. |
+| PUT | `/identity/users/{userId}/role` | `identity-set-user-role` | identity | admin | implemented | Make a user staff, or take the role away. Admins are not touched. |
 | GET | `/profiles/me` | `profiles-get-my-profile` | profiles | users, staff, admin | planned | Get my profile. |
 | PATCH | `/profiles/me` | `profiles-update-my-profile` | profiles | users, staff, admin | planned | Update my profile. |
 | DELETE | `/profiles/me` | `profiles-deactivate-my-profile` | profiles | users, staff, admin | planned | Deactivate my account (logical delete). |
@@ -265,7 +278,7 @@ Generated from `functions.json` (`node .claude/skills/functions-registry/scripts
 <!-- functions:triggers:start -->
 | Function | Service | Triggered by | Consumes | Publishes | Status | What it does |
 | --- | --- | --- | --- | --- | --- | --- |
-| `identity-on-confirmation` | identity | Cognito `PostConfirmation` | — | `UserRegistered` | implemented | Cognito PostConfirmation trigger: adds the user to the users group and emits UserRegistered (userId only). |
+| `identity-on-confirmation` | identity | Cognito `PostConfirmation` | — | `UserRegistered` | implemented | Cognito PostConfirmation trigger: gives the first role (users, or admin to the configured email) and emits UserRegistered (userId only). |
 | `identity-on-profile-deactivated` | identity | SQS `identity-events` | `ProfileDeactivated` | — | implemented | Disables the Cognito user and signs them out of every device when the profile is deactivated. |
 | `telemetry-authorize-device` | telemetry | API Gateway authorizer | — | — | planned | Lambda REQUEST authorizer for POST /telemetry/readings: checks the x-api-key header against the hashed device keys (result cached 300 s). |
 | `telemetry-apply-rules` | telemetry | Kinesis `telemetry` | `TelemetryReported` | `VehicleBatteryLow`, `VehicleAnomalyDetected` | planned | Judges each reading against the previous one and the open ride; emits VehicleBatteryLow or VehicleAnomalyDetected. |
@@ -366,7 +379,7 @@ Generated from `functions.json` (`node .claude/skills/functions-registry/scripts
 | `analytics-get-order-summary` | maintenance-mart (Athena: read), operations-mart (Athena: read) | no |
 | `analytics-get-system-health` | metrics (CloudWatch: read), dead-letter-queues (SQS: read) | no |
 | `analytics-get-vandalism-by-zone` | maintenance-mart (Athena: read), fleet-mart (DynamoDB: read) | no |
-| `identity-on-confirmation` | user-pool (Cognito: write) | yes |
+| `identity-on-confirmation` | user-pool (Cognito: read and write) | yes |
 | `identity-on-profile-deactivated` | user-pool (Cognito: write) | no |
 | `telemetry-authorize-device` | device-keys (Secret: read) | no |
 | `telemetry-apply-rules` | fleet-mart (DynamoDB: read), rides-mart (DynamoDB: read), zone-catalog (DynamoDB: read) | yes |

@@ -8,6 +8,7 @@ import com.urbanmove.identity.adapters.out.EventBridgeRegistrationAnnouncer;
 import com.urbanmove.identity.application.AccountCloser;
 import com.urbanmove.identity.application.RegistrationCompleter;
 import com.urbanmove.identity.application.RoleAssigner;
+import com.urbanmove.identity.domain.rules.FirstRoleRule;
 import com.urbanmove.identity.ports.out.AccountRegistry;
 import com.urbanmove.identity.ports.out.MfaEnroller;
 import com.urbanmove.identity.ports.out.RegistrationAnnouncer;
@@ -51,7 +52,7 @@ public record IdentityFactory(
   }
 
   public RegistrationCompleter registrationCompleter() {
-    return new RegistrationCompleter(users(), announcer(), Clock.systemUTC());
+    return new RegistrationCompleter(users(), announcer(), firstRole(), Clock.systemUTC());
   }
 
   public AccountCloser accountCloser() {
@@ -65,6 +66,10 @@ public record IdentityFactory(
   private RegistrationAnnouncer announcer() {
     EventBridgeClient bridge = AwsClientFactory.create(EventBridgeClient.builder());
     return new EventBridgeRegistrationAnnouncer(bridge, configuration.required("EVENT_BUS_NAME"));
+  }
+
+  private FirstRoleRule firstRole() {
+    return new FirstRoleRule(configuration.optional("ADMIN_EMAIL"));
   }
 
   private String poolId() {
