@@ -110,6 +110,14 @@ run "the_tables_have_the_columns_that_the_code_writes" {
     ])
     error_message = "The columns of curated_events must be the ones that curate-events.sql selects, plus domain, which only names the folder."
   }
+
+  assert {
+    condition = toset(keys(local.curated_telemetry_columns)) == toset([
+      for line in split("\n", regex("(?s)\\n  SELECT\\n(.*?)\\n  FROM copies", replace(file("../../../architecture/curate-telemetry/src/main/resources/curate-telemetry.sql"), "\r", ""))[0]) :
+      regex("([a-z_]+),?$", line)[0]
+    ])
+    error_message = "The columns of curated_telemetry must be the ones that curate-telemetry.sql selects."
+  }
 }
 
 run "query_permissions_name_the_exact_glue_resources" {

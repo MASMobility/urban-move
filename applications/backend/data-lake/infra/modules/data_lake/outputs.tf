@@ -9,7 +9,7 @@ output "bucket_arn" {
 }
 
 output "database_name" {
-  description = "Glue database with trusted_events and curated_events."
+  description = "Glue database with trusted_events, curated_events and curated_telemetry."
   value       = aws_glue_catalog_database.this.name
 }
 

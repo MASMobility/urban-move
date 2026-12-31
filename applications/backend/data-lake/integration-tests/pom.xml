@@ -46,6 +46,18 @@
     </dependency>
     <dependency>
       <groupId>com.urbanmove</groupId>
+      <artifactId>curate-telemetry</artifactId>
+      <version>${project.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>com.urbanmove</groupId>
+      <artifactId>telemetry</artifactId>
+      <version>${project.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>com.urbanmove</groupId>
       <artifactId>shared</artifactId>
       <version>${project.version}</version>
       <type>test-jar</type>

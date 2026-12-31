@@ -31,5 +31,9 @@ module "functions" {
       CURATE_MIN_NEW_EVENTS  = "500"
       CURATE_MAX_AGE_MINUTES = "15"
     }
+    curate-telemetry = {
+      CURATE_MIN_NEW_EVENTS  = "1"
+      CURATE_MAX_AGE_MINUTES = "60"
+    }
   }
 }

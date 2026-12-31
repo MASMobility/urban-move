@@ -83,12 +83,12 @@ variables {
   owner = "test"
 }
 
-run "the_three_steps_of_the_lake_are_deployed" {
+run "the_steps_of_the_lake_are_deployed" {
   command = apply
 
   assert {
-    condition     = toset(keys(module.functions.registered)) == toset(["ingest-events", "validate-events", "curate-events"])
-    error_message = "The lake deploys its three steps and nothing else."
+    condition     = toset(keys(module.functions.registered)) == toset(["ingest-events", "validate-events", "curate-events", "curate-telemetry"])
+    error_message = "The lake deploys its steps and nothing else."
   }
 
   assert {

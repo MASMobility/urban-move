@@ -2430,6 +2430,36 @@
       "timeoutSeconds": 600
     },
     {
+      "name": "curate-telemetry",
+      "description": "Rebuilds, among the last 7 days, the ones with new readings in curated/ as Parquet with Athena, once an hour; it can also rebuild a window of days.",
+      "entry": "data-lake/architecture/curate-telemetry/src/main/java/com/urbanmove/datalake/curatetelemetry/adapters/in/CurateTelemetryHandler.java",
+      "handler": "com.urbanmove.datalake.curatetelemetry.adapters.in.CurateTelemetryHandler::handleRequest",
+      "trigger": {
+        "type": "schedule",
+        "expression": "rate(1 hour)"
+      },
+      "uses": [
+        {
+          "kind": "s3",
+          "name": "datalake",
+          "prefix": "trusted/events/",
+          "access": "read"
+        },
+        {
+          "kind": "s3",
+          "name": "datalake",
+          "prefix": "curated/telemetry/",
+          "access": "readwrite"
+        },
+        {
+          "kind": "athena",
+          "name": "curated-telemetry",
+          "access": "readwrite"
+        }
+      ],
+      "timeoutSeconds": 600
+    },
+    {
       "name": "build-fleet-mart",
       "description": "Replays the events of every vehicle from the first day that changed, and stores every change of status or zone, and the end of each day, in the Fleet mart.",
       "entry": "data-marts/architecture/build-fleet-mart/src/main/java/com/urbanmove/datamarts/fleet/adapters/in/BuildFleetMartHandler.java",

@@ -29,7 +29,7 @@ locals {
     readwrite = ["neptune-db:ReadDataViaQuery", "neptune-db:WriteDataViaQuery", "neptune-db:DeleteDataViaQuery"]
   }
 
-  lake_table = "curated-events"
+  lake_tables = ["curated-events", "curated-telemetry"]
 
   buckets = merge(
     { for lake in var.data_lake[*] : "datalake" => { name = lake.bucket_name, arn = lake.bucket_arn } },
@@ -40,8 +40,8 @@ locals {
     tables    = [for u in try(f.uses, []) : u if u.kind == "dynamodb" && contains(keys(var.tables), u.name)]
     buckets   = [for u in try(f.uses, []) : merge({ prefix = "" }, u) if u.kind == "s3"]
     athena    = [for u in try(f.uses, []) : u if u.kind == "athena"]
-    lake      = [for u in try(f.uses, []) : u if u.kind == "athena" && u.name == local.lake_table]
-    orders    = [for u in try(f.uses, []) : u if u.kind == "athena" && u.name != local.lake_table]
+    lake      = [for u in try(f.uses, []) : u if u.kind == "athena" && contains(local.lake_tables, u.name)]
+    orders    = [for u in try(f.uses, []) : u if u.kind == "athena" && !contains(local.lake_tables, u.name)]
     aurora    = [for u in try(f.uses, []) : u if u.kind == "aurora"]
     neptune   = [for u in try(f.uses, []) : u if u.kind == "neptune"]
     functions = [for u in try(f.uses, []) : u if u.kind == "lambda" && contains(keys(local.implemented_functions), u.name)]

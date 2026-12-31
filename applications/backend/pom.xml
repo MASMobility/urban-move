@@ -15,6 +15,7 @@
     <module>data-lake/architecture/ingest-events</module>
     <module>data-lake/architecture/validate-events</module>
     <module>data-lake/architecture/curate-events</module>
+    <module>data-lake/architecture/curate-telemetry</module>
     <module>services/telemetry/architecture</module>
     <module>data-lake/integration-tests</module>
     <module>data-marts/architecture/shared</module>
