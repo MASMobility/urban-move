@@ -14,7 +14,7 @@ UNLOAD (
         WHEN event_type IN ('ZoneChanged') THEN 'zones'
       END AS event_domain
     FROM "{{database}}"."trusted_events"
-    WHERE day = '{{day}}'
+    WHERE day = '{{day}}' AND event_type <> 'TelemetryReported'
   )
   SELECT
     event_id,

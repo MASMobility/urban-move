@@ -46,6 +46,12 @@
     </dependency>
     <dependency>
       <groupId>com.urbanmove</groupId>
+      <artifactId>telemetry</artifactId>
+      <version>${project.version}</version>
+      <scope>provided</scope>
+    </dependency>
+    <dependency>
+      <groupId>com.urbanmove</groupId>
       <artifactId>data-marts-shared</artifactId>
       <version>${project.version}</version>
       <scope>provided</scope>

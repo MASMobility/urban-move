@@ -419,7 +419,7 @@
         },
         "id": {
           "type": "string",
-          "description": "EventBridge id (for Kinesis records: the record's sequence number)."
+          "description": "EventBridge id."
         },
         "detail-type": {
           "const": "UserRegistered"
@@ -529,7 +529,7 @@
         },
         "id": {
           "type": "string",
-          "description": "EventBridge id (for Kinesis records: the record's sequence number)."
+          "description": "EventBridge id."
         },
         "detail-type": {
           "const": "ProfileUpdated"
@@ -635,7 +635,7 @@
         },
         "id": {
           "type": "string",
-          "description": "EventBridge id (for Kinesis records: the record's sequence number)."
+          "description": "EventBridge id."
         },
         "detail-type": {
           "const": "ProfileDeactivated"
@@ -773,7 +773,7 @@
         },
         "id": {
           "type": "string",
-          "description": "EventBridge id (for Kinesis records: the record's sequence number)."
+          "description": "EventBridge id."
         },
         "detail-type": {
           "const": "ZoneChanged"
@@ -905,7 +905,7 @@
         },
         "id": {
           "type": "string",
-          "description": "EventBridge id (for Kinesis records: the record's sequence number)."
+          "description": "EventBridge id."
         },
         "detail-type": {
           "const": "VehiclePurchased"
@@ -1013,7 +1013,7 @@
         },
         "id": {
           "type": "string",
-          "description": "EventBridge id (for Kinesis records: the record's sequence number)."
+          "description": "EventBridge id."
         },
         "detail-type": {
           "const": "VehicleRetired"
@@ -1131,7 +1131,7 @@
         },
         "id": {
           "type": "string",
-          "description": "EventBridge id (for Kinesis records: the record's sequence number)."
+          "description": "EventBridge id."
         },
         "detail-type": {
           "const": "VehicleStatusChanged"
@@ -1235,14 +1235,13 @@
         "vehicleId",
         "recordedAt",
         "location",
-        "batteryLevel",
-        "odometerKm"
+        "batteryLevel"
       ],
-      "description": "Lectura periódica del vehículo. Viaja por Kinesis, no por el bus: Firehose la guarda en raw/ y el mart Fleet guarda la última."
+      "description": "One reading of a vehicle. The Telemetry service publishes it on the bus for each reading that arrives at POST /telemetry/readings (ADR-0010)."
     },
     "TelemetryReported": {
       "title": "TelemetryReported",
-      "description": "Lectura periódica del vehículo. Viaja por Kinesis, no por el bus: Firehose la guarda en raw/ y el mart Fleet guarda la última.",
+      "description": "One reading of a vehicle. The Telemetry service publishes it on the bus for each reading that arrives at POST /telemetry/readings (ADR-0010).",
       "type": "object",
       "required": [
         "version",
@@ -1258,7 +1257,7 @@
         },
         "id": {
           "type": "string",
-          "description": "EventBridge id (for Kinesis records: the record's sequence number)."
+          "description": "EventBridge id."
         },
         "detail-type": {
           "const": "TelemetryReported"
@@ -1310,16 +1309,13 @@
           ]
         }
       },
-      "x-producer": "Vehicle device (through the Telemetry API)",
+      "x-producer": "Telemetry (Lambda telemetry-report-readings)",
       "x-consumers": [
-        "Telemetry rules Lambda (battery, fault and anomaly checks; previous reading and open ride read from the Fleet and Rides marts)",
-        "Fleet mart builder (latest reading)",
-        "Firehose -> S3 raw/telemetry"
+        "Telemetry rules Lambda (anomaly checks; previous reading and open ride read from the Fleet and Rides marts)",
+        "Ingest Lambda (every bus event to S3 raw/)"
       ],
-      "x-feeds-marts": [
-        "Fleet"
-      ],
-      "x-channel": "Kinesis stream urbanmove-telemetry"
+      "x-feeds-marts": [],
+      "x-channel": "EventBridge bus urbanmove-bus"
     },
     "VehicleBatteryLowData": {
       "type": "object",
@@ -1368,7 +1364,7 @@
         },
         "id": {
           "type": "string",
-          "description": "EventBridge id (for Kinesis records: the record's sequence number)."
+          "description": "EventBridge id."
         },
         "detail-type": {
           "const": "VehicleBatteryLow"
@@ -1420,7 +1416,7 @@
           ]
         }
       },
-      "x-producer": "Telemetry rules Lambda",
+      "x-producer": "Telemetry (Lambda telemetry-report-readings)",
       "x-consumers": [
         "Fleet mart builder (fast, from the bus) (available -> low_battery)",
         "Maintenance detection Lambda (Maintenance orders) (opens a recharge order)",
@@ -1485,7 +1481,7 @@
         },
         "id": {
           "type": "string",
-          "description": "EventBridge id (for Kinesis records: the record's sequence number)."
+          "description": "EventBridge id."
         },
         "detail-type": {
           "const": "VehicleAnomalyDetected"
@@ -1612,7 +1608,7 @@
         },
         "id": {
           "type": "string",
-          "description": "EventBridge id (for Kinesis records: the record's sequence number)."
+          "description": "EventBridge id."
         },
         "detail-type": {
           "const": "VehicleReserved"
@@ -1729,7 +1725,7 @@
         },
         "id": {
           "type": "string",
-          "description": "EventBridge id (for Kinesis records: the record's sequence number)."
+          "description": "EventBridge id."
         },
         "detail-type": {
           "const": "ReservationConfirmed"
@@ -1858,7 +1854,7 @@
         },
         "id": {
           "type": "string",
-          "description": "EventBridge id (for Kinesis records: the record's sequence number)."
+          "description": "EventBridge id."
         },
         "detail-type": {
           "const": "ReservationCancelled"
@@ -1979,7 +1975,7 @@
         },
         "id": {
           "type": "string",
-          "description": "EventBridge id (for Kinesis records: the record's sequence number)."
+          "description": "EventBridge id."
         },
         "detail-type": {
           "const": "ReservationExpired"
@@ -2107,7 +2103,7 @@
         },
         "id": {
           "type": "string",
-          "description": "EventBridge id (for Kinesis records: the record's sequence number)."
+          "description": "EventBridge id."
         },
         "detail-type": {
           "const": "RideStarted"
@@ -2256,7 +2252,7 @@
         },
         "id": {
           "type": "string",
-          "description": "EventBridge id (for Kinesis records: the record's sequence number)."
+          "description": "EventBridge id."
         },
         "detail-type": {
           "const": "RideFinished"
@@ -2390,7 +2386,7 @@
         },
         "id": {
           "type": "string",
-          "description": "EventBridge id (for Kinesis records: the record's sequence number)."
+          "description": "EventBridge id."
         },
         "detail-type": {
           "const": "IncidentReported"
@@ -2509,7 +2505,7 @@
         },
         "id": {
           "type": "string",
-          "description": "EventBridge id (for Kinesis records: the record's sequence number)."
+          "description": "EventBridge id."
         },
         "detail-type": {
           "const": "VehicleWithdrawnForMaintenance"
@@ -2645,7 +2641,7 @@
         },
         "id": {
           "type": "string",
-          "description": "EventBridge id (for Kinesis records: the record's sequence number)."
+          "description": "EventBridge id."
         },
         "detail-type": {
           "const": "MaintenanceOrderUpdated"
@@ -2774,7 +2770,7 @@
         },
         "id": {
           "type": "string",
-          "description": "EventBridge id (for Kinesis records: the record's sequence number)."
+          "description": "EventBridge id."
         },
         "detail-type": {
           "const": "VehicleReturnedToService"
@@ -2899,7 +2895,7 @@
         },
         "id": {
           "type": "string",
-          "description": "EventBridge id (for Kinesis records: the record's sequence number)."
+          "description": "EventBridge id."
         },
         "detail-type": {
           "const": "DemandHotspotDetected"
@@ -3032,7 +3028,7 @@
         },
         "id": {
           "type": "string",
-          "description": "EventBridge id (for Kinesis records: the record's sequence number)."
+          "description": "EventBridge id."
         },
         "detail-type": {
           "const": "RelocationOrderCreated"
@@ -3151,7 +3147,7 @@
         },
         "id": {
           "type": "string",
-          "description": "EventBridge id (for Kinesis records: the record's sequence number)."
+          "description": "EventBridge id."
         },
         "detail-type": {
           "const": "RelocationOrderUpdated"
@@ -3274,7 +3270,7 @@
         },
         "id": {
           "type": "string",
-          "description": "EventBridge id (for Kinesis records: the record's sequence number)."
+          "description": "EventBridge id."
         },
         "detail-type": {
           "const": "RelocationOrderCompleted"
@@ -3393,7 +3389,7 @@
         },
         "id": {
           "type": "string",
-          "description": "EventBridge id (for Kinesis records: the record's sequence number)."
+          "description": "EventBridge id."
         },
         "detail-type": {
           "const": "AvailabilityAlertCreated"
@@ -3509,7 +3505,7 @@
         },
         "id": {
           "type": "string",
-          "description": "EventBridge id (for Kinesis records: the record's sequence number)."
+          "description": "EventBridge id."
         },
         "detail-type": {
           "const": "AvailabilityAlertClosed"

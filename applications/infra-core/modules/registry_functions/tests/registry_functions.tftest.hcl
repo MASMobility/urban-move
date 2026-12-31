@@ -311,3 +311,44 @@ run "each_mart_builder_only_reaches_its_own_mart" {
     error_message = "A builder that fails must raise an alarm: nobody waits for its answer."
   }
 }
+
+run "without_the_device_authorizer_the_telemetry_queue_has_no_route" {
+  command = apply
+
+  variables {
+    folder    = "services/telemetry"
+    data_lake = null
+    settings  = {}
+  }
+
+  assert {
+    condition     = contains(keys(module.api_consumer), "telemetry-report-readings") && length(module.queue_route) == 0
+    error_message = "A route that nobody guards must not exist."
+  }
+}
+
+run "with_the_device_authorizer_the_api_fills_the_telemetry_queue" {
+  command = apply
+
+  variables {
+    folder    = "services/telemetry"
+    data_lake = null
+    settings  = {}
+    context = {
+      account_id           = "000000000000"
+      name_prefix          = "urbanmove-dev"
+      execution_role_arn   = null
+      event_bus_name       = "urbanmove-dev-bus"
+      event_bus_arn        = "arn:aws:events:us-east-1:000000000000:event-bus/urbanmove-dev-bus"
+      alarms_topic_arn     = "arn:aws:sns:us-east-1:000000000000:alarms"
+      packages_bucket      = "packages"
+      api_id               = "api"
+      device_authorizer_id = "device-key"
+    }
+  }
+
+  assert {
+    condition     = keys(module.queue_route) == ["telemetry-report-readings"] && !contains(keys(module.bus_consumer), "telemetry-report-readings")
+    error_message = "The queue must be filled by the API and not by the bus."
+  }
+}

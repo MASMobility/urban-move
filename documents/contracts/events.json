@@ -3,7 +3,7 @@
   "info": {
     "title": "UrbanMove domain events",
     "version": "2.0.0",
-    "description": "Event interface of UrbanMove. Services publish domain events to the urbanmove-bus EventBridge bus; each consumer has its own SQS queue and DLQ. Vehicle telemetry travels on the urbanmove-telemetry Kinesis stream instead. Fast marts (Fleet, Rides, Booking, Alerts, Zone catalog, Profiles snapshot) are built straight from the bus in 1-2 seconds. Every bus event is also written to the data lake by the Ingest Lambda; analytical marts (Users, Maintenance, Operations, Demand) are built from its curated zone. Only Reservations, Maintenance orders and Relocation orders own a table. No event carries personal data beyond the userId. Payload schemas mirror events.schema.json."
+    "description": "Event interface of UrbanMove. Services publish domain events to the urbanmove-bus EventBridge bus; each consumer has its own SQS queue and DLQ. Fast marts (Fleet, Rides, Booking, Alerts, Zone catalog, Profiles snapshot) are built straight from the bus in 1-2 seconds. Every bus event is also written to the data lake by the Ingest Lambda; analytical marts (Users, Maintenance, Operations, Demand) are built from its curated zone. Only Reservations, Maintenance orders and Relocation orders own a table. No event carries personal data beyond the userId. Payload schemas mirror events.schema.json."
   },
   "defaultContentType": "application/json",
   "servers": {
@@ -11,11 +11,6 @@
       "host": "events.us-east-1.amazonaws.com",
       "protocol": "https",
       "description": "Amazon EventBridge, custom bus urbanmove-bus."
-    },
-    "kinesis": {
-      "host": "kinesis.us-east-1.amazonaws.com",
-      "protocol": "https",
-      "description": "Amazon Kinesis Data Streams, stream urbanmove-telemetry."
     }
   },
   "channels": {
@@ -125,12 +120,12 @@
       }
     },
     "telemetryReported": {
-      "address": "urbanmove-telemetry",
+      "address": "TelemetryReported",
       "title": "TelemetryReported",
-      "description": "Kinesis data stream urbanmove-telemetry. Each consumer reads the stream independently.",
+      "description": "EventBridge rule on urbanmove-bus matching detail-type TelemetryReported and source urbanmove.telemetry. One SQS queue and DLQ per consumer.",
       "servers": [
         {
-          "$ref": "#/servers/kinesis"
+          "$ref": "#/servers/eventbridge"
         }
       ],
       "messages": {
@@ -870,12 +865,12 @@
         }
       ]
     },
-    "publishTelemetryReported_VehicleDevice": {
+    "publishTelemetryReported_Telemetry": {
       "action": "send",
       "channel": {
         "$ref": "#/channels/telemetryReported"
       },
-      "summary": "Vehicle device (through the Telemetry API) publishes TelemetryReported",
+      "summary": "Telemetry (Lambda telemetry-report-readings) publishes TelemetryReported",
       "messages": [
         {
           "$ref": "#/channels/telemetryReported/messages/TelemetryReported"
@@ -883,7 +878,7 @@
       ],
       "tags": [
         {
-          "name": "Vehicle device"
+          "name": "Telemetry"
         }
       ]
     },
@@ -892,7 +887,7 @@
       "channel": {
         "$ref": "#/channels/telemetryReported"
       },
-      "summary": "Telemetry rules Lambda (battery, fault and anomaly checks; previous reading and open ride read from the Fleet and Rides marts) consumes TelemetryReported",
+      "summary": "Telemetry rules Lambda (anomaly checks; previous reading and open ride read from the Fleet and Rides marts) consumes TelemetryReported",
       "messages": [
         {
           "$ref": "#/channels/telemetryReported/messages/TelemetryReported"
@@ -904,12 +899,12 @@
         }
       ]
     },
-    "onTelemetryReported_FleetMartBuilder": {
+    "onTelemetryReported_IngestLambda": {
       "action": "receive",
       "channel": {
         "$ref": "#/channels/telemetryReported"
       },
-      "summary": "Fleet mart builder (latest reading) consumes TelemetryReported",
+      "summary": "Ingest Lambda (every bus event to S3 raw/) consumes TelemetryReported",
       "messages": [
         {
           "$ref": "#/channels/telemetryReported/messages/TelemetryReported"
@@ -917,33 +912,16 @@
       ],
       "tags": [
         {
-          "name": "Fleet mart builder"
+          "name": "Ingest Lambda"
         }
       ]
     },
-    "onTelemetryReported_FirehoseS3RawTelemetry": {
-      "action": "receive",
-      "channel": {
-        "$ref": "#/channels/telemetryReported"
-      },
-      "summary": "Firehose -> S3 raw/telemetry consumes TelemetryReported",
-      "messages": [
-        {
-          "$ref": "#/channels/telemetryReported/messages/TelemetryReported"
-        }
-      ],
-      "tags": [
-        {
-          "name": "Firehose -> S3 raw/telemetry"
-        }
-      ]
-    },
-    "publishVehicleBatteryLow_TelemetryRulesLambda": {
+    "publishVehicleBatteryLow_Telemetry": {
       "action": "send",
       "channel": {
         "$ref": "#/channels/vehicleBatteryLow"
       },
-      "summary": "Telemetry rules Lambda publishes VehicleBatteryLow",
+      "summary": "Telemetry (Lambda telemetry-report-readings) publishes VehicleBatteryLow",
       "messages": [
         {
           "$ref": "#/channels/vehicleBatteryLow/messages/VehicleBatteryLow"
@@ -951,7 +929,7 @@
       ],
       "tags": [
         {
-          "name": "Telemetry rules Lambda"
+          "name": "Telemetry"
         }
       ]
     },
@@ -2534,7 +2512,7 @@
           },
           "id": {
             "type": "string",
-            "description": "EventBridge id (for Kinesis records: the record's sequence number)."
+            "description": "EventBridge id."
           },
           "detail-type": {
             "const": "UserRegistered"
@@ -2644,7 +2622,7 @@
           },
           "id": {
             "type": "string",
-            "description": "EventBridge id (for Kinesis records: the record's sequence number)."
+            "description": "EventBridge id."
           },
           "detail-type": {
             "const": "ProfileUpdated"
@@ -2750,7 +2728,7 @@
           },
           "id": {
             "type": "string",
-            "description": "EventBridge id (for Kinesis records: the record's sequence number)."
+            "description": "EventBridge id."
           },
           "detail-type": {
             "const": "ProfileDeactivated"
@@ -2888,7 +2866,7 @@
           },
           "id": {
             "type": "string",
-            "description": "EventBridge id (for Kinesis records: the record's sequence number)."
+            "description": "EventBridge id."
           },
           "detail-type": {
             "const": "ZoneChanged"
@@ -3020,7 +2998,7 @@
           },
           "id": {
             "type": "string",
-            "description": "EventBridge id (for Kinesis records: the record's sequence number)."
+            "description": "EventBridge id."
           },
           "detail-type": {
             "const": "VehiclePurchased"
@@ -3128,7 +3106,7 @@
           },
           "id": {
             "type": "string",
-            "description": "EventBridge id (for Kinesis records: the record's sequence number)."
+            "description": "EventBridge id."
           },
           "detail-type": {
             "const": "VehicleRetired"
@@ -3246,7 +3224,7 @@
           },
           "id": {
             "type": "string",
-            "description": "EventBridge id (for Kinesis records: the record's sequence number)."
+            "description": "EventBridge id."
           },
           "detail-type": {
             "const": "VehicleStatusChanged"
@@ -3350,14 +3328,13 @@
           "vehicleId",
           "recordedAt",
           "location",
-          "batteryLevel",
-          "odometerKm"
+          "batteryLevel"
         ],
-        "description": "Lectura periódica del vehículo. Viaja por Kinesis, no por el bus: Firehose la guarda en raw/ y el mart Fleet guarda la última."
+        "description": "One reading of a vehicle. The Telemetry service publishes it on the bus for each reading that arrives at POST /telemetry/readings (ADR-0010)."
       },
       "TelemetryReported": {
         "title": "TelemetryReported",
-        "description": "Lectura periódica del vehículo. Viaja por Kinesis, no por el bus: Firehose la guarda en raw/ y el mart Fleet guarda la última.",
+        "description": "One reading of a vehicle. The Telemetry service publishes it on the bus for each reading that arrives at POST /telemetry/readings (ADR-0010).",
         "type": "object",
         "required": [
           "version",
@@ -3373,7 +3350,7 @@
           },
           "id": {
             "type": "string",
-            "description": "EventBridge id (for Kinesis records: the record's sequence number)."
+            "description": "EventBridge id."
           },
           "detail-type": {
             "const": "TelemetryReported"
@@ -3425,16 +3402,13 @@
             ]
           }
         },
-        "x-producer": "Vehicle device (through the Telemetry API)",
+        "x-producer": "Telemetry (Lambda telemetry-report-readings)",
         "x-consumers": [
-          "Telemetry rules Lambda (battery, fault and anomaly checks; previous reading and open ride read from the Fleet and Rides marts)",
-          "Fleet mart builder (latest reading)",
-          "Firehose -> S3 raw/telemetry"
+          "Telemetry rules Lambda (anomaly checks; previous reading and open ride read from the Fleet and Rides marts)",
+          "Ingest Lambda (every bus event to S3 raw/)"
         ],
-        "x-feeds-marts": [
-          "Fleet"
-        ],
-        "x-channel": "Kinesis stream urbanmove-telemetry"
+        "x-feeds-marts": [],
+        "x-channel": "EventBridge bus urbanmove-bus"
       },
       "VehicleBatteryLowData": {
         "type": "object",
@@ -3483,7 +3457,7 @@
           },
           "id": {
             "type": "string",
-            "description": "EventBridge id (for Kinesis records: the record's sequence number)."
+            "description": "EventBridge id."
           },
           "detail-type": {
             "const": "VehicleBatteryLow"
@@ -3535,7 +3509,7 @@
             ]
           }
         },
-        "x-producer": "Telemetry rules Lambda",
+        "x-producer": "Telemetry (Lambda telemetry-report-readings)",
         "x-consumers": [
           "Fleet mart builder (fast, from the bus) (available -> low_battery)",
           "Maintenance detection Lambda (Maintenance orders) (opens a recharge order)",
@@ -3600,7 +3574,7 @@
           },
           "id": {
             "type": "string",
-            "description": "EventBridge id (for Kinesis records: the record's sequence number)."
+            "description": "EventBridge id."
           },
           "detail-type": {
             "const": "VehicleAnomalyDetected"
@@ -3727,7 +3701,7 @@
           },
           "id": {
             "type": "string",
-            "description": "EventBridge id (for Kinesis records: the record's sequence number)."
+            "description": "EventBridge id."
           },
           "detail-type": {
             "const": "VehicleReserved"
@@ -3844,7 +3818,7 @@
           },
           "id": {
             "type": "string",
-            "description": "EventBridge id (for Kinesis records: the record's sequence number)."
+            "description": "EventBridge id."
           },
           "detail-type": {
             "const": "ReservationConfirmed"
@@ -3973,7 +3947,7 @@
           },
           "id": {
             "type": "string",
-            "description": "EventBridge id (for Kinesis records: the record's sequence number)."
+            "description": "EventBridge id."
           },
           "detail-type": {
             "const": "ReservationCancelled"
@@ -4094,7 +4068,7 @@
           },
           "id": {
             "type": "string",
-            "description": "EventBridge id (for Kinesis records: the record's sequence number)."
+            "description": "EventBridge id."
           },
           "detail-type": {
             "const": "ReservationExpired"
@@ -4222,7 +4196,7 @@
           },
           "id": {
             "type": "string",
-            "description": "EventBridge id (for Kinesis records: the record's sequence number)."
+            "description": "EventBridge id."
           },
           "detail-type": {
             "const": "RideStarted"
@@ -4371,7 +4345,7 @@
           },
           "id": {
             "type": "string",
-            "description": "EventBridge id (for Kinesis records: the record's sequence number)."
+            "description": "EventBridge id."
           },
           "detail-type": {
             "const": "RideFinished"
@@ -4505,7 +4479,7 @@
           },
           "id": {
             "type": "string",
-            "description": "EventBridge id (for Kinesis records: the record's sequence number)."
+            "description": "EventBridge id."
           },
           "detail-type": {
             "const": "IncidentReported"
@@ -4624,7 +4598,7 @@
           },
           "id": {
             "type": "string",
-            "description": "EventBridge id (for Kinesis records: the record's sequence number)."
+            "description": "EventBridge id."
           },
           "detail-type": {
             "const": "VehicleWithdrawnForMaintenance"
@@ -4760,7 +4734,7 @@
           },
           "id": {
             "type": "string",
-            "description": "EventBridge id (for Kinesis records: the record's sequence number)."
+            "description": "EventBridge id."
           },
           "detail-type": {
             "const": "MaintenanceOrderUpdated"
@@ -4889,7 +4863,7 @@
           },
           "id": {
             "type": "string",
-            "description": "EventBridge id (for Kinesis records: the record's sequence number)."
+            "description": "EventBridge id."
           },
           "detail-type": {
             "const": "VehicleReturnedToService"
@@ -5014,7 +4988,7 @@
           },
           "id": {
             "type": "string",
-            "description": "EventBridge id (for Kinesis records: the record's sequence number)."
+            "description": "EventBridge id."
           },
           "detail-type": {
             "const": "DemandHotspotDetected"
@@ -5147,7 +5121,7 @@
           },
           "id": {
             "type": "string",
-            "description": "EventBridge id (for Kinesis records: the record's sequence number)."
+            "description": "EventBridge id."
           },
           "detail-type": {
             "const": "RelocationOrderCreated"
@@ -5266,7 +5240,7 @@
           },
           "id": {
             "type": "string",
-            "description": "EventBridge id (for Kinesis records: the record's sequence number)."
+            "description": "EventBridge id."
           },
           "detail-type": {
             "const": "RelocationOrderUpdated"
@@ -5389,7 +5363,7 @@
           },
           "id": {
             "type": "string",
-            "description": "EventBridge id (for Kinesis records: the record's sequence number)."
+            "description": "EventBridge id."
           },
           "detail-type": {
             "const": "RelocationOrderCompleted"
@@ -5508,7 +5482,7 @@
           },
           "id": {
             "type": "string",
-            "description": "EventBridge id (for Kinesis records: the record's sequence number)."
+            "description": "EventBridge id."
           },
           "detail-type": {
             "const": "AvailabilityAlertCreated"
@@ -5624,7 +5598,7 @@
           },
           "id": {
             "type": "string",
-            "description": "EventBridge id (for Kinesis records: the record's sequence number)."
+            "description": "EventBridge id."
           },
           "detail-type": {
             "const": "AvailabilityAlertClosed"
@@ -6054,7 +6028,7 @@
       "TelemetryReported": {
         "name": "TelemetryReported",
         "title": "TelemetryReported",
-        "summary": "Lectura periódica del vehículo. Viaja por Kinesis, no por el bus: Firehose la guarda en raw/ y el mart Fleet guarda la última.",
+        "summary": "One reading of a vehicle. The Telemetry service publishes it on the bus for each reading that arrives at POST /telemetry/readings (ADR-0010).",
         "contentType": "application/json",
         "payload": {
           "$ref": "#/components/schemas/TelemetryReported"
@@ -6077,7 +6051,7 @@
                   "eventType": "TelemetryReported",
                   "schemaVersion": 1,
                   "occurredAt": "2026-12-08T10:20:00Z",
-                  "producer": "Vehicle device",
+                  "producer": "Telemetry",
                   "correlationId": "corr-u-7f3a-20261208",
                   "causationId": null
                 },
@@ -6124,7 +6098,7 @@
                   "eventType": "VehicleBatteryLow",
                   "schemaVersion": 1,
                   "occurredAt": "2026-12-08T10:20:00Z",
-                  "producer": "Telemetry rules Lambda",
+                  "producer": "Telemetry",
                   "correlationId": "corr-u-7f3a-20261208",
                   "causationId": null
                 },

@@ -4,7 +4,7 @@
     "title": "UrbanMove API",
     "version": "1.0.0",
     "summary": "Public HTTP contract of the 15 UrbanMove microservices behind one API Gateway.",
-    "description": "Event-driven, serverless architecture on AWS: every service runs on Lambda behind one API Gateway. Services publish domain events to EventBridge (telemetry travels on Kinesis). The Ingest Lambda lands every event in the S3 data lake (raw -> trusted -> curated), which holds the complete history. Fast marts (Fleet, Rides, Booking, Alerts, Zone catalog) are built straight from the bus and lag events by 1-2 seconds; analytical marts (Users, Maintenance, Operations, Demand) are built from the lake's curated zone and lag by minutes. Only Reservations, Maintenance orders and Relocation orders own a table, because each must refuse a competing action at once (a conditional write). Every other service is stateless: it reads marts, the lake or Cognito, and writes events. A mart may inform a decision only when a wrong answer is caught and fixed afterwards (compensation). Each operation documents its contract with three extensions: x-roles (Cognito groups allowed), x-reads-marts (marts the operation queries) and x-emits-events (domain events it publishes). Writes that only publish an event answer 202 Accepted, because the read side updates asynchronously."
+    "description": "Event-driven, serverless architecture on AWS: every service runs on Lambda behind one API Gateway. Services publish domain events to EventBridge. The Ingest Lambda lands every event in the S3 data lake (raw -> trusted -> curated), which holds the complete history. Fast marts (Fleet, Rides, Booking, Alerts, Zone catalog) are built straight from the bus and lag events by 1-2 seconds; analytical marts (Users, Maintenance, Operations, Demand) are built from the lake's curated zone and lag by minutes. Only Reservations, Maintenance orders and Relocation orders own a table, because each must refuse a competing action at once (a conditional write). Every other service is stateless: it reads marts, the lake or Cognito, and writes events. A mart may inform a decision only when a wrong answer is caught and fixed afterwards (compensation). Each operation documents its contract with three extensions: x-roles (Cognito groups allowed), x-reads-marts (marts the operation queries) and x-emits-events (domain events it publishes). Writes that only publish an event answer 202 Accepted, because the read side updates asynchronously."
   },
   "servers": [
     {
@@ -59,8 +59,8 @@
     {
       "name": "Telemetry",
       "description": "Vehicle readings: ingestion, latest values, and detection of low battery, faults and anomalous use.",
-      "x-runtime": "Lambda + Kinesis",
-      "x-storage": "None: readings go Kinesis -> Firehose -> S3; latest values flow to the Fleet mart. Rules read the previous reading and the open ride from the Fleet and Rides marts."
+      "x-runtime": "Lambda + SQS",
+      "x-storage": "None: each reading is published as an event and the data lake keeps it (ADR-0010). Rules read the previous reading and the open ride from the Fleet and Rides marts."
     },
     {
       "name": "Reservations",
@@ -1372,7 +1372,7 @@
         ],
         "operationId": "ingestTelemetry",
         "summary": "Send a batch of vehicle readings",
-        "description": "API Gateway puts the batch on the Kinesis stream (TelemetryReported records). Firehose stores every reading in the lake and the Fleet mart keeps the latest. The Telemetry rules Lambda checks each reading against the previous one and the open ride (read from the Fleet and Rides marts) and publishes VehicleBatteryLow or VehicleAnomalyDetected. Called by vehicle devices.",
+        "description": "API Gateway puts the batch on the SQS queue urbanmove-<env>-telemetry-readings and the Telemetry service reads it from there (ADR-0010): it publishes TelemetryReported for each reading, and VehicleBatteryLow if its battery is low. 202 means stored in the queue, not valid: a batch with a reading that cannot be read ends in the dead letter queue, and its other readings are published. Two readings of the same vehicle with the same timestamp count as one. Called by vehicle devices.",
         "security": [
           {
             "deviceApiKey": []
@@ -1384,8 +1384,7 @@
         "x-reads-marts": [],
         "x-emits-events": [
           "TelemetryReported",
-          "VehicleBatteryLow",
-          "VehicleAnomalyDetected"
+          "VehicleBatteryLow"
         ],
         "requestBody": {
           "required": true,
@@ -1399,10 +1398,10 @@
         },
         "responses": {
           "202": {
-            "$ref": "#/components/responses/Accepted"
+            "description": "Stored in the queue. The body is the answer of SQS and means nothing to the device."
           },
           "400": {
-            "$ref": "#/components/responses/BadRequest"
+            "description": "Empty body, or larger than 1 MB (the limit of an SQS message)."
           },
           "401": {
             "$ref": "#/components/responses/Unauthorized"
