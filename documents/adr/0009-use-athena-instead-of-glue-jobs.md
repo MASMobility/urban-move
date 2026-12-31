@@ -2,9 +2,10 @@
 
 - **Status:** Accepted
 - **Date:** 2026-12-13
-- **Last changed:** 2026-12-28
+- **Last changed:** 2026-12-30
 - **Decided by:** Alejandra Rodríguez
-- **Related:** [ADR-0003](0003-stateless-services-and-race-guards.md) (fast and analytical marts),
+- **Related:** [ADR-0003](0003-stateless-services-and-race-guards.md) (state and marts),
+  [the marts](../../applications/backend/data-marts/README.md) (where each one is stored),
   [ADR-0006](0006-outbox-event-carried-in-the-item.md) (events arrive at least once),
   [data-model.md](../data-model.md) ("Data lake")
 
@@ -52,7 +53,7 @@ Vehicle telemetry is not included: Firehose writes it to `raw/telemetry` without
 
 #### D. A scheduled Lambda that runs SQL in Athena
 - **Pros:** nothing to size or keep running; Athena writes the Parquet, so the Lambda only sends SQL; the same engine
-  serves the marts; 5 USD per TB read.
+  serves the marts of orders; 5 USD per TB read.
 - **Cons:** only what SQL can express; a query can add files but not replace them.
 
 #### E. A Glue Spark job
@@ -83,7 +84,7 @@ bus -> SQS -> ingest -> raw/ -> SQS -> validate -> trusted/ -> curate (every 5 m
 
 | Decision | Why |
 | --- | --- |
-| A group is up to 1,000 events or 60 seconds, whichever comes first. | One minute of delay does not matter for history, and it turns 100,000 files into about 13,000. Live screens do not use the lake: they read the fast marts. |
+| A group is up to 1,000 events or 60 seconds, whichever comes first. | One minute of delay does not matter for history, and it turns 100,000 files into about 13,000. Live screens do not use the lake: they read the state of their service. |
 | At most two copies run at once. | With more, each copy would take fewer events and write smaller files. Two is the minimum AWS allows. |
 | `raw/` keeps the event as it arrived; ingest does not judge it. | If a validation rule turns out to be wrong, the original is still there to process again. |
 | `raw/` is split by the day the event **arrived** and by type. | The arrival time is set by EventBridge, so it can be trusted before validating. |
@@ -117,7 +118,7 @@ bus -> SQS -> ingest -> raw/ -> SQS -> validate -> trusted/ -> curate (every 5 m
 | Replaced folders are deleted one hour after they are replaced. | A query that had started on them can finish. |
 | Duplicates are removed in the SQL, one row per `eventId`. | Only this step sees the whole day. Every earlier step may repeat an event safely. |
 | One `curated_events` table, with a folder per domain inside each rebuild. | It follows the example of §8.1 and still has one query and one swap per day. See "The folders of `curated/`" below. |
-| When a day changes, it starts the function that builds the analytical marts. | Marts are built after the data is ready, not at a fixed hour that may be too early. |
+| When a day changes, it starts the building of the marts. | Marts are built after the data is ready, not at a fixed hour that may be too early. |
 | Runs may overlap. | Each one has its own folder, so there is no need to reserve concurrency, which is scarce in Academy accounts. |
 
 #### The folders of `curated/`
@@ -173,7 +174,7 @@ Athena reads the folders inside `run` must be confirmed with `LakePipelineIT` an
 - **Good:** every step can be repeated without harm, and any day can be rebuilt.
 - **Good:** moving to Glue jobs changes only the last step. The files, the catalog and the marts stay the same.
 - **Bad:** `curated/` is behind: about 7 minutes in busy hours and up to about 20 in quiet ones. That is enough for
-  expected demand; the number of free vehicles comes live from the Fleet mart.
+  expected demand; the number of free vehicles comes live from Availability.
 - **Bad:** an event that arrives a week late or more stays in `trusted/` until someone rebuilds that day by hand. A DLQ
   keeps messages for 14 days, so send them again within the first week.
 - **Bad:** if the same event is published twice with different times around midnight, it can appear in two days.

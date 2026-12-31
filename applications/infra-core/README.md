@@ -4,7 +4,7 @@ All the infrastructure is **serverless** and is defined with Terraform: one HTTP
 Cognito JWT authorizer, Lambda for every service, an EventBridge bus with one SQS queue and DLQ per consumer,
 three DynamoDB tables (Reservations, Maintenance orders, Relocation orders) whose streams publish through
 EventBridge Pipes, EventBridge Scheduler for reservation expiry, Kinesis and Firehose for telemetry, and an S3
-data lake (`raw/`, `trusted/`, `curated/`) with fast marts in DynamoDB and analytical marts in Athena. The design
+data lake (`raw/`, `trusted/`, `curated/`) with the marts built from it in Aurora, DynamoDB, Neptune and Parquet ([README](../backend/data-marts/README.md)). The design
 is in [documents/adr/](../../documents/adr/README.md) (ADR-0003 to ADR-0009); the code so far covers TF-01, TF-02, TF-04, TF-05, TF-06 and the bus events of the lake (TF-07).
 
 This folder holds only what everybody shares. Each microservice and the data lake have their own Terraform, in a folder
@@ -34,6 +34,7 @@ Two things to keep in mind:
 | `infra-core/bootstrap/` | The S3 bucket that keeps the other states. Once per person. | local, in the folder |
 | `infra-core/envs/dev/` | What is shared: bus, HTTP API, alarms topic, secrets and the bucket of the jars. | `dev/terraform.tfstate` |
 | `backend/data-lake/infra/` | The lake (bucket, catalog, Athena workgroup) and its three Lambdas. | `dev/data-lake.tfstate` |
+| `backend/data-marts/infra/` | The databases of the marts, the private network of Neptune and the seven builders. After the data lake. | `dev/data-marts.tfstate` |
 | `backend/services/<service>/infra/` | The table of the service, if it has one, its Pipe to the bus and its Lambdas. Today `reservations`, `maintenance-orders` and `relocation-orders`. | `dev/<service>.tfstate` |
 
 The view `Deployment` of [documents/architecture](../../documents/architecture/README.md) draws this table.
@@ -56,7 +57,7 @@ environment. Another environment is a sibling of `envs/dev` with its own values.
 
 **How a component finds what is shared.** `stack/shared.tf` publishes the names of the bus, the alarms topic, the bucket of
 the jars and the execution role in one SSM parameter, `/urbanmove/<env>/infra-core`. The module `shared_context`
-reads it. No component reads the state of another one, and if `infra-core` is not deployed yet its `plan` stops because
+reads it. The data lake does the same in `/urbanmove/<env>/data-lake`, for the data marts. No component reads the state of another one, and if `infra-core` is not deployed yet its `plan` stops because
 the parameter does not exist.
 
 ## First deployment
@@ -89,8 +90,8 @@ cp "$core/envs/dev/terraform.tfvars.example" "$core/envs/dev/terraform.tfvars"  
 terraform -chdir="$core/envs/dev" init -backend-config="$core/backend.hcl"
 terraform -chdir="$core/envs/dev" apply -var-file="$core/shared.tfvars"
 
-# 4. The components, in any order, or only the one you need
-for component in "$backend/data-lake" "$backend"/services/*/; do
+# 4. The components, or only the one you need. The marts read the names of the lake, so they go after it
+for component in "$backend/data-lake" "$backend/data-marts" "$backend"/services/*/; do
   [ -d "$component/infra" ] || continue
   terraform -chdir="$component/infra" init -backend-config="$core/backend.hcl"
   terraform -chdir="$component/infra" apply -var-file="$core/shared.tfvars"
@@ -101,7 +102,7 @@ To clean up, go in the opposite order. The components need the shared parameter 
 after all of them:
 
 ```sh
-for component in "$backend/data-lake" "$backend"/services/*/; do
+for component in "$backend/data-marts" "$backend/data-lake" "$backend"/services/*/; do
   [ -d "$component/infra" ] || continue
   terraform -chdir="$component/infra" destroy -var-file="$core/shared.tfvars"
 done
@@ -162,14 +163,15 @@ bucket (encrypted, private, HTTPS only, versioned, with expiry of query results 
 **Bus and consumers (TF-05).** `stack` creates the bus and an SNS topic `<prefix>-alarms` (optional email
 subscription, `alarm_email`) that every DLQ alarm notifies. `registry_functions` creates one `event_consumer` per `implemented`
 `sqs` function: queue `<prefix>-<trigger.queue>`, rule on its `consumes`, `events:PutEvents` on the bus
-when it `publishes`, jar in the `target/` folder of the module that its `entry` names. Mart builders (`build-*`)
-are left to TF-10 because they need their mart table (`mart_builder`).
+when it `publishes`, jar in the `target/` folder of the module that its `entry` names. The mart builders are
+functions with trigger `invoke`: `curate-events` starts them. `mart_builder` was written for marts fed from the bus and
+nothing uses it since they are built from the lake.
 
 **Permissions (`modules/registry_functions/permissions.tf`).** The environment variables and the IAM policy of each function
 come from its `uses`: the actions of its `access` on that table, on that folder (`prefix`) of the bucket, on the catalog and
 workgroup of Athena, or on that Lambda. A function only gets a table if its component passes it in `tables`, so a service
-cannot get permission on the table of another one. A `uses` that points to a mart has no effect until TF-10 creates the
-marts.
+cannot get permission on the table of another one. The other
+databases work the same way: `orders`, `aurora` and `neptune`. A function that uses Neptune also runs in its private network.
 
 **Data lake (TF-07).** `data-lake/infra/lake.tf` creates the lake and the notification from S3 to the queue of
 `validate-events`. In `data-lake/infra/main.tf`, `settings` says when a day is rebuilt; in `lake.tf`, `first_day` is the first

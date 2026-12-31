@@ -1,16 +1,15 @@
 # The data model
 
-UrbanMove is **stateless by default** (ADR-0003): only three services own a DynamoDB table, and only because
-each must refuse a competing action at the instant it happens. Everything else is either in Amazon Cognito
-(users, ADR-0004) or derived from events: the S3 data lake holds the complete history, and the data marts are
-views of it that can always be rebuilt. This document says who owns each piece of data, what it holds and why. It describes and
+UrbanMove is **stateless by default** (ADR-0003). Data is one of two things:
+**state**, one DynamoDB table per service that cannot wait or has a race, or a **mart**, built from the S3 data lake, which holds the
+complete history. Users live in Amazon Cognito (ADR-0004). This document says who owns each piece of data, what it holds and why. It describes and
 creates nothing; each store is created next to who owns it:
 
 | Data | Created in |
 | --- | --- |
 | Service tables | `applications/backend/services/<service>/infra/` |
 | Data lake | `applications/backend/data-lake/infra/` |
-| Data marts | `applications/backend/data-marts/`, when they are written |
+| Data marts | `applications/backend/data-marts/infra/`; the SQL tables, by the builder of their mart |
 
 ## The starting point
 
@@ -19,9 +18,12 @@ In DynamoDB the model does not come from the entities: it comes from the **queri
 the table is designed so that each one is a `GetItem` or a `Query`, never a `Scan`. The list of functions and
 the data each one touches is in `applications/backend/functions.json` (field `uses`); the summary is in `applications/backend/README.md`.
 
-## The three service tables
+## The service tables
 
-All three are DynamoDB on-demand, with point-in-time recovery and encryption. Each table's stream publishes its
+Three exist. **Availability** (what can be reserved now) and **Rides** (open rides, and a copy of the zones) will create theirs with
+their service: ADR-0003 says why a mart is too late for them.
+
+The three are DynamoDB on-demand, with point-in-time recovery and encryption. Each table's stream publishes its
 events through EventBridge Pipes (a transactional outbox: if the write succeeds, the event goes out). Nobody
 else reads or writes them.
 
@@ -46,13 +48,10 @@ indexes do not see them.
 
 Why no other service has a table (ADR-0003):
 
-- **Availability** locks nothing; it reads the Fleet mart. Staff withdrawals are events.
-- **Rides** derives `rideId` from `reservationId`, so a repeated start is the same ride and consumers keep the
-  first RideFinished. Ride start time comes from the Rides mart.
-- **Telemetry** judges each reading on its own, with the previous value and the open ride from fast marts.
+- **Telemetry** judges each reading on its own, with the previous value and the open ride. Where it keeps them is decided with Kinesis.
   Readings go to Kinesis and Firehose (`raw/telemetry`), never to a table or the bus.
 - **Acquisitions** derives `vehicleId` and `eventId` from the serial number, so retries are harmless.
-- **Zones** publishes edits as events; the `zone-catalog` mart follows 1-2 seconds later.
+- **Zones** publishes edits as events; the Zones mart follows when the lake does.
 - **Identity, Profiles, Notifications** keep credentials, personal data and push endpoints in Cognito.
 - **Inventory, Incidents, History, Operational analytics** publish events or read marts.
 
@@ -89,24 +88,12 @@ No personal data reaches `raw/`: events carry the `userId` only (ADR-0004), so a
 
 ## Data marts
 
-Only mart builders write marts. Services read them, and a mart may inform a decision only if a wrong answer is
-caught and fixed afterwards (ADR-0003).
+One Lambda builds each mart from `curated/` when some of its days change. Only the builders write marts. Services read them, never the lake,
+and a mart may inform a decision only if a wrong answer is caught and fixed afterwards (ADR-0003). They are about 7 minutes behind with
+traffic and up to 20 in quiet hours. What each one holds, how to query it, why it has that technology and how it is rebuilt is in the
+[README of the marts](../applications/backend/data-marts/README.md).
 
-| Mart | Kind | Technology | Built by | Read by |
-| --- | --- | --- | --- | --- |
-| `fleet-mart` | Fast (1-2 s) | DynamoDB, geohash GSI | `build-fleet-mart`, `build-telemetry` | Availability, Inventory, Telemetry, Reservations, Rides, Maintenance, Relocation, Acquisitions, History, Analytics |
-| `rides-mart` | Fast | DynamoDB | `build-rides-mart` | Rides, Telemetry, Relocation, History, Analytics |
-| `booking-mart` | Fast | DynamoDB | `build-booking-mart` | History, Analytics |
-| `alerts-mart` | Fast | DynamoDB | `build-alerts-mart` | Notifications |
-| `zone-catalog` | Fast | DynamoDB, key `zoneId`, sparse GSI `by-kind` | `build-zone-catalog` | Zones, Rides, Telemetry, Relocation (through a cache) |
-| `users-mart` | Analytical (minutes) | Athena over `curated/` | `build-analytics` | Profiles, Notifications, History, Analytics |
-| `maintenance-mart` | Analytical | Athena | same | Maintenance orders, Availability, History, Analytics |
-| `operations-mart` | Analytical | Athena | same | History, Analytics |
-| `demand-mart` | Analytical | Athena | same | Relocation (`relocation-orders-find-hotspots`), Availability, Analytics |
-
-`zone-catalog` is in DynamoDB and not in the lake because services read it to serve requests, and the assignment
-(section 8) keeps the lake for history and analytics. Its builder stores an event only if its version is newer than
-the stored one, and a deleted zone keeps its item without `kind`, so a late event cannot bring it back.
+Which functions read each mart is in the permissions table of the [backend README](../applications/backend/README.md).
 
 The Demand mart informs relocation: every 5 minutes `relocation-orders-find-hotspots` compares free vehicles
 with each parking zone's capacity and expected demand, emits `DemandHotspotDetected` and proposes orders. A
@@ -116,6 +103,6 @@ wrong proposal is harmless: a crew reviews and accepts it with a versioned write
 
 - **Exact keys and indexes** of the three tables (attributes above), and the access-pattern table per service
   (method -> DynamoDB operation).
-- **Mart keys**, including the Fleet mart's geohash GSI for nearby search.
+- **Search by position** ("free vehicles near me"): it belongs to the table of Availability, and needs the telemetry.
 - **Initial load (seeds):** zones, vehicles and demo users (in Cognito), with their command and their reset. Each service loads its
   own data, because nobody else may write its table.

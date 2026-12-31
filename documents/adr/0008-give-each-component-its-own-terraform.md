@@ -49,7 +49,8 @@ must not become a long manual job.
 
 We choose **C**. Each component has a folder `infra/` with its Terraform and its own state, next to `architecture/`, where its
 code is. `infra-core/` keeps what is shared and is deployed first: it publishes its names in one SSM parameter, and the
-components read that parameter, never the state of another one. `functions.json` stays the only list of Lambdas: each `infra/`
+components read that parameter, never the state of another one. The data lake publishes its names in the same way, in
+`/urbanmove/<env>/data-lake`, because the data marts read it: they are deployed after it. `functions.json` stays the only list of Lambdas: each `infra/`
 deploys the ones of its folder.
 
 D was chosen because C looked like too much work for the deadline: 16 `apply` commands per person, and shared resources read

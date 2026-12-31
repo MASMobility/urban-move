@@ -5,7 +5,7 @@ Computing (ULPGC).
 
 The architecture is **stateless serverless microservices, stateless by default**: 15 services on Lambda behind one
 HTTP API, Cognito for users, an EventBridge bus, and an S3 data lake that holds the complete history and feeds
-the data marts. Only Reservations, Maintenance orders and Relocation orders own a DynamoDB table.
+the data marts. A service owns a DynamoDB table only for what cannot wait or has a race.
 
 The official assignment is in [documents/assignment.md](documents/assignment.md) and **wins over everything else**. The
 design is in `documents/adr/` and `documents/contracts/`; the rules for this repository are in `AGENTS.md`.

@@ -2,7 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-12-10
-- **Last changed:** 2026-12-28
+- **Last changed:** 2026-12-30
 - **Decided by:** Ángel Sergio Reyes Guedes (outbox forwarded by a Pipe without code); Alejandra Rodríguez (one item
   per event)
 - **Related:** [ADR-0003](0003-stateless-services-and-race-guards.md) (tables, their Pipes and conditional writes),
@@ -53,7 +53,7 @@ which events it causes, and it costs no extra function.
 
 ## Consequences
 
-- **Good:** atomic write and events with no code between them; the same mechanism for the three tables; releasing a
+- **Good:** atomic write and events with no code between them; the same mechanism for every service table; releasing a
   reservation is a delete again, so reserving only checks that the vehicle has no item.
 - **Bad:** every change that publishes is a transaction (twice the write units, a small cost at this scale).
 - **Bad:** when two transactions touch the same item at once, DynamoDB cancels one with `TransactionConflict`. The
@@ -70,5 +70,5 @@ which events it causes, and it costs no extra function.
 - `applications/infra-core/modules/outbox_pipe/`: the Pipe, its filter (records with `outbox.detailType`), input template, DLQ
   and alarm.
 - `applications/infra-core/modules/service_table/`: `module "table"` (with TTL on `ttl`) and `module "outbox"`. `reservations`,
-  `maintenance-orders` and `relocation-orders` use it in `applications/backend/services/<service>/infra/main.tf`.
+  `maintenance-orders` and `relocation-orders` already use it in `applications/backend/services/<service>/infra/main.tf`.
 - `documents/data-model.md`: the format of the event items and the writes that use them.

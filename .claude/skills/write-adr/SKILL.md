@@ -65,6 +65,6 @@ already decided: check `documents/adr/README.md` first. For the rest, ask the te
 | Java cold start | SnapStart, Micronaut/GraalVM, more memory | `applications/backend/`, `memoryMb` |
 | Avoiding double reservation | conditional write, lock, FIFO queue (decided: conditional write, ADR-0003) | `reservations-create-reservation`, `documents/data-model.md` |
 | Data: table per service vs single table | DynamoDB per service, shared table (decided: stateless by default, ADR-0003) | `documents/data-model.md`, data ownership |
-| Data marts: where they are served | DynamoDB, S3 + Athena (decided: fast in DynamoDB, analytical in Athena) | `build-*`, `documents/data-model.md` |
+| Data marts: where they are served | DynamoDB, S3 + Athena (decided: one database per mart, explained in the README of the marts and not in an ADR) | `applications/backend/data-marts/README.md` |
 | Reprocessing failed events | DLQ + manual redrive, automatic retries | DLQs, `analytics-get-system-health` |
 | Authentication | own Lambda authorizer, Cognito (decided: Cognito, ADR-0004) | `identity-*`, API Gateway JWT authorizer |

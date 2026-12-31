@@ -4,23 +4,27 @@ The life cycle of a vehicle: which event causes each change and which service va
 The schema is `VehicleStatus` in [`documents/contracts/`](contracts/).
 
 No service stores the status. The service in the last column decides whether the change is allowed and publishes the
-event; the Fleet mart builder then updates the status, 1-2 seconds later (ADR-0003).
+event. The Fleet mart then shows it when the lake is rebuilt, minutes later; the table of Availability, planned, will follow the events in
+seconds (ADR-0003). Both apply the rules below; in the Fleet mart they are the classes `StatusTransitions` and `VehicleLife`.
 
 ## States
 
-| Assignment | In the contracts | Meaning |
-| --- | --- | --- |
-| `AVAILABLE` | `available` | Can be reserved or ridden. |
-| `RESERVED` | `reserved` | Held for one user. |
-| `IN_USE` | `in_use` | In a ride. |
-| `LOW_BATTERY` | `low_battery` | Cannot be reserved. Waits for staff to withdraw it for recharging. |
-| `WITHDRAWN` | `removed` | Taken off the street by staff, with no maintenance order. |
-| `CHARGING` | `charging` | Off the street with a recharge order. |
-| `REPAIRING` | `in_repair` | Off the street with a repair order. |
-| `READY_FOR_SERVICE` | `ready_for_service` | The work is finished; waits to go back on the street. |
-| `RETIRED` | `retired` | Permanently out of the fleet. |
-| (added) | `maintenance` | Off the street with a review order. |
-| (added) | `relocating` | Being moved to another zone. |
+The nine states of the assignment, and two more: `check_up` and `relocating`. The code and the contracts use the same names, in
+lower case in the data. Maintenance is the general word: a maintenance order is a recharge, a repair or a check-up, and each one has its state.
+
+| State | Meaning |
+| --- | --- |
+| `available` | Can be reserved or ridden. |
+| `reserved` | Held for one user. |
+| `in_use` | In a ride. |
+| `low_battery` | Cannot be reserved. Waits for staff to withdraw it for recharging. |
+| `withdrawn` | Taken off the street by staff, with no maintenance order. |
+| `charging` | Off the street with a recharge order. |
+| `repairing` | Off the street with a repair order. |
+| `check_up` (added) | Off the street with a check-up order. |
+| `relocating` (added) | Being moved to another zone. |
+| `ready_for_service` | The work is finished; waits to go back on the street. |
+| `retired` | Permanently out of the fleet. |
 
 ## Transitions
 
@@ -33,15 +37,15 @@ event; the Fleet mart builder then updates the status, 1-2 seconds later (ADR-00
 | `in_use` | `available` | `RideFinished` | Rides | The vehicle is inside the destination zone the user states. |
 | `available` | `low_battery` | `VehicleBatteryLow` | Telemetry | The reading is under the battery threshold. |
 | `available`, `reserved`, `low_battery` | `low_battery` | `VehicleWithdrawnForMaintenance`, reason `battery_low` | Maintenance orders | One open order per vehicle (lock item). |
-| `available`, `reserved`, `low_battery`, `removed` | `charging`, `in_repair`, `maintenance` | `VehicleWithdrawnForMaintenance`, any other reason | Maintenance orders | One open order per vehicle (lock item). |
+| `available`, `reserved`, `low_battery`, `withdrawn` | `charging`, `repairing`, `check_up` | `VehicleWithdrawnForMaintenance`, any other reason | Maintenance orders | One open order per vehicle (lock item). |
 | `low_battery` | `charging` | `MaintenanceOrderUpdated` (`in_progress`) | Maintenance orders | Order version (`If-Match`). |
-| `charging`, `in_repair`, `maintenance` | `ready_for_service` | `MaintenanceOrderUpdated` (`ready`) | Maintenance orders | Order version. |
+| `charging`, `repairing`, `check_up` | `ready_for_service` | `MaintenanceOrderUpdated` (`ready`) | Maintenance orders | Order version. |
 | `ready_for_service` | `available` | `VehicleReturnedToService` | Maintenance orders | The order is `ready`, and the order version. |
-| `low_battery`, `charging`, `in_repair`, `maintenance`, `ready_for_service` | `available` | `MaintenanceOrderUpdated` (`cancelled`) | Maintenance orders | Order version. |
+| `low_battery`, `charging`, `repairing`, `check_up`, `ready_for_service` | `available` | `MaintenanceOrderUpdated` (`cancelled`) | Maintenance orders | Order version. |
 | `available`, `reserved` | `relocating` | `RelocationOrderUpdated` (`in_progress`) | Relocation orders | Order version. |
 | `relocating` | `available` | `RelocationOrderCompleted`, `RelocationOrderUpdated` (`cancelled`) | Relocation orders | Order version. |
-| `available` | `removed` | `VehicleStatusChanged` (`removed`) | Availability | The Fleet mart shows it `available`. |
-| `removed` | `available` | `VehicleStatusChanged` (`available`) | Availability | The Fleet mart shows it `removed`. |
+| `available` | `withdrawn` | `VehicleStatusChanged` (`withdrawn`) | Availability | Its table shows it `available`. |
+| `withdrawn` | `available` | `VehicleStatusChanged` (`available`) | Availability | Its table shows it `withdrawn`. |
 | any except `in_use` and `retired` | `retired` | `VehicleRetired` | Inventory | The Fleet mart does not show it `in_use` or `retired`. |
 
 ## Rules for the Fleet mart builder
@@ -49,7 +53,8 @@ event; the Fleet mart builder then updates the status, 1-2 seconds later (ADR-00
 - **An event only changes the status from one of its "From" states.** For example, a `ReservationCancelled` that
   arrives after `VehicleWithdrawnForMaintenance` does not make the vehicle available again.
 - **Low battery is remembered.** `VehicleBatteryLow` always sets the `low_battery` condition. While the condition is
-  set, every change to `available` goes to `low_battery` instead. A reading above the threshold clears it.
+  set, every change to `available` goes to `low_battery` instead. A finished recharge clears it (`VehicleReturnedToService` with
+  `recharge`). When the telemetry arrives, a reading above the threshold will too.
 - **A ride is never interrupted.** If an order is opened while the vehicle is `in_use`, the status changes when
   `RideFinished` arrives.
 

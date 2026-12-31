@@ -10,18 +10,30 @@ workspace "UrbanMove" "Shared bicycles and scooters, 100% serverless on AWS" {
             reservations = container "Reservations" "Stops two people from reserving the same vehicle" "Java 21, Lambda" "Planned,Lambda"
             maintenanceOrders = container "Maintenance orders" "One open order per vehicle" "Java 21, Lambda" "Planned,Lambda"
             relocationOrders = container "Relocation orders" "Moves vehicles between zones" "Java 21, Lambda" "Planned,Lambda"
+            availability = container "Availability" "Says which vehicles are free now" "Java 21, Lambda" "Planned,Lambda"
+            rides = container "Rides" "Starts and finishes rides" "Java 21, Lambda" "Planned,Lambda"
 
             reservationsTable = container "Reservations table" "One item per reserved vehicle" "DynamoDB" "DynamoDB"
             maintenanceOrdersTable = container "Maintenance orders table" "Orders and one lock per vehicle" "DynamoDB" "DynamoDB"
             relocationOrdersTable = container "Relocation orders table" "Orders with their version" "DynamoDB" "DynamoDB"
+            availabilityTable = container "Availability table" "Status, zone and position of each vehicle" "DynamoDB" "Planned,DynamoDB"
+            ridesTable = container "Rides table" "Open rides and a copy of the zones" "DynamoDB" "Planned,DynamoDB"
 
             ingestEvents = container "ingest-events" "Groups events into files, without judging them" "Java 21, Lambda" "Lambda"
             validateEvents = container "validate-events" "Checks each event against its contract" "Java 21, Lambda" "Lambda"
             curateEvents = container "curate-events" "Every 5 minutes, rebuilds the days with enough new events" "Java 21, Lambda" "Lambda"
-            buildAnalytics = container "build-analytics" "Refreshes the analytical marts (TF-10)" "Java 21, Lambda" "Planned,Lambda"
+            martBuilders = container "Mart builders" "One Lambda per mart. The only ones that write marts" "Java 21, Lambda" "Lambda"
+
+            usersMart = container "Users mart" "Active users, and who rides or cancels the most" "Aurora Serverless, PostgreSQL" "Planned,Aurora"
+            fleetMart = container "Fleet mart" "Vehicles by status, model and zone" "Aurora Serverless, PostgreSQL" "Aurora"
+            bookingsMart = container "Bookings mart" "Reservations by user, and the ones that expire" "DynamoDB" "DynamoDB"
+            demandMart = container "Demand mart" "Demand of each zone by hour and vehicle type" "DynamoDB" "DynamoDB"
+            zonesMart = container "Zones mart" "Zones and their restrictions" "DynamoDB" "DynamoDB"
+            ridesMart = container "Rides mart" "Zones joined by the rides between them" "Amazon Neptune" "Neptune"
+            ordersBucket = container "Orders bucket" "Maintenance and Relocation marts, in maintenance/ and relocation/. Read with Athena" "Amazon S3, Parquet" "S3"
 
             lakeCatalog = container "Data catalog" "Tables trusted_events and curated_events" "AWS Glue" "Glue"
-            lakeQueries = container "Query workgroup" "Runs SQL on the lake and stops at 1 GB per query" "Amazon Athena" "Athena"
+            lakeQueries = container "Athena" "Runs the SQL that the Lambdas send, and stops at 1 GB per query" "Amazon Athena" "Athena"
             lakeBucket = container "Data lake bucket" "The complete history of events" "Amazon S3" "S3" {
                 raw = component "raw/events/" "Every event as it arrived, by day of arrival and type" "JSON" "Zone"
                 rejected = component "rejected/events/" "Events that break their contract, with what is wrong" "JSON" "Zone"
@@ -36,13 +48,23 @@ workspace "UrbanMove" "Shared bicycles and scooters, 100% serverless on AWS" {
         api -> reservations "Invokes" "" "Planned"
         api -> maintenanceOrders "Invokes" "" "Planned"
         api -> relocationOrders "Invokes" "" "Planned"
+        api -> availability "Invokes" "" "Planned"
+        api -> rides "Invokes" "" "Planned"
 
         reservations -> reservationsTable "Conditional writes" "" "Planned"
         maintenanceOrders -> maintenanceOrdersTable "Conditional writes" "" "Planned"
         relocationOrders -> relocationOrdersTable "Conditional writes" "" "Planned"
+        availability -> availabilityTable "Reads and writes" "" "Planned"
+        rides -> ridesTable "Reads and writes" "" "Planned"
+        rides -> reservations "Turns a reservation into a ride" "" "Planned"
         reservationsTable -> bus "Publishes its events" "EventBridge Pipe"
         maintenanceOrdersTable -> bus "Publishes its events" "EventBridge Pipe"
         relocationOrdersTable -> bus "Publishes its events" "EventBridge Pipe"
+        availabilityTable -> bus "Publishes its events" "EventBridge Pipe" "Planned"
+        ridesTable -> bus "Publishes its events" "EventBridge Pipe" "Planned"
+        bus -> reservations "Vehicles taken off the street" "SQS queue with DLQ" "Planned"
+        bus -> availability "Every change of a vehicle" "SQS queue with DLQ" "Planned"
+        bus -> rides "Changes of the zones" "SQS queue with DLQ" "Planned"
 
         bus -> ingestEvents "Delivers up to 1,000 events or 60 seconds" "SQS queue with DLQ"
         ingestEvents -> lakeBucket "Writes raw/"
@@ -51,9 +73,18 @@ workspace "UrbanMove" "Shared bicycles and scooters, 100% serverless on AWS" {
         curateEvents -> lakeBucket "Counts new events and deletes replaced runs"
         curateEvents -> lakeQueries "Sends the SQL that rebuilds a day"
         curateEvents -> lakeCatalog "Points the day to its new run"
-        curateEvents -> buildAnalytics "Starts it when a day changes" "" "Planned"
+        curateEvents -> martBuilders "Starts them when a day changes"
         lakeQueries -> lakeCatalog "Finds the files of a table"
         lakeQueries -> lakeBucket "Reads trusted/ and writes curated/"
+
+        martBuilders -> lakeQueries "Reads curated/ with SQL"
+        martBuilders -> usersMart "Loads" "Data API" "Planned"
+        martBuilders -> fleetMart "Loads" "Data API"
+        martBuilders -> bookingsMart "Loads"
+        martBuilders -> demandMart "Loads"
+        martBuilders -> zonesMart "Loads"
+        martBuilders -> ridesMart "Loads"
+        martBuilders -> ordersBucket "Writes Parquet"
 
         ingestEvents -> raw "Writes one file per group"
         raw -> validateEvents "Announces each new file" "SQS queue with DLQ"
@@ -111,6 +142,29 @@ workspace "UrbanMove" "Shared bicycles and scooters, 100% serverless on AWS" {
                     containerInstance relocationOrders
                     containerInstance relocationOrdersTable
                 }
+
+                deploymentNode "services/availability/infra" "" "Terraform, not written yet" "Planned" {
+                    containerInstance availability
+                    containerInstance availabilityTable
+                }
+
+                deploymentNode "services/rides/infra" "" "Terraform, not written yet" "Planned" {
+                    containerInstance rides
+                    containerInstance ridesTable
+                }
+
+                deploymentNode "data-marts/infra" "" "Terraform, state dev/data-marts.tfstate" {
+                    containerInstance martBuilders
+                    containerInstance usersMart
+                    containerInstance fleetMart
+                    containerInstance bookingsMart
+                    containerInstance demandMart
+                    containerInstance zonesMart
+                    containerInstance ordersBucket
+                    deploymentNode "VPC" "Private network. Neptune cannot run without one" "Amazon VPC" {
+                        containerInstance ridesMart
+                    }
+                }
             }
 
             terraform -> states "Reads and saves the states"
@@ -118,14 +172,19 @@ workspace "UrbanMove" "Shared bicycles and scooters, 100% serverless on AWS" {
     }
 
     views {
-        deployment urbanmove dev "Deployment" "What each Terraform folder creates. Dashed: planned, without code yet. The other 12 services have no infra/ yet." {
+        deployment urbanmove dev "Deployment" "What each Terraform folder creates. Dashed: planned, without code yet. The other 10 services are not drawn: they have no infra/ yet." {
             include *
-            autoLayout lr 300 150
+            autoLayout lr 300 200
         }
 
         component lakeBucket "DataLake" "The path of an event through the data lake. Dashed: planned, without code yet." {
             include *
-            include bus lakeCatalog buildAnalytics
+            include bus lakeCatalog martBuilders
+            autoLayout lr 300 150
+        }
+
+        container urbanmove "DataMarts" "How the marts are built from the data lake, and the technology of each one. Dashed: planned, without code yet." {
+            include curateEvents lakeBucket lakeQueries martBuilders usersMart fleetMart bookingsMart demandMart zonesMart ridesMart ordersBucket
             autoLayout lr 300 150
         }
 
@@ -150,6 +209,12 @@ workspace "UrbanMove" "Shared bicycles and scooters, 100% serverless on AWS" {
             }
             element "DynamoDB" {
                 icon icons/dynamodb.png
+            }
+            element "Aurora" {
+                icon icons/aurora.png
+            }
+            element "Neptune" {
+                icon icons/neptune.png
             }
             element "Glue" {
                 icon icons/glue.png
