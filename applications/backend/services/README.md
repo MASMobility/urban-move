@@ -1,7 +1,7 @@
 # services
 
 One folder, one Maven module and one jar per microservice (`reservations/`, `rides/`...). A microservice is a group of
-Lambdas, one per handler, that share the same code. None is written yet: the design of the 15 services is in
+Lambdas, one per handler, that share the same code. Only `identity` is written: the design of the 15 services is in
 [functions.json](../functions.json), and their routes and events are in the tables of the [backend README](../README.md).
 
 Each service follows the hexagonal packages of that README, with its handlers in `adapters/in`:
@@ -15,5 +15,5 @@ services/<service>/
 
 `infra/` has its own state, so a service is deployed alone
 ([ADR-0008](../../../documents/adr/0008-give-each-component-its-own-terraform.md)). `reservations`, `maintenance-orders` and
-`relocation-orders` already have it, because their tables exist before their code. How to deploy them, and how to add another one, is in
+`relocation-orders` already have it, because their tables exist before their code, and `identity` has its Lambdas. How to deploy them, and how to add another one, is in
 the [infra-core README](../../infra-core/README.md).

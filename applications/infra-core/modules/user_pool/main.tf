@@ -20,6 +20,14 @@ resource "aws_cognito_user_pool" "user_pool" {
     case_sensitive = false
   }
 
+  dynamic "lambda_config" {
+    for_each = var.post_confirmation_lambda_arn[*]
+
+    content {
+      post_confirmation = lambda_config.value
+    }
+  }
+
   schema {
     name                = "notificationsEnabled"
     attribute_data_type = "Boolean"

@@ -34,7 +34,7 @@ Two things to keep in mind:
 | `infra-core/bootstrap/` | The S3 bucket that keeps the other states. Once per person. | local, in the folder |
 | `infra-core/envs/dev/` | What is shared: bus, HTTP API, Cognito user pool, alarms topic, secrets and the bucket of the jars. | `dev/terraform.tfstate` |
 | `backend/data-lake/infra/` | The lake (bucket, catalog, Athena workgroup) and its three Lambdas. | `dev/data-lake.tfstate` |
-| `backend/services/<service>/infra/` | The table of the service, if it has one, its Pipe to the bus and its Lambdas. Today `reservations`, `maintenance-orders` and `relocation-orders`. | `dev/<service>.tfstate` |
+| `backend/services/<service>/infra/` | The table of the service, if it has one, its Pipe to the bus and its Lambdas. Today `identity`, `reservations`, `maintenance-orders` and `relocation-orders`. | `dev/<service>.tfstate` |
 
 The view `Deployment` of [documents/architecture](../../documents/architecture/README.md) draws this table.
 
@@ -144,7 +144,7 @@ Academy, or leave it null and the module creates a least-privilege role (logs + 
 | `dynamodb_table` | On-demand table, PITR, encryption, optional stream (outbox, TF-06) and TTL. | - |
 | `outbox_pipe` | EventBridge Pipe from a table's stream to the bus: forwards only the event items, those that carry `outbox` (see `documents/data-model.md`), with an encrypted DLQ (14 days, because the stream keeps a record only 24 h), its alarm and a least-privilege role (or `LabRole`). | - |
 | `service_table` | `dynamodb_table` + `outbox_pipe`: the table of a service with TTL on `ttl`, the stream `NEW_IMAGE` and its Pipe to the bus. | - |
-| `registry_functions` | Every `implemented` Lambda of one folder of the backend, with its jar, permissions and trigger, read from `functions.json`. Each `infra/` calls it once. | `http`, `sqs`, `s3`, `schedule`, `invoke` |
+| `registry_functions` | Every `implemented` Lambda of one folder of the backend, with its jar, permissions and trigger, read from `functions.json`. Each `infra/` calls it once. | `http`, `sqs`, `s3`, `schedule`, `cognito`, `invoke` |
 | `shared_context` | Nothing: it reads what `infra-core` published (bus, alarms, role, bucket of the jars, API, user pool). | - |
 | `mart_builder` | `dynamodb_table` (mart) + `event_consumer` whose Lambda may only write that mart (`MART_TABLE`). | `sqs` |
 
@@ -187,13 +187,16 @@ version on every deployment, the alias `live` points to it, and every trigger an
 bare function. `snap_start` is on when `target = "aws"` and off on AWS Emulator, where it has not been checked. It has
 no extra cost for Java. A new trigger must use `alias_arn` (or `invoke_arn`) and, in its permission, `alias_name`.
 
-**Wired today: `http`, `sqs`, `s3`, `schedule` and `invoke`.** `registry_functions` ignores an `implemented` function with any
+**Wired today: `http`, `sqs`, `s3`, `schedule`, `cognito` and `invoke`.** `registry_functions` ignores an `implemented` function with any
 other trigger, and the mart builders. An `http` function gets its route from its `trigger`, and `routes.tf` decides who
 enters from its `auth`: `public` needs no token, and any other value goes through the Cognito authorizer and reaches the
 Lambda as `ALLOWED_ROLES`. A test compares the public routes with `documents/contracts/api.json`.
 
+The user pool belongs to infra-core and its `cognito` Lambda to Identity, which is deployed later. `stack/users.tf` breaks the
+circle with the fixed name of that Lambda. Until Identity is deployed, confirming an account fails.
+
 Not covered yet, on purpose: the `kinesis` trigger and the `Kinesis-PutRecord`
-route with the telemetry of the lake (TF-09/TF-10), the `cognito` trigger (TF-03), the `scheduler` trigger (one schedule per reservation, created
+route with the telemetry of the lake (TF-09/TF-10), the `scheduler` trigger (one schedule per reservation, created
 by the Reservations Lambdas at runtime).
 
 Check them without AWS (mock provider, nothing is created): `terraform -chdir=<folder> init -backend=false` and then

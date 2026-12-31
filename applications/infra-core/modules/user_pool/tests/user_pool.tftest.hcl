@@ -79,3 +79,16 @@ run "the_api_accepts_only_tokens_of_this_client" {
     error_message = "The API must accept only tokens of the app client."
   }
 }
+
+run "a_confirmed_account_calls_the_lambda_it_is_given" {
+  command = plan
+
+  variables {
+    post_confirmation_lambda_arn = "arn:aws:lambda:us-east-1:000000000000:function:urbanmove-dev-identity-on-confirmation:live"
+  }
+
+  assert {
+    condition     = aws_cognito_user_pool.user_pool.lambda_config[0].post_confirmation == var.post_confirmation_lambda_arn
+    error_message = "Without the trigger, new accounts have no role."
+  }
+}

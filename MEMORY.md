@@ -23,6 +23,8 @@ How to write here (so merges do not clash):
 - 2026-12-27 (Alejandra): `backend/`, `frontend/`, `db/` and `infrastructure/` moved into `applications/` (`infrastructure/` is now `applications/infra-core/`), `backend/` is split into `services/`, `data-lake/`, `data-marts/` and `shared/`, and the data lake Lambdas have a hexagonal structure. Unit and Terraform tests pass; `LakePipelineIT` has not run again since.
 - 2026-12-30 (Marcial): TF-03 user pool done (Terraform tests pass with mocks, not applied): module `user_pool`, wired to the API as its JWT authorizer and shared through `shared_context`. Pending: the `PostConfirmation` trigger, which needs the Identity Lambdas.
 
+- 2026-12-31 (Marcial): `registry_functions` creates the route of every `implemented` `http` function (public or behind Cognito, from its `auth`); no HTTP Lambda exists yet. Module `dashboard`: AppSync API for the dashboard. Terraform tests pass with mocks, not applied.
+- 2026-12-31 (Marcial): Identity written: its 12 Lambdas (`services/identity`), the HTTP support in `shared` (`HttpEndpoint`, `HttpRequest`, `HttpAccess`) and the `cognito` trigger. Tests pass with doubles, not applied on AWS.
 
 ## Decisions (and why)
 - 2026-12-08 (Marcial): OpenCode removed (the whole team uses Claude Pro): `opencode.jsonc` and `.opencode/` deleted, each SDD agent prompt now lives in its `.claude/agents/*.md`; earlier OpenCode lines and `scripts/check_harness.py` are gone.
@@ -60,6 +62,8 @@ How to write here (so merges do not clash):
 - 2026-12-29 (Marcial): ADR-0008 accepted: one Terraform state per component replaces the single state. ADR-0007 now describes the folders `applications/backend/` and `applications/infra-core/`, and the code style is in `AGENTS.md` ("Code style").
 - 2026-12-30 (Alejandra): resource names are `urbanmove-<env>-...` and the SSM path is `/urbanmove/<env>/`, without the owner (ADR-0001): each person has their own account, so it separated nothing. The owner stays in the `Owner` tag and in the name of the state bucket. `dev` is still the only environment.
 - 2026-12-31 (Marcial): the custom Cognito attributes of ADR-0004 are `notificationsEnabled` (as in `api.json`) and `pushEndpoint`; agreed by the team because Cognito can never rename or remove them. The ARN of the `PostConfirmation` Lambda will be built from its fixed name, with Identity; check then that Cognito accepts a Lambda that does not exist yet.
+- 2026-12-31 (Marcial): AppSync for the dashboard, added to ADR-0005 as Proposed: subscriptions without a connections table or Lambdas. The team must agree.
+- 2026-12-31 (Marcial): every HTTP handler extends `HttpEndpoint` of `shared`: it checks `ALLOWED_ROLES`, turns `RejectedRequestException` into the error of `api.json` and hides the details of a failure. A restricted handler without `ALLOWED_ROLES` does not start, so a missing variable never opens a route.
 
 ## Pitfalls and lessons
 - 2026-10-24 (Marcial): OpenCode silently skips markdown agents with invalid frontmatter; define agents in `opencode.jsonc`, not in `.opencode/agents/`.
@@ -95,6 +99,9 @@ How to write here (so merges do not clash):
 - 2026-12-27 (Alejandra): decide with an ADR how Prometheus gets the metrics, because it reads them from running servers and Lambdas are not (§10 observability); when the main flows work deployed, write at least two chaos tests that also serve as the failure scenarios of §7.1 and §11.5.
 - 2026-12-27 (Alejandra): event validation left out of `validate-events` on purpose. With the team: tighten `events.schema.json` (`speedLimitKmh` is not required with `speed_limit`). In the services: check each event against the contract before publishing it, because only the lake validates today, and check there what compares fields or data (a ride ends after it starts, the vehicle exists). Free text (`description`, `notes`, `reason`) can carry personal data: limit who reads it and warn the user. The alarm for rejected events is in `documents/terraform-cleanup.md`.
 - 2026-12-22 (Sergio): with the first Java handler create `services/pom.xml` (parent), `services/mvnw` and the CI job `./mvnw test`; the jar rules (one shaded jar per service at `target/<service>.jar`, which Terraform expects) are in "Packaging" of `services/README.md`.
+- 2026-12-31 (Marcial): on the first AWS deployment check that a bus event reaches an AppSync subscription, and that `LabRole` may call AppSync in Academy (ADR-0005, Confirmation).
+- 2026-12-31 (Marcial): proposal to agree with Alejandra and Sergio before changing `api.json`: a user reserves by zone and vehicle type, and Reservations picks the vehicle and answers its number (painted on it). Users then see only counts per zone; id, position and battery of a vehicle are for `staff` and `admin`. Why: whoever polls the free vehicles today can follow one from zone to zone and guess the trips. Someone standing next to a vehicle starts with its number or QR. It also needs one active reservation per user.
+- 2026-12-31 (Marcial): Identity on AWS: check that Cognito accepts a `PostConfirmation` Lambda that does not exist yet, that it answers in the 5 s that Cognito waits, and the format of `cognito:groups` in the HTTP API event. `api.json` does not list the 429 that login can answer.
 
 ## Deferred (not done on purpose: implement when we know more about AWS and Terraform)
 The agent harness (skills, SDD agents, registry check, memory, CI file) is enough for now. Everything below waits.

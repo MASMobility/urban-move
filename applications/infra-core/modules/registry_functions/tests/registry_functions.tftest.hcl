@@ -78,16 +78,19 @@ variables {
   snap_start         = true
   log_retention_days = 7
   context = {
-    account_id         = "000000000000"
-    name_prefix        = "urbanmove-dev"
-    execution_role_arn = null
-    event_bus_name     = "urbanmove-dev-bus"
-    event_bus_arn      = "arn:aws:events:us-east-1:000000000000:event-bus/urbanmove-dev-bus"
-    alarms_topic_arn   = "arn:aws:sns:us-east-1:000000000000:alarms"
-    packages_bucket    = "packages"
-    api_id             = "abc123"
-    api_execution_arn  = "arn:aws:execute-api:us-east-1:000000000000:abc123"
-    jwt_authorizer_id  = "jwt1"
+    account_id          = "000000000000"
+    name_prefix         = "urbanmove-dev"
+    execution_role_arn  = null
+    event_bus_name      = "urbanmove-dev-bus"
+    event_bus_arn       = "arn:aws:events:us-east-1:000000000000:event-bus/urbanmove-dev-bus"
+    alarms_topic_arn    = "arn:aws:sns:us-east-1:000000000000:alarms"
+    packages_bucket     = "packages"
+    api_id              = "abc123"
+    api_execution_arn   = "arn:aws:execute-api:us-east-1:000000000000:abc123"
+    jwt_authorizer_id   = "jwt1"
+    user_pool_id        = "us-east-1_Test12345"
+    user_pool_arn       = "arn:aws:cognito-idp:us-east-1:000000000000:userpool/us-east-1_Test12345"
+    user_pool_client_id = "client1"
   }
   data_lake = {
     bucket_name           = "lake"
@@ -255,5 +258,45 @@ run "each_package_is_uploaded_once" {
       endswith(local.functions[name].package_file, "backend/data-lake/architecture/${name}/target/${name}.jar")
     ])
     error_message = "Each step of the lake must be deployed from its own package."
+  }
+}
+
+run "identity_is_deployed_with_the_least_permissions" {
+  command = apply
+
+  variables {
+    folder    = "services/identity"
+    data_lake = null
+    settings  = {}
+  }
+
+  assert {
+    condition     = length(module.route) == 10 && keys(module.user_pool_trigger) == ["identity-on-confirmation"] && keys(module.bus_consumer) == ["identity-on-profile-deactivated"]
+    error_message = "Identity has ten routes, the trigger of a confirmed account and one consumer."
+  }
+
+  assert {
+    condition = alltrue([
+      for f in values(local.functions) : f.environment.USER_POOL_ID == "us-east-1_Test12345" && f.environment.USER_POOL_CLIENT_ID == "client1"
+    ])
+    error_message = "Every Lambda of Identity talks to the user pool."
+  }
+
+  assert {
+    condition = toset([
+      for name, statements in local.statements_from_uses : name
+      if contains(flatten(statements[*].actions), "cognito-idp:AdminAddUserToGroup") && contains(keys(local.route_access), name) && local.route_access[name].authorization_type == "NONE"
+    ]) == toset([])
+    error_message = "A route without token must never be able to change roles."
+  }
+
+  assert {
+    condition     = local.statements_from_uses["identity-register-user"] == []
+    error_message = "Registering uses the public operations of Cognito, which need no permission."
+  }
+
+  assert {
+    condition     = aws_lambda_permission.user_pool["identity-on-confirmation"].source_arn == var.context.user_pool_arn && aws_lambda_permission.user_pool["identity-on-confirmation"].qualifier == "live"
+    error_message = "Only our user pool may call the trigger."
   }
 }

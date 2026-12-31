@@ -56,3 +56,9 @@ variable "refresh_token_validity" {
   type        = object({ value = number, unit = string })
   default     = { value = 30, unit = "days" }
 }
+
+variable "post_confirmation_lambda_arn" {
+  description = "Lambda that Cognito calls when an account is confirmed; null for none."
+  type        = string
+  default     = null
+}

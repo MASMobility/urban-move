@@ -1,0 +1,77 @@
+package com.urbanmove.identity.configuration;
+
+import com.urbanmove.identity.adapters.out.CognitoAccountRegistry;
+import com.urbanmove.identity.adapters.out.CognitoMfaEnroller;
+import com.urbanmove.identity.adapters.out.CognitoSessionProvider;
+import com.urbanmove.identity.adapters.out.CognitoUserDirectory;
+import com.urbanmove.identity.adapters.out.EventBridgeRegistrationAnnouncer;
+import com.urbanmove.identity.application.AccountCloser;
+import com.urbanmove.identity.application.RegistrationCompleter;
+import com.urbanmove.identity.application.RoleAssigner;
+import com.urbanmove.identity.ports.out.AccountRegistry;
+import com.urbanmove.identity.ports.out.MfaEnroller;
+import com.urbanmove.identity.ports.out.RegistrationAnnouncer;
+import com.urbanmove.identity.ports.out.SessionProvider;
+import com.urbanmove.identity.ports.out.UserDirectory;
+import com.urbanmove.shared.adapters.out.LambdaActivityLog;
+import com.urbanmove.shared.configuration.AwsClientFactory;
+import com.urbanmove.shared.configuration.LambdaConfiguration;
+import com.urbanmove.shared.ports.out.ActivityLog;
+import java.time.Clock;
+import software.amazon.awssdk.services.cognitoidentityprovider.CognitoIdentityProviderClient;
+import software.amazon.awssdk.services.eventbridge.EventBridgeClient;
+
+public record IdentityFactory(
+    CognitoIdentityProviderClient cognito, LambdaConfiguration configuration) {
+
+  public static IdentityFactory fromEnvironment() {
+    CognitoIdentityProviderClient cognito =
+        AwsClientFactory.create(CognitoIdentityProviderClient.builder());
+    return new IdentityFactory(cognito, LambdaConfiguration.fromEnvironment());
+  }
+
+  public AccountRegistry accounts() {
+    return new CognitoAccountRegistry(cognito, clientId());
+  }
+
+  public SessionProvider sessions() {
+    return new CognitoSessionProvider(cognito, poolId(), clientId());
+  }
+
+  public MfaEnroller mfa() {
+    return new CognitoMfaEnroller(cognito, poolId(), clientId());
+  }
+
+  public UserDirectory users() {
+    return new CognitoUserDirectory(cognito, poolId());
+  }
+
+  public RoleAssigner roleAssigner() {
+    return new RoleAssigner(users());
+  }
+
+  public RegistrationCompleter registrationCompleter() {
+    return new RegistrationCompleter(users(), announcer(), Clock.systemUTC());
+  }
+
+  public AccountCloser accountCloser() {
+    return new AccountCloser(users());
+  }
+
+  public ActivityLog log() {
+    return new LambdaActivityLog();
+  }
+
+  private RegistrationAnnouncer announcer() {
+    EventBridgeClient bridge = AwsClientFactory.create(EventBridgeClient.builder());
+    return new EventBridgeRegistrationAnnouncer(bridge, configuration.required("EVENT_BUS_NAME"));
+  }
+
+  private String poolId() {
+    return configuration.required("USER_POOL_ID");
+  }
+
+  private String clientId() {
+    return configuration.required("USER_POOL_CLIENT_ID");
+  }
+}
