@@ -24,9 +24,9 @@ public record AthenaDemandReader(AthenaLakeReader lake) implements DemandReader 
         new ZoneHour(row.text("zone_id"), row.text("hour")),
         row.text("vehicle_type"),
         new VehicleMovements(
-            row.count("reservations"),
-            row.count("departures"),
-            row.count("arrivals"),
-            row.count("alerts")));
+            row.wholeNumber("reservations"),
+            row.wholeNumber("departures"),
+            row.wholeNumber("arrivals"),
+            row.wholeNumber("alerts")));
   }
 }

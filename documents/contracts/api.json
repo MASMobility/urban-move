@@ -1203,7 +1203,7 @@
         ],
         "operationId": "changeVehicleStatus",
         "summary": "Take a vehicle off the street without a task, or put it back",
-        "description": "Staff only. newStatus removed takes an available vehicle off the street (e.g. works on the pavement); available puts a removed vehicle back. Other statuses follow reservations, rides and orders and cannot be set here. Returns 409 when the Fleet mart shows the vehicle in another status. Publishes VehicleStatusChanged; Reservations cancels any reservation the change catches.",
+        "description": "Staff only. newStatus withdrawn takes an available vehicle off the street (e.g. works on the pavement); available puts a withdrawn vehicle back. Other statuses follow reservations, rides and orders and cannot be set here. Returns 409 when the Fleet mart shows the vehicle in another status. Publishes VehicleStatusChanged; Reservations cancels any reservation the change catches.",
         "x-roles": [
           "staff",
           "admin"
@@ -1503,7 +1503,7 @@
         ],
         "operationId": "createReservation",
         "summary": "Reserve a vehicle",
-        "description": "Checks in the Fleet mart that the vehicle is available, then writes the reservation with a conditional write keyed by vehicleId: if two users reserve the same vehicle at once, the second gets 409. The reservation starts as pending and must be confirmed within 2 minutes; an EventBridge Scheduler schedule per reservation triggers the Reservation expiry Lambda, which emits ReservationExpired. If the vehicle is later withdrawn for maintenance, relocated, removed or retired before the ride starts, Reservations cancels the reservation and, when a similar vehicle is free nearby, reserves it instead (compensation).",
+        "description": "Checks in the Fleet mart that the vehicle is available, then writes the reservation with a conditional write keyed by vehicleId: if two users reserve the same vehicle at once, the second gets 409. The reservation starts as pending and must be confirmed within 2 minutes; an EventBridge Scheduler schedule per reservation triggers the Reservation expiry Lambda, which emits ReservationExpired. If the vehicle is later withdrawn (with or without a maintenance order), relocated or retired before the ride starts, Reservations cancels the reservation and, when a similar vehicle is free nearby, reserves it instead (compensation).",
         "x-roles": [
           "users"
         ],
@@ -2681,8 +2681,8 @@
           "Maintenance orders"
         ],
         "operationId": "createMaintenanceOrder",
-        "summary": "Register a repair, recharge or maintenance task and withdraw the vehicle",
-        "description": "Opens the task and withdraws the vehicle in one transaction: the order plus a lock item for the vehicle, so a vehicle never has two open orders (409). The vehicle status follows the task type (repair -> in_repair, recharge -> charging, maintenance -> maintenance); with reason battery_low it stays in low_battery until the work starts. Returns 409 too when the Fleet mart shows the vehicle in use; a reservation on it is cancelled by Reservations. Orders are also opened by the Maintenance detection Lambda, on VehicleBatteryLow, VehicleAnomalyDetected (fault_code) or IncidentReported, and by its scheduled check once a vehicle has travelled a configured number of kilometres (N) since its last completed order of type maintenance (from the Fleet and Maintenance marts; a vehicle never maintained counts from 0 km).",
+        "summary": "Register a repair, recharge or check-up task and withdraw the vehicle",
+        "description": "Opens the task and withdraws the vehicle in one transaction: the order plus a lock item for the vehicle, so a vehicle never has two open orders (409). The vehicle status follows the task type (repair -> repairing, recharge -> charging, check_up -> check_up); with reason battery_low it stays in low_battery until the work starts. Returns 409 too when the Fleet mart shows the vehicle in use; a reservation on it is cancelled by Reservations. Orders are also opened by the Maintenance detection Lambda, on VehicleBatteryLow, VehicleAnomalyDetected (fault_code) or IncidentReported, and by its scheduled check once a vehicle has travelled a configured number of kilometres (N) since its last completed order of type maintenance (from the Fleet and Maintenance marts; a vehicle never maintained counts from 0 km).",
         "x-roles": [
           "staff",
           "admin"
@@ -4364,18 +4364,18 @@
       },
       "VehicleStatus": {
         "type": "string",
-        "description": "Operational status, derived by the Fleet mart from events; every transition, its event and the service that validates it are in documents/vehicle-states.md. low_battery waits to be withdrawn for recharging and cannot be reserved. charging, in_repair and maintenance follow the task type of the open maintenance order. ready_for_service has its work finished and waits to go back on the street. removed was taken off the street by staff with no task. retired is permanent.",
+        "description": "Operational status, derived by the Fleet mart from events; every transition, its event and the service that validates it are in documents/vehicle-states.md. low_battery waits to be withdrawn for recharging and cannot be reserved. charging, repairing and check_up follow the task type of the open maintenance order. ready_for_service has its work finished and waits to go back on the street. withdrawn was taken off the street by staff with no task. retired is permanent.",
         "enum": [
           "available",
           "reserved",
           "in_use",
           "low_battery",
           "charging",
-          "in_repair",
-          "maintenance",
+          "repairing",
+          "check_up",
           "ready_for_service",
           "relocating",
-          "removed",
+          "withdrawn",
           "retired"
         ]
       },
@@ -4556,7 +4556,7 @@
           "status": {
             "type": "string",
             "enum": [
-              "removed",
+              "withdrawn",
               "available"
             ]
           },
@@ -4897,12 +4897,13 @@
       "Money": {
         "type": "object",
         "required": [
-          "amount",
+          "amountCents",
           "currency"
         ],
         "properties": {
-          "amount": {
-            "type": "number"
+          "amountCents": {
+            "type": "integer",
+            "description": "Whole cents, never decimals: 3.50 EUR is 350."
           },
           "currency": {
             "type": "string",
@@ -5043,9 +5044,9 @@
         "enum": [
           "repair",
           "recharge",
-          "maintenance"
+          "check_up"
         ],
-        "description": "Sets the vehicle status while the vehicle is off the street: repair -> in_repair, recharge -> charging, maintenance -> maintenance. With reason battery_low the vehicle stays in low_battery until the work starts."
+        "description": "Sets the vehicle status while the vehicle is off the street: repair -> repairing, recharge -> charging, check_up -> check_up. With reason battery_low the vehicle stays in low_battery until the work starts."
       },
       "MaintenanceOrderCreate": {
         "type": "object",
@@ -5066,7 +5067,7 @@
             "enum": [
               "battery_low",
               "fault",
-              "scheduled_review",
+              "scheduled_check_up",
               "incident"
             ]
           },

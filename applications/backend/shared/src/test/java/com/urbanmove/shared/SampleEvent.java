@@ -13,7 +13,7 @@ public final class SampleEvent {
         "data":{"rideId":"ride-1","reservationId":"res-1","userId":"user-1","vehicleId":"veh-1",\
         "startZoneId":"zone-a","endZoneId":"zone-b","endLocation":{"lat":28.1,"lng":-15.4},\
         "startedAt":"2026-12-13T09:40:00Z","finishedAt":"2026-12-13T10:00:00Z","durationMin":20,\
-        "preliminaryCost":{"amount":3.5,"currency":"EUR"}}}}"""
+        "preliminaryCost":{"amountCents":350,"currency":"EUR"}}}}"""
         .formatted(eventId, occurredAt);
   }
 

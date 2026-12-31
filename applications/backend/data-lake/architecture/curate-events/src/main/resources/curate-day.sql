@@ -41,7 +41,7 @@ UNLOAD (
     json_extract_scalar(data, '$.reason') AS reason,
     json_extract_scalar(data, '$.taskType') AS task_type,
     CAST(json_extract_scalar(data, '$.durationMin') AS double) AS duration_min,
-    CAST(json_extract_scalar(data, '$.preliminaryCost.amount') AS double) AS cost_amount,
+    CAST(CAST(json_extract_scalar(data, '$.preliminaryCost.amountCents') AS double) AS bigint) AS cost_cents,
     data,
     event_domain AS domain
   FROM copies

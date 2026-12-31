@@ -90,11 +90,11 @@ class LakePipelineIT {
 
     assertEquals(
         List.of(
-            List.of("RideFinished", "rides", "zone-a", "zone-b", "20.0", "3.5", now.toString()),
+            List.of("RideFinished", "rides", "zone-a", "zone-b", "20.0", "350", now.toString()),
             List.of("VehicleBatteryLow", "fleet", "", "", "", "", now.toString())),
         query(
             """
-            SELECT event_type, event_domain, from_zone_id, to_zone_id, duration_min, cost_amount,
+            SELECT event_type, event_domain, from_zone_id, to_zone_id, duration_min, cost_cents,
               date_format(occurred_at, '%%Y-%%m-%%dT%%H:%%i:%%sZ')
             FROM curated_events
             WHERE day = '%s' AND event_id IN ('%s', '%s', '%s')

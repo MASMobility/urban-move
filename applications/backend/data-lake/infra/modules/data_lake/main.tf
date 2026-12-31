@@ -37,7 +37,7 @@ locals {
     reason         = "string"
     task_type      = "string"
     duration_min   = "double"
-    cost_amount    = "double"
+    cost_cents     = "bigint"
     data           = "string"
   }
 }

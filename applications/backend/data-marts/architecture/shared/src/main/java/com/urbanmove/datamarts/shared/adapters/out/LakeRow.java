@@ -18,7 +18,7 @@ public record LakeRow(Map<String, String> values) {
     return Optional.ofNullable(values.get(column));
   }
 
-  public long count(String column) {
+  public long wholeNumber(String column) {
     return Long.parseLong(text(column));
   }
 

@@ -824,7 +824,7 @@
       "channel": {
         "$ref": "#/channels/vehicleStatusChanged"
       },
-      "summary": "Reservations (compensation: cancels affected reservations) (removed) consumes VehicleStatusChanged",
+      "summary": "Reservations (compensation: cancels affected reservations) (withdrawn) consumes VehicleStatusChanged",
       "messages": [
         {
           "$ref": "#/channels/vehicleStatusChanged/messages/VehicleStatusChanged"
@@ -1657,7 +1657,7 @@
       "channel": {
         "$ref": "#/channels/vehicleWithdrawnForMaintenance"
       },
-      "summary": "Fleet mart builder (fast, from the bus) (low_battery if the reason is battery_low; if not, charging, in_repair or maintenance) consumes VehicleWithdrawnForMaintenance",
+      "summary": "Fleet mart builder (fast, from the bus) (low_battery if the reason is battery_low; if not, charging, repairing or check_up) consumes VehicleWithdrawnForMaintenance",
       "messages": [
         {
           "$ref": "#/channels/vehicleWithdrawnForMaintenance/messages/VehicleWithdrawnForMaintenance"
@@ -1759,7 +1759,7 @@
       "channel": {
         "$ref": "#/channels/maintenanceOrderUpdated"
       },
-      "summary": "Fleet mart builder (fast, from the bus) (in_progress -> charging, in_repair or maintenance; ready -> ready_for_service; cancelled -> available again) consumes MaintenanceOrderUpdated",
+      "summary": "Fleet mart builder (fast, from the bus) (in_progress -> charging, repairing or check_up; ready -> ready_for_service; cancelled -> available again) consumes MaintenanceOrderUpdated",
       "messages": [
         {
           "$ref": "#/channels/maintenanceOrderUpdated/messages/MaintenanceOrderUpdated"
@@ -2223,9 +2223,10 @@
         "type": "object",
         "additionalProperties": false,
         "properties": {
-          "amount": {
-            "type": "number",
-            "minimum": 0
+          "amountCents": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Whole cents, never decimals: 3.50 EUR is 350."
           },
           "currency": {
             "type": "string",
@@ -2236,7 +2237,7 @@
           }
         },
         "required": [
-          "amount",
+          "amountCents",
           "currency"
         ]
       },
@@ -2265,14 +2266,14 @@
           "in_use",
           "low_battery",
           "charging",
-          "in_repair",
-          "maintenance",
+          "repairing",
+          "check_up",
           "ready_for_service",
           "relocating",
-          "removed",
+          "withdrawn",
           "retired"
         ],
-        "description": "Operational status, derived by the Fleet mart from events; every transition, its event and the service that validates it are in documents/vehicle-states.md. low_battery waits to be withdrawn for recharging and cannot be reserved. charging, in_repair and maintenance follow the task type of the open maintenance order. ready_for_service has its work finished and waits to go back on the street. removed was taken off the street by staff with no task. retired is permanent."
+        "description": "Operational status, derived by the Fleet mart from events; every transition, its event and the service that validates it are in documents/vehicle-states.md. low_battery waits to be withdrawn for recharging and cannot be reserved. charging, repairing and check_up follow the task type of the open maintenance order. ready_for_service has its work finished and waits to go back on the street. withdrawn was taken off the street by staff with no task. retired is permanent."
       },
       "ZoneKind": {
         "type": "string",
@@ -2308,16 +2309,16 @@
         "enum": [
           "repair",
           "recharge",
-          "maintenance"
+          "check_up"
         ],
-        "description": "Sets the vehicle status while the vehicle is off the street: repair -> in_repair, recharge -> charging, maintenance -> maintenance. With reason battery_low the vehicle stays in low_battery until the work starts."
+        "description": "Sets the vehicle status while the vehicle is off the street: repair -> repairing, recharge -> charging, check_up -> check_up. With reason battery_low the vehicle stays in low_battery until the work starts."
       },
       "MaintenanceReason": {
         "type": "string",
         "enum": [
           "battery_low",
           "fault",
-          "scheduled_review",
+          "scheduled_check_up",
           "incident"
         ]
       },
@@ -3205,7 +3206,7 @@
           "newStatus": {
             "type": "string",
             "enum": [
-              "removed",
+              "withdrawn",
               "available"
             ]
           },
@@ -3225,11 +3226,11 @@
           "newStatus",
           "changedBy"
         ],
-        "description": "El personal retira un recurso de la calle sin tarea asociada (removed) o lo devuelve (available)."
+        "description": "El personal retira un recurso de la calle sin tarea asociada (withdrawn) o lo devuelve (available)."
       },
       "VehicleStatusChanged": {
         "title": "VehicleStatusChanged",
-        "description": "El personal retira un recurso de la calle sin tarea asociada (removed) o lo devuelve (available).",
+        "description": "El personal retira un recurso de la calle sin tarea asociada (withdrawn) o lo devuelve (available).",
         "type": "object",
         "required": [
           "version",
@@ -3300,7 +3301,7 @@
         "x-producer": "Availability",
         "x-consumers": [
           "Fleet mart builder (fast, from the bus)",
-          "Reservations (compensation: cancels affected reservations) (removed)",
+          "Reservations (compensation: cancels affected reservations) (withdrawn)",
           "Notifications (availability alerts: checks the Alerts mart for the zone) (available)",
           "Ingest Lambda (every bus event to S3 raw/)"
         ],
@@ -3932,10 +3933,10 @@
               "user_request",
               "vehicle_withdrawn",
               "vehicle_relocating",
-              "vehicle_removed",
               "vehicle_retired",
               "account_deactivated"
-            ]
+            ],
+            "description": "vehicle_withdrawn: the vehicle was taken off the street, with or without a maintenance order."
           },
           "rebookedReservationId": {
             "type": [
@@ -4677,7 +4678,7 @@
         },
         "x-producer": "Maintenance orders",
         "x-consumers": [
-          "Fleet mart builder (fast, from the bus) (low_battery if the reason is battery_low; if not, charging, in_repair or maintenance)",
+          "Fleet mart builder (fast, from the bus) (low_battery if the reason is battery_low; if not, charging, repairing or check_up)",
           "Reservations (compensation: cancels affected reservations)",
           "Notifications (staff)",
           "Ingest Lambda (every bus event to S3 raw/)"
@@ -4814,7 +4815,7 @@
         "x-producer": "Maintenance orders",
         "x-consumers": [
           "Notifications (tells the assigned mechanic)",
-          "Fleet mart builder (fast, from the bus) (in_progress -> charging, in_repair or maintenance; ready -> ready_for_service; cancelled -> available again)",
+          "Fleet mart builder (fast, from the bus) (in_progress -> charging, repairing or check_up; ready -> ready_for_service; cancelled -> available again)",
           "Ingest Lambda (every bus event to S3 raw/)"
         ],
         "x-feeds-marts": [
@@ -4859,7 +4860,7 @@
               "null"
             ],
             "minimum": 0,
-            "description": "Recorded when a maintenance-type order completes; restarts the kilometre count for the scheduled review."
+            "description": "Recorded when a check_up order completes; restarts the kilometre count for the scheduled check-up."
           }
         },
         "required": [
@@ -5959,7 +5960,7 @@
                   "supplier": "Segway",
                   "purchaseDate": "2026-11-20",
                   "unitCost": {
-                    "amount": 799.0,
+                    "amountCents": 79900,
                     "currency": "EUR"
                   },
                   "initialZoneId": "z-santa-cruz-centro"
@@ -6011,7 +6012,7 @@
       "VehicleStatusChanged": {
         "name": "VehicleStatusChanged",
         "title": "VehicleStatusChanged",
-        "summary": "El personal retira un recurso de la calle sin tarea asociada (removed) o lo devuelve (available).",
+        "summary": "El personal retira un recurso de la calle sin tarea asociada (withdrawn) o lo devuelve (available).",
         "contentType": "application/json",
         "payload": {
           "$ref": "#/components/schemas/VehicleStatusChanged"
@@ -6041,7 +6042,7 @@
                 "data": {
                   "vehicleId": "v-0412",
                   "previousStatus": "available",
-                  "newStatus": "removed",
+                  "newStatus": "withdrawn",
                   "reason": "Obras en la acera",
                   "changedBy": "u-staff-ana"
                 }
@@ -6451,7 +6452,7 @@
                   "durationMin": 21.5,
                   "distanceKm": 7.8,
                   "preliminaryCost": {
-                    "amount": 4.65,
+                    "amountCents": 465,
                     "currency": "EUR"
                   }
                 }
