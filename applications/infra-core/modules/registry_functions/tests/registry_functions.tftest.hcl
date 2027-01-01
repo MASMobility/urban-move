@@ -272,15 +272,15 @@ run "identity_is_deployed_with_the_least_permissions" {
   }
 
   assert {
-    condition     = length(module.route) == 11 && keys(module.user_pool_trigger) == ["identity-on-confirmation"] && keys(module.bus_consumer) == ["identity-on-profile-deactivated"]
-    error_message = "Identity has eleven routes, the trigger of a confirmed account and one consumer."
+    condition     = length(module.route) == 12 && keys(module.user_pool_trigger) == ["identity-on-confirmation", "identity-on-token"] && keys(module.bus_consumer) == ["identity-on-profile-deactivated"]
+    error_message = "Identity has twelve routes, the triggers of a confirmed account and of a token, and one consumer."
   }
 
   assert {
     condition = alltrue([
-      for f in values(local.functions) : f.environment.USER_POOL_ID == "us-east-1_Test12345" && f.environment.USER_POOL_CLIENT_ID == "client1" && f.environment.SIGN_UP_CLIENT_ID == "client2"
+      for name, f in local.functions : name == "identity-on-token" || try(f.environment.USER_POOL_ID == "us-east-1_Test12345" && f.environment.USER_POOL_CLIENT_ID == "client1" && f.environment.SIGN_UP_CLIENT_ID == "client2", false)
     ])
-    error_message = "Every Lambda of Identity talks to the user pool."
+    error_message = "Every Lambda of Identity talks to the user pool, except the one that only changes the token."
   }
 
   assert {
@@ -289,6 +289,19 @@ run "identity_is_deployed_with_the_least_permissions" {
       if contains(flatten(statements[*].actions), "cognito-idp:AdminAddUserToGroup") && contains(keys(local.route_access), name) && local.route_access[name].authorization_type == "NONE"
     ]) == toset([])
     error_message = "A route without token must never be able to change roles."
+  }
+
+  assert {
+    condition     = local.statements_from_uses["identity-on-token"] == []
+    error_message = "Changing a token needs no permission."
+  }
+
+  assert {
+    condition = alltrue([
+      for action in ["cognito-idp:AdminInitiateAuth", "cognito-idp:AdminSetUserPassword", "cognito-idp:AdminUserGlobalSignOut"] :
+      contains(flatten(local.statements_from_uses["identity-change-password"][*].actions), action)
+    ])
+    error_message = "Changing a password checks the current one, saves the new one and closes the sessions."
   }
 
   assert {

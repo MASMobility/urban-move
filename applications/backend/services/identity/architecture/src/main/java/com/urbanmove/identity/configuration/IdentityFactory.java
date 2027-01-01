@@ -6,10 +6,12 @@ import com.urbanmove.identity.adapters.out.CognitoSessionProvider;
 import com.urbanmove.identity.adapters.out.CognitoUserDirectory;
 import com.urbanmove.identity.adapters.out.EventBridgeRegistrationAnnouncer;
 import com.urbanmove.identity.application.DirectoryAccountCloser;
+import com.urbanmove.identity.application.DirectoryPasswordChanger;
 import com.urbanmove.identity.application.DirectoryRegistrationCompleter;
 import com.urbanmove.identity.application.DirectoryRoleAssigner;
 import com.urbanmove.identity.domain.rules.FirstRoleRule;
 import com.urbanmove.identity.ports.in.AccountCloser;
+import com.urbanmove.identity.ports.in.PasswordChanger;
 import com.urbanmove.identity.ports.in.RegistrationCompleter;
 import com.urbanmove.identity.ports.in.RoleAssigner;
 import com.urbanmove.identity.ports.out.AccountRegistry;
@@ -52,6 +54,10 @@ public record IdentityFactory(
 
   public RoleAssigner roleAssigner() {
     return new DirectoryRoleAssigner(users());
+  }
+
+  public PasswordChanger passwordChanger() {
+    return new DirectoryPasswordChanger(users(), sessions());
   }
 
   public RegistrationCompleter registrationCompleter() {

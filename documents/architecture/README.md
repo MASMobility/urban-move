@@ -10,6 +10,8 @@ The diagrams of UrbanMove are written as text in [workspace.dsl](workspace.dsl),
 | --- | --- |
 | `Deployment` | What each Terraform folder creates in the AWS account of one person ([ADR-0008](../adr/0008-give-each-component-its-own-terraform.md)). How to deploy it: [infra-core](../../applications/infra-core/README.md). |
 | `DataLake` | The path of an event from the bus to `curated/`. The reason for each step: [ADR-0009](../adr/0009-use-athena-instead-of-glue-jobs.md). |
+| `IdentityLogin` | How a person logs in, step by step, and where the token loses its direct access to Cognito ([ADR-0004](../adr/0004-cognito-for-authentication.md)). |
+| `IdentityPassword` | How a person changes the password through our API. |
 
 **A solid line is in the code; a dashed one is planned.** Solid does not mean that it is running: each person deploys
 when they need it (ADR-0001).
@@ -19,7 +21,7 @@ when they need it (ADR-0001).
 With Docker, from the root of the repository (in Git Bash on Windows, put `MSYS_NO_PATHCONV=1` before the command):
 
 ```sh
-docker run -it --rm -p 8080:8080 -v "$PWD/documents/architecture:/usr/local/structurizr" structurizr/structurizr local
+docker run -it --rm --user "$(id -u):$(id -g)" -p 8080:8080 -v "$PWD/documents/architecture:/usr/local/structurizr" structurizr/structurizr local
 ```
 
 Without Docker, with Java 21 or later: download

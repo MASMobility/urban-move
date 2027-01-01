@@ -1,13 +1,15 @@
 workspace "UrbanMove" "Shared bicycles and scooters, 100% serverless on AWS" {
 
     model {
+        person = person "Person" "User, staff or admin"
+
         urbanmove = softwareSystem "UrbanMove" "Reservations, rides, maintenance and analytics" {
             clientApps = container "Client apps" "Users, staff and dashboard" "Astro" "Planned"
             cognito = container "User pool" "Signs people in and issues the tokens (TF-03)" "Amazon Cognito" "Cognito"
-            api = container "HTTP API" "Single entry point. It has no routes yet" "API Gateway" "API Gateway"
+            api = container "HTTP API" "Single entry point" "API Gateway" "API Gateway"
             bus = container "Event bus" "Domain events, kept 7 days to replay them" "EventBridge" "EventBridge"
 
-            identity = container "Identity" "Sign-up, login with MFA and roles, on top of the user pool" "Java 21, Lambda" "Planned,Lambda"
+            identity = container "Identity" "Sign-up, login with MFA, passwords and roles, on top of the user pool" "Java 21, Lambda" "Lambda"
             reservations = container "Reservations" "Stops two people from reserving the same vehicle" "Java 21, Lambda" "Planned,Lambda"
             maintenanceOrders = container "Maintenance orders" "One open order per vehicle" "Java 21, Lambda" "Planned,Lambda"
             relocationOrders = container "Relocation orders" "Moves vehicles between zones" "Java 21, Lambda" "Planned,Lambda"
@@ -31,10 +33,13 @@ workspace "UrbanMove" "Shared bicycles and scooters, 100% serverless on AWS" {
             }
         }
 
+        person -> clientApps "Uses" "" "Planned"
         clientApps -> api "Calls" "HTTPS" "Planned"
-        api -> cognito "Checks tokens" "JWT"
-        api -> identity "Invokes" "" "Planned"
-        identity -> cognito "Signs people in" "" "Planned"
+        api -> cognito "Gets the public keys to check the tokens by itself" "HTTPS"
+        api -> identity "Invokes"
+        identity -> cognito "Signs people in"
+        cognito -> identity "Calls it when an account is confirmed and before issuing a token" "Cognito trigger"
+        identity -> bus "Announces new accounts"
         api -> reservations "Invokes" "" "Planned"
         api -> maintenanceOrders "Invokes" "" "Planned"
         api -> relocationOrders "Invokes" "" "Planned"
@@ -99,6 +104,10 @@ workspace "UrbanMove" "Shared bicycles and scooters, 100% serverless on AWS" {
                     containerInstance lakeQueries
                 }
 
+                deploymentNode "services/identity/infra" "" "Terraform, state dev/identity.tfstate" {
+                    containerInstance identity
+                }
+
                 deploymentNode "services/reservations/infra" "" "Terraform, state dev/reservations.tfstate" {
                     containerInstance reservations
                     containerInstance reservationsTable
@@ -120,7 +129,7 @@ workspace "UrbanMove" "Shared bicycles and scooters, 100% serverless on AWS" {
     }
 
     views {
-        deployment urbanmove dev "Deployment" "What each Terraform folder creates. Dashed: planned, without code yet. The other 12 services have no infra/ yet." {
+        deployment urbanmove dev "Deployment" "What each Terraform folder creates. Dashed: planned, without code yet. The other 11 services have no infra/ yet." {
             include *
             autoLayout lr 300 150
         }
@@ -128,6 +137,33 @@ workspace "UrbanMove" "Shared bicycles and scooters, 100% serverless on AWS" {
         component lakeBucket "DataLake" "The path of an event through the data lake. Dashed: planned, without code yet." {
             include *
             include bus lakeCatalog buildAnalytics
+            autoLayout lr 300 150
+        }
+
+        dynamic urbanmove "IdentityLogin" "How a person logs in, and why the token only works with our API." {
+            person -> clientApps "Writes email and password"
+            clientApps -> api "POST /identity/login"
+            api -> identity "Sends email and password"
+            identity -> cognito "Is the password right?"
+            identity -> api "MFA_CODE: the code is missing"
+            api -> clientApps "Asks for the code"
+            person -> clientApps "Writes the code of the authenticator app"
+            clientApps -> api "POST /identity/login/mfa"
+            api -> identity "Sends the code"
+            identity -> cognito "Is the code right?"
+            cognito -> identity "Calls our Lambda, which removes the permission to use Cognito directly"
+            identity -> api "Token"
+            api -> clientApps "Token that only works with our API"
+            autoLayout lr 300 150
+        }
+
+        dynamic urbanmove "IdentityPassword" "How a person changes the password without touching Cognito." {
+            person -> clientApps "Writes the current password and the new one"
+            clientApps -> api "PUT /identity/password, with the token"
+            api -> identity "Only if the token is valid, which it checks by itself"
+            identity -> cognito "Is the current password right?"
+            identity -> cognito "Saves the new one"
+            identity -> cognito "Closes every session"
             autoLayout lr 300 150
         }
 

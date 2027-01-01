@@ -13,6 +13,8 @@ public interface UserDirectory {
 
   void removeRole(String userId, Role role);
 
+  void setPassword(String userId, String password);
+
   void disable(String userId);
 
   void closeSessions(String userId);

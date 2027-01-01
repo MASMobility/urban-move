@@ -62,3 +62,9 @@ variable "post_confirmation_lambda_arn" {
   type        = string
   default     = null
 }
+
+variable "pre_token_lambda_arn" {
+  description = "Lambda that Cognito calls before it issues a token; null for none."
+  type        = string
+  default     = null
+}

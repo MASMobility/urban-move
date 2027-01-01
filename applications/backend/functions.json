@@ -236,6 +236,36 @@
       ]
     },
     {
+      "name": "identity-change-password",
+      "service": "identity",
+      "status": "implemented",
+      "description": "Change my password. Needs the current one and closes every session.",
+      "entry": "services/identity/architecture/src/main/java/com/urbanmove/identity/adapters/in/account/ChangePasswordHandler.java",
+      "handler": "com.urbanmove.identity.adapters.in.account.ChangePasswordHandler::handleRequest",
+      "trigger": {
+        "type": "http",
+        "method": "PUT",
+        "path": "/identity/password"
+      },
+      "auth": [
+        "users",
+        "staff",
+        "admin"
+      ],
+      "uses": [
+        {
+          "kind": "cognito",
+          "name": "user-pool",
+          "access": "read"
+        },
+        {
+          "kind": "cognito",
+          "name": "user-pool",
+          "access": "write"
+        }
+      ]
+    },
+    {
       "name": "identity-set-user-role",
       "service": "identity",
       "status": "implemented",
@@ -1965,6 +1995,18 @@
       "publishes": [
         "UserRegistered"
       ]
+    },
+    {
+      "name": "identity-on-token",
+      "service": "identity",
+      "status": "implemented",
+      "description": "Cognito PreTokenGeneration trigger: removes from every token the permission to use Cognito directly, without our API.",
+      "entry": "services/identity/architecture/src/main/java/com/urbanmove/identity/adapters/in/session/PreTokenGenerationHandler.java",
+      "handler": "com.urbanmove.identity.adapters.in.session.PreTokenGenerationHandler::handleRequest",
+      "trigger": {
+        "type": "cognito",
+        "event": "PreTokenGeneration"
+      }
     },
     {
       "name": "identity-on-profile-deactivated",

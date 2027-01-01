@@ -157,9 +157,9 @@ export CURATE_MIN_NEW_EVENTS=1 CURATE_MAX_AGE_MINUTES=15
 
 ### Integration test of Identity
 
-`IdentityFlowIT` follows real accounts through sign-up, MFA, login, roles, logout and deactivation, with the handlers running on
+`IdentityFlowIT` follows real accounts through sign-up, MFA, login, roles, password change, logout and deactivation, with the handlers running on
 your computer against the user pool of AWS Emulator. The emulator does not show the emailed code, so the test confirms the
-accounts as an administrator and calls the `PostConfirmation` handler itself. With `infra-core` and Identity deployed on the
+accounts as an administrator and calls the `PostConfirmation` handler itself. `PreTokenGeneration` is not covered: try it on AWS. With `infra-core` and Identity deployed on the
 emulator and its variables exported:
 
 ```bash
@@ -210,6 +210,7 @@ Generated from `functions.json` (`node .claude/skills/functions-registry/scripts
 | POST | `/identity/refresh` | `identity-refresh-session` | identity | public | implemented | Get new tokens from a refresh token. |
 | POST | `/identity/logout` | `identity-logout` | identity | users, staff, admin | implemented | Log out and revoke the session. |
 | GET | `/identity/me` | `identity-get-current-user` | identity | users, staff, admin | implemented | Current user's id and roles. |
+| PUT | `/identity/password` | `identity-change-password` | identity | users, staff, admin | implemented | Change my password. Needs the current one and closes every session. |
 | PUT | `/identity/users/{userId}/role` | `identity-set-user-role` | identity | admin | implemented | Make a user staff, or take the role away. Admins are not touched. |
 | GET | `/profiles/me` | `profiles-get-my-profile` | profiles | users, staff, admin | planned | Get my profile. |
 | PATCH | `/profiles/me` | `profiles-update-my-profile` | profiles | users, staff, admin | planned | Update my profile. |
@@ -280,6 +281,7 @@ Generated from `functions.json` (`node .claude/skills/functions-registry/scripts
 | Function | Service | Triggered by | Consumes | Publishes | Status | What it does |
 | --- | --- | --- | --- | --- | --- | --- |
 | `identity-on-confirmation` | identity | Cognito `PostConfirmation` | — | `UserRegistered` | implemented | Cognito PostConfirmation trigger: gives the first role (users, or admin to the configured email) and emits UserRegistered (userId only). |
+| `identity-on-token` | identity | Cognito `PreTokenGeneration` | — | — | implemented | Cognito PreTokenGeneration trigger: removes from every token the permission to use Cognito directly, without our API. |
 | `identity-on-profile-deactivated` | identity | SQS `identity-events` | `ProfileDeactivated` | — | implemented | Disables the Cognito user and signs them out of every device when the profile is deactivated. |
 | `telemetry-authorize-device` | telemetry | API Gateway authorizer | — | — | planned | Lambda REQUEST authorizer for POST /telemetry/readings: checks the x-api-key header against the hashed device keys (result cached 300 s). |
 | `telemetry-apply-rules` | telemetry | Kinesis `telemetry` | `TelemetryReported` | `VehicleBatteryLow`, `VehicleAnomalyDetected` | planned | Judges each reading against the previous one and the open ride; emits VehicleBatteryLow or VehicleAnomalyDetected. |
@@ -319,6 +321,7 @@ Generated from `functions.json` (`node .claude/skills/functions-registry/scripts
 | `identity-refresh-session` | user-pool (Cognito: read) | no |
 | `identity-logout` | user-pool (Cognito: write) | no |
 | `identity-get-current-user` | user-pool (Cognito: read) | no |
+| `identity-change-password` | user-pool (Cognito: read), user-pool (Cognito: write) | no |
 | `identity-set-user-role` | user-pool (Cognito: read and write) | no |
 | `profiles-get-my-profile` | users-mart (Athena: read), user-pool (Cognito: read) | no |
 | `profiles-update-my-profile` | user-pool (Cognito: write) | yes |
@@ -382,6 +385,7 @@ Generated from `functions.json` (`node .claude/skills/functions-registry/scripts
 | `analytics-get-system-health` | metrics (CloudWatch: read), dead-letter-queues (SQS: read) | no |
 | `analytics-get-vandalism-by-zone` | maintenance-mart (Athena: read), fleet-mart (DynamoDB: read) | no |
 | `identity-on-confirmation` | user-pool (Cognito: read and write) | yes |
+| `identity-on-token` | — | no |
 | `identity-on-profile-deactivated` | user-pool (Cognito: write) | no |
 | `telemetry-authorize-device` | device-keys (Secret: read) | no |
 | `telemetry-apply-rules` | fleet-mart (DynamoDB: read), rides-mart (DynamoDB: read), zone-catalog (DynamoDB: read) | yes |

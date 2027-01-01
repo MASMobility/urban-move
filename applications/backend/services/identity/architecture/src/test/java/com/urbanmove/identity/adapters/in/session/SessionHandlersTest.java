@@ -8,6 +8,7 @@ import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
 import com.urbanmove.identity.InMemoryUserDirectory;
 import com.urbanmove.identity.domain.model.LoginChallenge;
 import com.urbanmove.identity.domain.model.LoginCredentials;
+import com.urbanmove.identity.domain.model.LoginStep;
 import com.urbanmove.identity.domain.model.MfaAnswer;
 import com.urbanmove.identity.domain.model.Role;
 import com.urbanmove.identity.domain.model.SessionTokens;
@@ -30,7 +31,7 @@ class SessionHandlersTest implements SessionProvider {
   void loggingInNeedsTheMfaCode() {
     assertAnswer(
         200,
-        "{\"challenge\":\"SOFTWARE_TOKEN_MFA\",\"session\":\"s1\"}",
+        "{\"challenge\":\"MFA_CODE\",\"session\":\"s1\"}",
         new LoginHandler(this, OPEN),
         "{\"email\":\"ana@example.com\",\"password\":\"Secret123\"}");
   }
@@ -58,7 +59,7 @@ class SessionHandlersTest implements SessionProvider {
 
   @Override
   public LoginChallenge login(LoginCredentials credentials) {
-    return new LoginChallenge("SOFTWARE_TOKEN_MFA", "s1");
+    return new LoginChallenge(LoginStep.MFA_CODE, "s1");
   }
 
   @Override

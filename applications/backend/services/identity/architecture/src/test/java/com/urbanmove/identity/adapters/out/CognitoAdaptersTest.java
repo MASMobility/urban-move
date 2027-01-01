@@ -8,8 +8,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.urbanmove.identity.domain.model.AccountRequest;
 import com.urbanmove.identity.domain.model.LoginChallenge;
 import com.urbanmove.identity.domain.model.LoginCredentials;
+import com.urbanmove.identity.domain.model.LoginStep;
 import com.urbanmove.identity.domain.model.MfaAnswer;
 import com.urbanmove.identity.domain.model.MfaEnrolment;
+import com.urbanmove.identity.domain.model.PasswordChange;
 import com.urbanmove.identity.domain.model.Role;
 import com.urbanmove.identity.domain.model.SessionTokens;
 import com.urbanmove.shared.domain.model.RejectedRequestException;
@@ -21,12 +23,14 @@ import org.junit.jupiter.api.Test;
 import software.amazon.awssdk.services.cognitoidentityprovider.model.AdminInitiateAuthResponse;
 import software.amazon.awssdk.services.cognitoidentityprovider.model.AdminListGroupsForUserResponse;
 import software.amazon.awssdk.services.cognitoidentityprovider.model.AdminRespondToAuthChallengeResponse;
+import software.amazon.awssdk.services.cognitoidentityprovider.model.AdminSetUserPasswordResponse;
 import software.amazon.awssdk.services.cognitoidentityprovider.model.AssociateSoftwareTokenResponse;
 import software.amazon.awssdk.services.cognitoidentityprovider.model.AuthenticationResultType;
 import software.amazon.awssdk.services.cognitoidentityprovider.model.ChallengeNameType;
 import software.amazon.awssdk.services.cognitoidentityprovider.model.CodeMismatchException;
 import software.amazon.awssdk.services.cognitoidentityprovider.model.GroupType;
 import software.amazon.awssdk.services.cognitoidentityprovider.model.InternalErrorException;
+import software.amazon.awssdk.services.cognitoidentityprovider.model.InvalidPasswordException;
 import software.amazon.awssdk.services.cognitoidentityprovider.model.LimitExceededException;
 import software.amazon.awssdk.services.cognitoidentityprovider.model.NotAuthorizedException;
 import software.amazon.awssdk.services.cognitoidentityprovider.model.ResendConfirmationCodeResponse;
@@ -106,8 +110,16 @@ class CognitoAdaptersTest {
   void aCorrectPasswordOnlyGivesTheMfaChallenge() {
     FakeCognito cognito = answering("adminInitiateAuth", challenge(ChallengeNameType.MFA_SETUP));
 
-    assertEquals(new LoginChallenge("MFA_SETUP", "session-1"), login(cognito));
+    assertEquals(new LoginChallenge(LoginStep.MFA_SETUP, "session-1"), login(cognito));
     assertEquals("ADMIN_USER_PASSWORD_AUTH", cognito.sent(0, "AuthFlow"));
+  }
+
+  @Test
+  void theNamesOfCognitoDoNotReachTheApps() {
+    FakeCognito cognito =
+        answering("adminInitiateAuth", challenge(ChallengeNameType.SOFTWARE_TOKEN_MFA));
+
+    assertEquals(new LoginChallenge(LoginStep.MFA_CODE, "session-1"), login(cognito));
   }
 
   @Test
@@ -206,6 +218,26 @@ class CognitoAdaptersTest {
   }
 
   @Test
+  void aNewPasswordDoesNotHaveToBeChangedAgain() {
+    FakeCognito cognito =
+        answering("adminSetUserPassword", AdminSetUserPasswordResponse.builder().build());
+
+    new CognitoUserDirectory(cognito.client(), "pool").setPassword("user-1", "New-Secret123");
+
+    assertEquals("user-1", cognito.sent(0, "Username"));
+    assertEquals("true", cognito.sent(0, "Permanent"));
+  }
+
+  @Test
+  void aWeakNewPasswordIsRejected() {
+    FakeCognito cognito =
+        answering("adminSetUserPassword", InvalidPasswordException.builder().build());
+    CognitoUserDirectory users = new CognitoUserDirectory(cognito.client(), "pool");
+
+    assertRejected("WEAK_PASSWORD", () -> users.setPassword("user-1", "short"));
+  }
+
+  @Test
   void aFailureOfCognitoIsNotTheFaultOfTheUser() {
     FakeCognito broken = answering("adminInitiateAuth", InternalErrorException.builder().build());
 
@@ -216,6 +248,7 @@ class CognitoAdaptersTest {
   void aPasswordIsNeverWrittenInALog() {
     assertFalse(account(Optional.empty()).toString().contains("Secret123"));
     assertFalse(new LoginCredentials("ana@example.com", "Secret123").toString().contains("Secret"));
+    assertFalse(new PasswordChange("user-1", "Secret123", "Secret456").toString().contains("Secret"));
   }
 
   private static LoginChallenge login(FakeCognito cognito) {

@@ -131,3 +131,12 @@ run "a_confirmed_account_starts_the_lambda_of_identity" {
     error_message = "The user pool must call the Lambda that functions.json registers for PostConfirmation."
   }
 }
+
+run "every_token_starts_the_lambda_of_identity" {
+  command = apply
+
+  assert {
+    condition     = endswith(local.pre_token_lambda, "-${[for f in jsondecode(file("../../backend/functions.json")).functions : f.name if try(f.trigger.event, "") == "PreTokenGeneration"][0]}:live")
+    error_message = "The user pool must call the Lambda that functions.json registers for PreTokenGeneration."
+  }
+}

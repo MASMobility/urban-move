@@ -3,6 +3,7 @@ resource "aws_cognito_user_pool" "user_pool" {
   username_attributes      = ["email"]
   auto_verified_attributes = ["email"]
   mfa_configuration        = "ON"
+  user_pool_tier           = "ESSENTIALS"
   tags                     = var.tags
 
   software_token_mfa_configuration {
@@ -21,10 +22,19 @@ resource "aws_cognito_user_pool" "user_pool" {
   }
 
   dynamic "lambda_config" {
-    for_each = var.post_confirmation_lambda_arn[*]
+    for_each = anytrue([var.post_confirmation_lambda_arn != null, var.pre_token_lambda_arn != null]) ? [1] : []
 
     content {
-      post_confirmation = lambda_config.value
+      post_confirmation = var.post_confirmation_lambda_arn
+
+      dynamic "pre_token_generation_config" {
+        for_each = var.pre_token_lambda_arn[*]
+
+        content {
+          lambda_arn     = pre_token_generation_config.value
+          lambda_version = "V2_0"
+        }
+      }
     }
   }
 

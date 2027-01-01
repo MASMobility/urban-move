@@ -239,7 +239,7 @@
         ],
         "operationId": "login",
         "summary": "Log in with email and password (first step)",
-        "description": "MFA is required for every account, so this never returns tokens. It returns a challenge: SOFTWARE_TOKEN_MFA (send a code to /identity/login/mfa) or, until an authenticator app is enrolled, MFA_SETUP (continue at /identity/mfa/setup).",
+        "description": "MFA is required for every account, so this never returns tokens. It returns a challenge: MFA_CODE (send a code to /identity/login/mfa) or, until an authenticator app is enrolled, MFA_SETUP (continue at /identity/mfa/setup).",
         "security": [],
         "x-roles": [
           "public"
@@ -301,7 +301,7 @@
         },
         "responses": {
           "200": {
-            "description": "Cognito tokens",
+            "description": "Session tokens",
             "content": {
               "application/json": {
                 "schema": {
@@ -389,7 +389,7 @@
         },
         "responses": {
           "200": {
-            "description": "Cognito tokens",
+            "description": "Session tokens",
             "content": {
               "application/json": {
                 "schema": {
@@ -496,6 +496,44 @@
                 }
               }
             }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      }
+    },
+    "/identity/password": {
+      "put": {
+        "tags": [
+          "Identity"
+        ],
+        "operationId": "changePassword",
+        "summary": "Change my password",
+        "description": "Needs the current password, so a stolen token is not enough. It closes the session on every device: log in again with the new password.",
+        "x-roles": [
+          "users",
+          "staff",
+          "admin"
+        ],
+        "x-reads-marts": [],
+        "x-emits-events": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasswordChange"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Password changed"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
           },
           "401": {
             "$ref": "#/components/responses/Unauthorized"
@@ -4013,6 +4051,24 @@
           }
         }
       },
+      "PasswordChange": {
+        "type": "object",
+        "required": [
+          "currentPassword",
+          "newPassword"
+        ],
+        "properties": {
+          "currentPassword": {
+            "type": "string",
+            "format": "password"
+          },
+          "newPassword": {
+            "type": "string",
+            "format": "password",
+            "minLength": 8
+          }
+        }
+      },
       "AuthChallenge": {
         "type": "object",
         "required": [
@@ -4023,13 +4079,13 @@
           "challenge": {
             "type": "string",
             "enum": [
-              "SOFTWARE_TOKEN_MFA",
+              "MFA_CODE",
               "MFA_SETUP"
             ]
           },
           "session": {
             "type": "string",
-            "description": "Short-lived Cognito session for the next step."
+            "description": "Short-lived session for the next step."
           }
         }
       },

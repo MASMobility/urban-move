@@ -115,3 +115,21 @@ run "the_client_of_the_sign_up_never_gives_tokens" {
     error_message = "Nobody may log in with the client of the sign-up: its tokens could change the email."
   }
 }
+
+run "every_token_goes_through_the_lambda_it_is_given" {
+  command = plan
+
+  variables {
+    pre_token_lambda_arn = "arn:aws:lambda:us-east-1:000000000000:function:urbanmove-dev-identity-on-token:live"
+  }
+
+  assert {
+    condition     = aws_cognito_user_pool.user_pool.lambda_config[0].pre_token_generation_config[0].lambda_arn == var.pre_token_lambda_arn
+    error_message = "Without the trigger, a token also works directly in Cognito."
+  }
+
+  assert {
+    condition     = aws_cognito_user_pool.user_pool.lambda_config[0].pre_token_generation_config[0].lambda_version == "V2_0" && aws_cognito_user_pool.user_pool.user_pool_tier == "ESSENTIALS"
+    error_message = "Only version 2 of the event, which needs the Essentials plan, can change the access token."
+  }
+}

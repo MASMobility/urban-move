@@ -59,6 +59,15 @@ public record CognitoUserDirectory(CognitoIdentityProviderClient cognito, String
   }
 
   @Override
+  public void setPassword(String userId, String password) {
+    REJECTIONS.call(
+        () ->
+            cognito.adminSetUserPassword(
+                call ->
+                    call.userPoolId(poolId).username(userId).password(password).permanent(true)));
+  }
+
+  @Override
   public void disable(String userId) {
     REJECTIONS.call(
         () -> cognito.adminDisableUser(call -> call.userPoolId(poolId).username(userId)));

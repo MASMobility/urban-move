@@ -14,6 +14,7 @@ import java.util.Set;
 public final class InMemoryUserDirectory implements UserDirectory {
 
   public final Map<String, Set<Role>> roles = new HashMap<>();
+  public final Map<String, String> passwords = new HashMap<>();
   public final Set<String> disabled = new HashSet<>();
   public final Set<String> signedOut = new HashSet<>();
 
@@ -43,6 +44,12 @@ public final class InMemoryUserDirectory implements UserDirectory {
   @Override
   public void removeRole(String userId, Role role) {
     existing(userId).remove(role);
+  }
+
+  @Override
+  public void setPassword(String userId, String password) {
+    existing(userId);
+    passwords.put(userId, password);
   }
 
   @Override

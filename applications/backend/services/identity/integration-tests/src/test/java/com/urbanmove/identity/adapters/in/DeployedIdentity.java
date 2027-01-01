@@ -4,6 +4,7 @@ import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.urbanmove.identity.adapters.in.account.ChangePasswordHandler;
 import com.urbanmove.identity.adapters.in.account.DisableUserOnDeactivationHandler;
 import com.urbanmove.identity.adapters.in.account.GetCurrentUserHandler;
 import com.urbanmove.identity.adapters.in.account.SetUserRoleHandler;
@@ -128,6 +129,13 @@ final class DeployedIdentity {
     return new SetUserRoleHandler(factory.roleAssigner(), ONLY_ADMIN)
         .handleRequest(
             signedIn(accessToken, jsonOf(Map.of("role", role)), Map.of("userId", userId)), null);
+  }
+
+  APIGatewayV2HTTPResponse changePassword(
+      String accessToken, String currentPassword, String newPassword) {
+    String body = jsonOf(Map.of("currentPassword", currentPassword, "newPassword", newPassword));
+    return new ChangePasswordHandler(factory.passwordChanger(), ANY_ROLE)
+        .handleRequest(signedIn(accessToken, body, Map.of()), null);
   }
 
   void deactivate(String userId) {

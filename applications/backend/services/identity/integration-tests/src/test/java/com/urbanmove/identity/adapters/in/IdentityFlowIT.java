@@ -108,6 +108,20 @@ class IdentityFlowIT {
   }
 
   @Test
+  void aNewPasswordReplacesTheOldOneAndClosesEverySession() {
+    Person ana = signUp(newEmail("ana"));
+    String token = accessOf(ana);
+
+    assertStatus(401, identity.changePassword(token, "Wrong-Password-1", "New-Password-1"));
+    assertEquals("WEAK_PASSWORD", codeIn(400, identity.changePassword(token, PASSWORD, "short")));
+    assertStatus(204, identity.changePassword(token, PASSWORD, "New-Password-1"));
+
+    assertStatus(401, identity.login(ana.email(), PASSWORD));
+    assertStatus(200, identity.login(ana.email(), "New-Password-1"));
+    assertStatus(401, identity.refresh(refreshOf(ana)));
+  }
+
+  @Test
   void aDeactivatedPersonCannotLogIn() {
     Person ana = signUp(newEmail("ana"));
 
@@ -136,7 +150,7 @@ class IdentityFlowIT {
 
   private String sessionOf(Person person) {
     JsonNode challenge = bodyOf(200, identity.login(person.email(), PASSWORD));
-    assertEquals("SOFTWARE_TOKEN_MFA", challenge.path("challenge").asText());
+    assertEquals("MFA_CODE", challenge.path("challenge").asText());
     return challenge.path("session").asText();
   }
 

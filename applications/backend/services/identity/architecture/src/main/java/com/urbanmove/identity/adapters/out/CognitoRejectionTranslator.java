@@ -30,6 +30,11 @@ record CognitoRejectionTranslator(Map<Class<?>, Rejection> rejections) {
       new Rejection(RejectionReason.INVALID_INPUT, "INVALID_CODE", "Wrong or expired code");
   private static final Rejection BAD_INPUT =
       new Rejection(RejectionReason.INVALID_INPUT, "INVALID_INPUT", "A field is not valid");
+  private static final Rejection WEAK_PASSWORD =
+      new Rejection(
+          RejectionReason.INVALID_INPUT,
+          "WEAK_PASSWORD",
+          "Use a longer password with lowercase, uppercase and numbers");
   private static final Rejection WAIT =
       new Rejection(
           RejectionReason.TOO_MANY_REQUESTS, "TOO_MANY_ATTEMPTS", "Wait before trying again");
@@ -39,9 +44,7 @@ record CognitoRejectionTranslator(Map<Class<?>, Rejection> rejections) {
         Map.of(
             UsernameExistsException.class,
             new Rejection(RejectionReason.CONFLICT, "ACCOUNT_EXISTS", "The email is registered"),
-            InvalidPasswordException.class,
-            new Rejection(RejectionReason.INVALID_INPUT, "WEAK_PASSWORD", "Use a longer password"
-                + " with lowercase, uppercase and numbers"),
+            InvalidPasswordException.class, WEAK_PASSWORD,
             CodeMismatchException.class, BAD_EMAIL_CODE,
             ExpiredCodeException.class, BAD_EMAIL_CODE,
             NotAuthorizedException.class, BAD_EMAIL_CODE,
@@ -73,7 +76,8 @@ record CognitoRejectionTranslator(Map<Class<?>, Rejection> rejections) {
     return new CognitoRejectionTranslator(
         Map.of(
             UserNotFoundException.class,
-            new Rejection(RejectionReason.NOT_FOUND, "USER_NOT_FOUND", "There is no such user")));
+            new Rejection(RejectionReason.NOT_FOUND, "USER_NOT_FOUND", "There is no such user"),
+            InvalidPasswordException.class, WEAK_PASSWORD));
   }
 
   <T> T call(Supplier<T> request) {
