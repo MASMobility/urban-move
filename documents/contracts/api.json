@@ -198,6 +198,40 @@
         "description": "Confirms the account. Cognito's post-confirmation trigger publishes UserRegistered with the userId and role only; no personal data travels in events."
       }
     },
+    "/identity/register/resend": {
+      "post": {
+        "tags": [
+          "Identity"
+        ],
+        "operationId": "resendConfirmationCode",
+        "summary": "Email a new confirmation code",
+        "description": "Cognito ResendConfirmationCode, for a code that was lost or has expired.",
+        "security": [],
+        "x-roles": [
+          "public"
+        ],
+        "x-reads-marts": [],
+        "x-emits-events": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterResend"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "If the account is waiting for its confirmation, a new code is on its way"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          }
+        }
+      }
+    },
     "/identity/login": {
       "post": {
         "tags": [
@@ -3947,6 +3981,18 @@
           },
           "code": {
             "type": "string"
+          }
+        }
+      },
+      "RegisterResend": {
+        "type": "object",
+        "required": [
+          "email"
+        ],
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email"
           }
         }
       },

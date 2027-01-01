@@ -7,4 +7,6 @@ public interface AccountRegistry {
   String register(AccountRequest request);
 
   void confirm(String email, String code);
+
+  void resendCode(String email);
 }

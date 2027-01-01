@@ -32,7 +32,7 @@ public record IdentityFactory(
   }
 
   public AccountRegistry accounts() {
-    return new CognitoAccountRegistry(cognito, clientId());
+    return new CognitoAccountRegistry(cognito, configuration.required("SIGN_UP_CLIENT_ID"));
   }
 
   public SessionProvider sessions() {

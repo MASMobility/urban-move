@@ -1,13 +1,16 @@
 package com.urbanmove.identity.adapters.in;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.urbanmove.shared.adapters.JsonDeserializer;
+import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
+import software.amazon.awssdk.services.cognitoidentityprovider.model.NotAuthorizedException;
 
 @EnabledIfEnvironmentVariable(named = "AWS_ENDPOINT_URL", matches = "https://127\\.0\\.0\\.1:\\d+")
 @EnabledIfEnvironmentVariable(named = "IDENTITY_PREFIX", matches = ".+")
@@ -54,6 +57,26 @@ class IdentityFlowIT {
 
     assertEquals("INVALID_CODE", codeIn(400, identity.confirm(email, "000000")));
     assertEquals("ACCOUNT_NOT_CONFIRMED", codeIn(401, identity.login(email, PASSWORD)));
+  }
+
+  @Test
+  void anotherConfirmationCodeCanBeAskedFor() {
+    String email = newEmail("ana");
+    identity.register(email, PASSWORD);
+
+    assertStatus(204, identity.resendCode(email));
+  }
+
+  @Test
+  void nobodyChangesTheirDataBehindTheBackOfProfiles() {
+    String token = accessOf(signUp(newEmail("ana")));
+
+    for (String attribute : List.of("email", "name", "phone_number", "custom:pushEndpoint")) {
+      assertThrows(
+          NotAuthorizedException.class,
+          () -> identity.changeDirectlyInCognito(token, attribute, "+34600000000"),
+          attribute);
+    }
   }
 
   @Test

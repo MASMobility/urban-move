@@ -46,6 +46,7 @@ locals {
     length(uses.cognito) == 0 ? {} : {
       USER_POOL_ID        = var.context.user_pool_id
       USER_POOL_CLIENT_ID = var.context.user_pool_client_id
+      SIGN_UP_CLIENT_ID   = var.context.sign_up_client_id
     },
     length(uses.athena) == 0 ? {} : {
       ATHENA_WORKGROUP = var.data_lake.workgroup_name

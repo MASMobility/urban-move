@@ -27,7 +27,9 @@ import software.amazon.awssdk.services.cognitoidentityprovider.model.ChallengeNa
 import software.amazon.awssdk.services.cognitoidentityprovider.model.CodeMismatchException;
 import software.amazon.awssdk.services.cognitoidentityprovider.model.GroupType;
 import software.amazon.awssdk.services.cognitoidentityprovider.model.InternalErrorException;
+import software.amazon.awssdk.services.cognitoidentityprovider.model.LimitExceededException;
 import software.amazon.awssdk.services.cognitoidentityprovider.model.NotAuthorizedException;
+import software.amazon.awssdk.services.cognitoidentityprovider.model.ResendConfirmationCodeResponse;
 import software.amazon.awssdk.services.cognitoidentityprovider.model.SignUpResponse;
 import software.amazon.awssdk.services.cognitoidentityprovider.model.UserNotFoundException;
 import software.amazon.awssdk.services.cognitoidentityprovider.model.UsernameExistsException;
@@ -79,6 +81,25 @@ class CognitoAdaptersTest {
 
       assertRejected("INVALID_CODE", () -> registry.confirm("ana@example.com", "000000"));
     }
+  }
+
+  @Test
+  void anotherCodeIsSentToTheSameEmail() {
+    FakeCognito cognito =
+        answering("resendConfirmationCode", ResendConfirmationCodeResponse.builder().build());
+
+    registryOf(cognito).resendCode("ana@example.com");
+
+    assertEquals("ana@example.com", cognito.sent(0, "Username"));
+    assertEquals("client", cognito.sent(0, "ClientId"));
+  }
+
+  @Test
+  void askingForTooManyCodesMeansWaiting() {
+    CognitoAccountRegistry registry =
+        registryOf(answering("resendConfirmationCode", LimitExceededException.builder().build()));
+
+    assertRejected("TOO_MANY_ATTEMPTS", () -> registry.resendCode("ana@example.com"));
   }
 
   @Test

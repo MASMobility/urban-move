@@ -59,6 +59,7 @@ resource "aws_cognito_user_pool_client" "apps" {
   generate_secret               = false
   explicit_auth_flows           = ["ALLOW_ADMIN_USER_PASSWORD_AUTH", "ALLOW_REFRESH_TOKEN_AUTH"]
   prevent_user_existence_errors = "ENABLED"
+  write_attributes              = [local.unused_attribute]
 
   access_token_validity  = var.access_token_validity.value
   id_token_validity      = var.id_token_validity.value
@@ -69,4 +70,13 @@ resource "aws_cognito_user_pool_client" "apps" {
     id_token      = var.id_token_validity.unit
     refresh_token = var.refresh_token_validity.unit
   }
+}
+
+resource "aws_cognito_user_pool_client" "sign_up" {
+  name                          = "${var.name}-sign-up"
+  user_pool_id                  = aws_cognito_user_pool.user_pool.id
+  generate_secret               = false
+  explicit_auth_flows           = ["ALLOW_REFRESH_TOKEN_AUTH"]
+  prevent_user_existence_errors = "ENABLED"
+  write_attributes              = ["email", "name", "phone_number"]
 }

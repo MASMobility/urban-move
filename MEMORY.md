@@ -24,6 +24,7 @@ How to write here (so merges do not clash):
 - 2026-12-30 (Marcial): TF-03 user pool done (Terraform tests pass with mocks, not applied): module `user_pool`, wired to the API as its JWT authorizer and shared through `shared_context`.
 - 2026-12-31 (Marcial): `registry_functions` creates the route of every `implemented` `http` function (public or behind Cognito, from its `auth`). Terraform tests pass with mocks, not applied.
 - 2026-12-31 (Marcial): Identity written: its 12 Lambdas (`services/identity`), the HTTP support in `shared` (`HttpEndpoint`, `HttpRequest`, `HttpAccess`) and the `cognito` trigger. `IdentityFlowIT` passes on AWS Emulator 1.0.1525. Deployed once on AWS Academy (then destroyed) with real emails and MFA: sign-up, login, roles, logout, all with `LabRole`.
+- 2027-01-01 (Marcial): review of the pull requests: `POST /identity/register/resend` emails a new code, and the user pool has two app clients (`-sign-up` creates accounts, `-apps` logs in and cannot write the data of the account). Without that, a Cognito token could change the email directly in Cognito (ADR-0004).
 
 ## Decisions (and why)
 - 2026-12-08 (Marcial): OpenCode removed (the whole team uses Claude Pro): `opencode.jsonc` and `.opencode/` deleted, each SDD agent prompt now lives in its `.claude/agents/*.md`; earlier OpenCode lines and `scripts/check_harness.py` are gone.

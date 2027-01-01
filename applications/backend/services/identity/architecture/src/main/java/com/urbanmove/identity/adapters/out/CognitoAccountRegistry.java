@@ -26,6 +26,12 @@ public record CognitoAccountRegistry(CognitoIdentityProviderClient cognito, Stri
                 call -> call.clientId(clientId).username(email).confirmationCode(code)));
   }
 
+  @Override
+  public void resendCode(String email) {
+    REJECTIONS.call(
+        () -> cognito.resendConfirmationCode(call -> call.clientId(clientId).username(email)));
+  }
+
   private String signUp(AccountRequest request) {
     return cognito
         .signUp(

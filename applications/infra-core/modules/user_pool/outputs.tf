@@ -9,8 +9,13 @@ output "arn" {
 }
 
 output "client_id" {
-  description = "App client id."
+  description = "Id of the app client that logs people in."
   value       = aws_cognito_user_pool_client.apps.id
+}
+
+output "sign_up_client_id" {
+  description = "Id of the app client that only creates and confirms accounts."
+  value       = aws_cognito_user_pool_client.sign_up.id
 }
 
 output "jwt" {

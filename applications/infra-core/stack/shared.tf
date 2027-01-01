@@ -15,5 +15,6 @@ resource "aws_ssm_parameter" "infra_core" {
     user_pool_id        = module.users.id
     user_pool_arn       = module.users.arn
     user_pool_client_id = module.users.client_id
+    sign_up_client_id   = module.users.sign_up_client_id
   })
 }

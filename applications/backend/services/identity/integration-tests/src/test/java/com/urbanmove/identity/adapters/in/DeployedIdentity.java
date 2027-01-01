@@ -19,6 +19,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import software.amazon.awssdk.services.cognitoidentityprovider.CognitoIdentityProviderClient;
+import software.amazon.awssdk.services.cognitoidentityprovider.model.AttributeType;
 
 final class DeployedIdentity {
 
@@ -39,7 +40,8 @@ final class DeployedIdentity {
             new LambdaConfiguration(
                 Map.of(
                     "USER_POOL_ID", poolId,
-                    "USER_POOL_CLIENT_ID", clientOfThePool(),
+                    "USER_POOL_CLIENT_ID", clientNamed(prefix + "-users-apps"),
+                    "SIGN_UP_CLIENT_ID", clientNamed(prefix + "-users-sign-up"),
                     "EVENT_BUS_NAME", prefix + "-bus",
                     "ADMIN_EMAIL", adminEmail)));
   }
@@ -54,6 +56,16 @@ final class DeployedIdentity {
     return send(
         new ConfirmRegistrationHandler(factory.accounts(), OPEN),
         Map.of("email", email, "code", code));
+  }
+
+  APIGatewayV2HTTPResponse resendCode(String email) {
+    return send(
+        new ResendConfirmationCodeHandler(factory.accounts(), OPEN), Map.of("email", email));
+  }
+
+  void changeDirectlyInCognito(String accessToken, String attribute, String value) {
+    AttributeType change = AttributeType.builder().name(attribute).value(value).build();
+    cognito.updateUserAttributes(call -> call.accessToken(accessToken).userAttributes(change));
   }
 
   void confirmWithoutTheEmail(String userId) {
@@ -120,11 +132,11 @@ final class DeployedIdentity {
         .id();
   }
 
-  private String clientOfThePool() {
-    return cognito
-        .listUserPoolClients(call -> call.userPoolId(poolId))
-        .userPoolClients()
-        .get(0)
+  private String clientNamed(String name) {
+    return cognito.listUserPoolClients(call -> call.userPoolId(poolId)).userPoolClients().stream()
+        .filter(client -> client.clientName().equals(name))
+        .findFirst()
+        .orElseThrow(() -> new IllegalStateException("There is no app client " + name))
         .clientId();
   }
 

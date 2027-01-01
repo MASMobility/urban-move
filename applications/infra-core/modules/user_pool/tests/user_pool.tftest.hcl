@@ -34,7 +34,7 @@ run "profiles_keep_the_notification_data_and_can_change_it" {
 
   assert {
     condition     = alltrue([for s in aws_cognito_user_pool.user_pool.schema : s.mutable])
-    error_message = "Users must be able to change their preference and their phone."
+    error_message = "Profiles must be able to change the preference and the phone."
   }
 }
 
@@ -90,5 +90,28 @@ run "a_confirmed_account_calls_the_lambda_it_is_given" {
   assert {
     condition     = aws_cognito_user_pool.user_pool.lambda_config[0].post_confirmation == var.post_confirmation_lambda_arn
     error_message = "Without the trigger, new accounts have no role."
+  }
+}
+
+run "people_cannot_change_their_data_with_their_token" {
+  command = plan
+
+  assert {
+    condition     = aws_cognito_user_pool_client.apps.write_attributes == toset(["nickname"])
+    error_message = "The client that gives the tokens must not write any attribute that UrbanMove reads; only Profiles changes them."
+  }
+}
+
+run "the_client_of_the_sign_up_never_gives_tokens" {
+  command = plan
+
+  assert {
+    condition     = aws_cognito_user_pool_client.sign_up.write_attributes == toset(["email", "name", "phone_number"])
+    error_message = "A new account brings its email, name and phone, and nothing else."
+  }
+
+  assert {
+    condition     = aws_cognito_user_pool_client.sign_up.explicit_auth_flows == toset(["ALLOW_REFRESH_TOKEN_AUTH"])
+    error_message = "Nobody may log in with the client of the sign-up: its tokens could change the email."
   }
 }

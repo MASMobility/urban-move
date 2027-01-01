@@ -62,3 +62,8 @@ output "user_pool_client_id" {
   description = "Id of the app client that signs people in."
   value       = local.infra_core.user_pool_client_id
 }
+
+output "sign_up_client_id" {
+  description = "Id of the app client that only creates and confirms accounts."
+  value       = local.infra_core.sign_up_client_id
+}

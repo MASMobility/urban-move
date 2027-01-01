@@ -19,6 +19,7 @@ variable "context" {
     user_pool_id        = string
     user_pool_arn       = string
     user_pool_client_id = string
+    sign_up_client_id   = string
   })
 }
 

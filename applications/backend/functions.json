@@ -48,6 +48,29 @@
       ]
     },
     {
+      "name": "identity-resend-code",
+      "service": "identity",
+      "status": "implemented",
+      "description": "Email a new confirmation code.",
+      "entry": "services/identity/architecture/src/main/java/com/urbanmove/identity/adapters/in/ResendConfirmationCodeHandler.java",
+      "handler": "com.urbanmove.identity.adapters.in.ResendConfirmationCodeHandler::handleRequest",
+      "trigger": {
+        "type": "http",
+        "method": "POST",
+        "path": "/identity/register/resend"
+      },
+      "auth": [
+        "public"
+      ],
+      "uses": [
+        {
+          "kind": "cognito",
+          "name": "app-client",
+          "access": "write"
+        }
+      ]
+    },
+    {
       "name": "identity-login",
       "service": "identity",
       "status": "implemented",

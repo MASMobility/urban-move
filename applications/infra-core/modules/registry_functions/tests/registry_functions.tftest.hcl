@@ -91,6 +91,7 @@ variables {
     user_pool_id        = "us-east-1_Test12345"
     user_pool_arn       = "arn:aws:cognito-idp:us-east-1:000000000000:userpool/us-east-1_Test12345"
     user_pool_client_id = "client1"
+    sign_up_client_id   = "client2"
   }
   data_lake = {
     bucket_name           = "lake"
@@ -271,13 +272,13 @@ run "identity_is_deployed_with_the_least_permissions" {
   }
 
   assert {
-    condition     = length(module.route) == 10 && keys(module.user_pool_trigger) == ["identity-on-confirmation"] && keys(module.bus_consumer) == ["identity-on-profile-deactivated"]
-    error_message = "Identity has ten routes, the trigger of a confirmed account and one consumer."
+    condition     = length(module.route) == 11 && keys(module.user_pool_trigger) == ["identity-on-confirmation"] && keys(module.bus_consumer) == ["identity-on-profile-deactivated"]
+    error_message = "Identity has eleven routes, the trigger of a confirmed account and one consumer."
   }
 
   assert {
     condition = alltrue([
-      for f in values(local.functions) : f.environment.USER_POOL_ID == "us-east-1_Test12345" && f.environment.USER_POOL_CLIENT_ID == "client1"
+      for f in values(local.functions) : f.environment.USER_POOL_ID == "us-east-1_Test12345" && f.environment.USER_POOL_CLIENT_ID == "client1" && f.environment.SIGN_UP_CLIENT_ID == "client2"
     ])
     error_message = "Every Lambda of Identity talks to the user pool."
   }

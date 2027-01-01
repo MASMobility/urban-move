@@ -202,6 +202,7 @@ Generated from `functions.json` (`node .claude/skills/functions-registry/scripts
 | --- | --- | --- | --- | --- | --- | --- |
 | POST | `/identity/register` | `identity-register-user` | identity | public | implemented | Register a new user. |
 | POST | `/identity/register/confirm` | `identity-confirm-registration` | identity | public | implemented | Confirm a new account with the emailed code. |
+| POST | `/identity/register/resend` | `identity-resend-code` | identity | public | implemented | Email a new confirmation code. |
 | POST | `/identity/login` | `identity-login` | identity | public | implemented | Log in with email and password (first step). |
 | POST | `/identity/login/mfa` | `identity-complete-mfa-login` | identity | public | implemented | Log in, second step: send the authenticator code. |
 | POST | `/identity/mfa/setup` | `identity-start-mfa-setup` | identity | public | implemented | Get the secret to enrol an authenticator app. |
@@ -310,6 +311,7 @@ Generated from `functions.json` (`node .claude/skills/functions-registry/scripts
 | --- | --- | --- |
 | `identity-register-user` | app-client (Cognito: write) | no |
 | `identity-confirm-registration` | app-client (Cognito: write) | no |
+| `identity-resend-code` | app-client (Cognito: write) | no |
 | `identity-login` | user-pool (Cognito: read) | no |
 | `identity-complete-mfa-login` | user-pool (Cognito: read) | no |
 | `identity-start-mfa-setup` | app-client (Cognito: write) | no |
