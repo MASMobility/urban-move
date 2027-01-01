@@ -1,5 +1,6 @@
-package com.urbanmove.identity.adapters.in;
+package com.urbanmove.identity.adapters.in.mfa;
 
+import com.urbanmove.identity.adapters.in.TokensBody;
 import com.urbanmove.identity.configuration.IdentityFactory;
 import com.urbanmove.identity.ports.out.MfaEnroller;
 import com.urbanmove.shared.adapters.in.HttpAccess;
@@ -16,7 +17,7 @@ public final class VerifyMfaSetupHandler extends HttpEndpoint {
     this(IdentityFactory.fromEnvironment().mfa(), HttpAccessFactory.open());
   }
 
-  VerifyMfaSetupHandler(MfaEnroller mfa, HttpAccess access) {
+  public VerifyMfaSetupHandler(MfaEnroller mfa, HttpAccess access) {
     super(access);
     this.mfa = mfa;
   }

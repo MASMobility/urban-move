@@ -1,4 +1,4 @@
-package com.urbanmove.identity.adapters.in;
+package com.urbanmove.identity.adapters.in.mfa;
 
 import com.urbanmove.identity.domain.model.MfaEnrolment;
 

@@ -49,6 +49,7 @@ const MAX_NAME = 32
 const KEBAB = /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/
 const EVENT = /^[A-Z][A-Za-z0-9]+$/
 const HANDLER = /^([a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)*)\.([A-Z][A-Za-z0-9_]*)::([a-zA-Z_][A-Za-z0-9_]*)$/
+const HANDLER_PACKAGE = /\.adapters\.in(?:\.[a-z][a-z0-9]*)?$/
 const ENTRY = /^(services\/[a-z0-9-]+\/architecture|(?:data-lake|data-marts)\/architecture\/[a-z0-9-]+)\/src\/main\/java\/(.+)\/([A-Z][A-Za-z0-9_]*)\.java$/
 const SCHEDULE = /^(rate\(\d+ (minute|minutes|hour|hours|day|days)\)|cron\(.+\))$/
 const PREFIX = /^([a-z0-9-]+\/)+$/
@@ -124,8 +125,8 @@ export function validate(registry, { backendDir, handlerFiles = [] }) {
         bad('"handler" must be package.Class::method.')
       } else if (parsed[1].replaceAll('.', '/') !== pkgPath || parsed[2] !== cls) {
         bad(`"handler" (${fn.handler}) does not match "entry" (${fn.entry}).`)
-      } else if (!parsed[1].endsWith('.adapters.in')) {
-        bad(`"handler" must be in the package <service package>.adapters.in (ADR-0007), it is in ${parsed[1]}.`)
+      } else if (!HANDLER_PACKAGE.test(parsed[1])) {
+        bad(`"handler" must be in the package <service package>.adapters.in, or in one group inside it (ADR-0007), it is in ${parsed[1]}.`)
       }
     }
 

@@ -1,4 +1,4 @@
-package com.urbanmove.identity.adapters.in;
+package com.urbanmove.identity.adapters.in.account;
 
 import com.urbanmove.identity.configuration.IdentityFactory;
 import com.urbanmove.identity.ports.out.UserDirectory;
@@ -16,7 +16,7 @@ public final class GetCurrentUserHandler extends HttpEndpoint {
     this(IdentityFactory.fromEnvironment().users(), HttpAccessFactory.restricted());
   }
 
-  GetCurrentUserHandler(UserDirectory users, HttpAccess access) {
+  public GetCurrentUserHandler(UserDirectory users, HttpAccess access) {
     super(access);
     this.users = users;
   }

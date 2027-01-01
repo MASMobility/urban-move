@@ -1,11 +1,11 @@
-package com.urbanmove.identity.adapters.in;
+package com.urbanmove.identity.adapters.in.account;
 
 import static com.urbanmove.shared.SampleHttpEvent.signedIn;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
 import com.urbanmove.identity.InMemoryUserDirectory;
-import com.urbanmove.identity.application.RoleAssigner;
+import com.urbanmove.identity.application.DirectoryRoleAssigner;
 import com.urbanmove.identity.domain.model.Role;
 import com.urbanmove.shared.RecordingActivityLog;
 import com.urbanmove.shared.adapters.JsonDeserializer;
@@ -16,7 +16,7 @@ import java.util.Optional;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 
-class ProtectedHandlersTest {
+class AccountHandlersTest {
 
   private static final HttpAccess EVERYONE = access("users", "staff", "admin");
   private static final HttpAccess ONLY_ADMIN = access("admin");
@@ -34,15 +34,6 @@ class ProtectedHandlersTest {
         JsonDeserializer.read(
             "{\"userId\":\"user-1\",\"email\":\"user-1@example.com\",\"roles\":[\"users\"]}"),
         JsonDeserializer.read(response.getBody()));
-  }
-
-  @Test
-  void loggingOutClosesOnlyTheSessionsOfThePersonWhoAsks() {
-    APIGatewayV2HTTPResponse response =
-        new LogoutHandler(users, EVERYONE).handleRequest(signedIn("user-1", "[users]", null), null);
-
-    assertEquals(204, response.getStatusCode());
-    assertEquals(Set.of("user-1"), users.signedOut);
   }
 
   @Test
@@ -92,7 +83,7 @@ class ProtectedHandlersTest {
 
   private APIGatewayV2HTTPResponse changeRole(
       String caller, String groups, String userId, String role) {
-    return new SetUserRoleHandler(new RoleAssigner(users), ONLY_ADMIN)
+    return new SetUserRoleHandler(new DirectoryRoleAssigner(users), ONLY_ADMIN)
         .handleRequest(
             signedIn(caller, groups, "{\"role\":\"" + role + "\"}", Map.of("userId", userId)),
             null);

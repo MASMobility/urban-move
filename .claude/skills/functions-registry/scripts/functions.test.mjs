@@ -251,3 +251,10 @@ test('handlers must live in the adapters.in package (ADR-0007)', () => {
   assert.equal(errors.length, 1)
   assert.match(errors[0], /adapters\.in/)
 })
+
+test('handlers can be in one group inside adapters.in, but not deeper', () => {
+  const inGroup = (group) => ({ ...create, entry: create.entry.replace('adapters/in/', `adapters/in/${group.replaceAll('.', '/')}/`), handler: create.handler.replace('adapters.in.', `adapters.in.${group}.`), status: 'planned' })
+  const errorsOf = (group) => validate({ functions: [inGroup(group)] }, { backendDir: '/nonexistent' }).errors
+  assert.deepEqual(errorsOf('booking'), [])
+  assert.match(errorsOf('booking.create').join('\n'), /adapters\.in/)
+})

@@ -4,7 +4,7 @@ One folder, one Maven module and one jar per microservice (`reservations/`, `rid
 Lambdas, one per handler, that share the same code. Only `identity` is written: the design of the 15 services is in
 [functions.json](../functions.json), and their routes and events are in the tables of the [backend README](../README.md).
 
-Each service follows the hexagonal packages of that README, with its handlers in `adapters/in`:
+Each service follows the hexagonal packages of that README, with its handlers in `adapters/in` (`identity` groups them by topic there):
 
 ```text
 services/<service>/

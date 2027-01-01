@@ -5,10 +5,13 @@ import com.urbanmove.identity.adapters.out.CognitoMfaEnroller;
 import com.urbanmove.identity.adapters.out.CognitoSessionProvider;
 import com.urbanmove.identity.adapters.out.CognitoUserDirectory;
 import com.urbanmove.identity.adapters.out.EventBridgeRegistrationAnnouncer;
-import com.urbanmove.identity.application.AccountCloser;
-import com.urbanmove.identity.application.RegistrationCompleter;
-import com.urbanmove.identity.application.RoleAssigner;
+import com.urbanmove.identity.application.DirectoryAccountCloser;
+import com.urbanmove.identity.application.DirectoryRegistrationCompleter;
+import com.urbanmove.identity.application.DirectoryRoleAssigner;
 import com.urbanmove.identity.domain.rules.FirstRoleRule;
+import com.urbanmove.identity.ports.in.AccountCloser;
+import com.urbanmove.identity.ports.in.RegistrationCompleter;
+import com.urbanmove.identity.ports.in.RoleAssigner;
 import com.urbanmove.identity.ports.out.AccountRegistry;
 import com.urbanmove.identity.ports.out.MfaEnroller;
 import com.urbanmove.identity.ports.out.RegistrationAnnouncer;
@@ -48,15 +51,15 @@ public record IdentityFactory(
   }
 
   public RoleAssigner roleAssigner() {
-    return new RoleAssigner(users());
+    return new DirectoryRoleAssigner(users());
   }
 
   public RegistrationCompleter registrationCompleter() {
-    return new RegistrationCompleter(users(), announcer(), firstRole(), Clock.systemUTC());
+    return new DirectoryRegistrationCompleter(users(), announcer(), firstRole(), Clock.systemUTC());
   }
 
   public AccountCloser accountCloser() {
-    return new AccountCloser(users());
+    return new DirectoryAccountCloser(users());
   }
 
   public ActivityLog log() {

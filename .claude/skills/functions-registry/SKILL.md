@@ -52,7 +52,7 @@ events) and already appears in the tables with status "planned". When you create
 - One Maven module per microservice: `applications/backend/services/<service>/architecture/`. A function lives in the module of its service.
 - A Lambda that belongs to no microservice (a step of the data lake, a mart builder) has no `service` and its own module
   with its name: `applications/backend/data-lake/architecture/<name>/` or `applications/backend/data-marts/architecture/<name>/`.
-- Handlers are in `src/main/java/...`, in the package `adapters.in` (ADR-0007; the validator checks it), and their class ends in `Handler` (`CreateReservationHandler`).
+- Handlers are in `src/main/java/...`, in the package `adapters.in` or in one group inside it (`adapters.in.session`) (ADR-0007; the validator checks it), and their class ends in `Handler` (`CreateReservationHandler`).
   Any `*Handler.java` that is not in the registry is an error: that is how code never goes unregistered.
 - `name` = `<service>-<action>` (or `<action>` without a service: `ingest-events`) in kebab-case (max 32, because AWS allows 64 with the `urbanmove-<env>-` prefix): `reservations-create`.
 - One function per handler and one function per route (method + path).

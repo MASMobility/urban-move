@@ -1,9 +1,9 @@
-package com.urbanmove.identity.adapters.in;
+package com.urbanmove.identity.adapters.in.registration;
 
 import com.amazonaws.services.lambda.runtime.Context;
 import com.amazonaws.services.lambda.runtime.RequestHandler;
-import com.urbanmove.identity.application.RegistrationCompleter;
 import com.urbanmove.identity.configuration.IdentityFactory;
+import com.urbanmove.identity.ports.in.RegistrationCompleter;
 import java.util.Map;
 
 public final class PostConfirmationHandler
@@ -17,7 +17,7 @@ public final class PostConfirmationHandler
     this(IdentityFactory.fromEnvironment().registrationCompleter());
   }
 
-  PostConfirmationHandler(RegistrationCompleter registrations) {
+  public PostConfirmationHandler(RegistrationCompleter registrations) {
     this.registrations = registrations;
   }
 

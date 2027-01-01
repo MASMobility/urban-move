@@ -1,8 +1,8 @@
-package com.urbanmove.identity.adapters.in;
+package com.urbanmove.identity.adapters.in.account;
 
-import com.urbanmove.identity.application.RoleAssigner;
 import com.urbanmove.identity.configuration.IdentityFactory;
 import com.urbanmove.identity.domain.model.Role;
+import com.urbanmove.identity.ports.in.RoleAssigner;
 import com.urbanmove.shared.adapters.in.HttpAccess;
 import com.urbanmove.shared.adapters.in.HttpAnswer;
 import com.urbanmove.shared.adapters.in.HttpEndpoint;
@@ -19,7 +19,7 @@ public final class SetUserRoleHandler extends HttpEndpoint {
     this(IdentityFactory.fromEnvironment().roleAssigner(), HttpAccessFactory.restricted());
   }
 
-  SetUserRoleHandler(RoleAssigner roles, HttpAccess access) {
+  public SetUserRoleHandler(RoleAssigner roles, HttpAccess access) {
     super(access);
     this.roles = roles;
   }

@@ -1,4 +1,4 @@
-package com.urbanmove.identity.adapters.in;
+package com.urbanmove.identity.adapters.in.mfa;
 
 import com.urbanmove.identity.configuration.IdentityFactory;
 import com.urbanmove.identity.ports.out.MfaEnroller;
@@ -16,7 +16,7 @@ public final class StartMfaSetupHandler extends HttpEndpoint {
     this(IdentityFactory.fromEnvironment().mfa(), HttpAccessFactory.open());
   }
 
-  StartMfaSetupHandler(MfaEnroller mfa, HttpAccess access) {
+  public StartMfaSetupHandler(MfaEnroller mfa, HttpAccess access) {
     super(access);
     this.mfa = mfa;
   }

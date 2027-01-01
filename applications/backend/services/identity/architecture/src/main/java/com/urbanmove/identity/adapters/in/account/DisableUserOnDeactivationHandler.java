@@ -1,11 +1,11 @@
-package com.urbanmove.identity.adapters.in;
+package com.urbanmove.identity.adapters.in.account;
 
 import com.amazonaws.services.lambda.runtime.Context;
 import com.amazonaws.services.lambda.runtime.RequestHandler;
 import com.amazonaws.services.lambda.runtime.events.SQSBatchResponse;
 import com.amazonaws.services.lambda.runtime.events.SQSEvent;
-import com.urbanmove.identity.application.AccountCloser;
 import com.urbanmove.identity.configuration.IdentityFactory;
+import com.urbanmove.identity.ports.in.AccountCloser;
 import com.urbanmove.shared.adapters.JsonDeserializer;
 import com.urbanmove.shared.adapters.in.QueuedMessage;
 import com.urbanmove.shared.adapters.in.SqsBatch;
@@ -22,7 +22,7 @@ public final class DisableUserOnDeactivationHandler
     this(IdentityFactory.fromEnvironment());
   }
 
-  DisableUserOnDeactivationHandler(AccountCloser accounts, ActivityLog log) {
+  public DisableUserOnDeactivationHandler(AccountCloser accounts, ActivityLog log) {
     this.accounts = accounts;
     this.log = log;
   }

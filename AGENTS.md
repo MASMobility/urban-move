@@ -67,7 +67,7 @@ Run from the repo root. Run the checks of every layer you touched before calling
 - Domain events use the EventBridge envelope with `detail.metadata` (`eventId`, `eventType`, `schemaVersion`, `occurredAt`, `producer`, `correlationId`, `causationId`) and `detail.data`, validated against `documents/contracts/events.schema.json` (`additionalProperties: false`).
 - Diagrams: text in `documents/architecture/workspace.dsl` (Structurizr, C4 model): one model and several views. A change in the architecture changes it too. How to see and check it: `documents/architecture/README.md`.
 - READMEs per folder: skill `project-readmes`. Architecture decisions that compare alternatives: skill `write-adr`, in `documents/adr/`. Each fact lives in a single README; the others link to it.
-- **Hexagonal structure** (`applications/backend/README.md`): inside each Java module the packages are `domain/model`, `domain/rules`, `ports/in`, `ports/out`, `application`, `adapters/in` (the handlers), `adapters/out` (AWS) and `configuration`. `domain`, `ports` and `application` use only Java, never AWS or JSON libraries; `HexagonalStructureTest` checks it.
+- **Hexagonal structure** (`applications/backend/README.md`): inside each Java module the packages are `domain/model`, `domain/rules`, `ports/in`, `ports/out`, `application`, `adapters/in` (the handlers, which a service can group in one level of packages), `adapters/out` (AWS) and `configuration`. `domain`, `ports` and `application` use only Java, never AWS or JSON libraries; `HexagonalStructureTest` checks it.
 - Code style and naming follow the existing code and the folder READMEs. Java and Terraform carry no comments: a name says what, and the README or the ADR says why.
 
 ### Code style

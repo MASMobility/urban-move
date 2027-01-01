@@ -25,7 +25,7 @@ class HexagonalStructureTest {
   private static final String MODULE = "com/urbanmove/((datalake|datamarts)/)?\\w+/";
   private static final String KNOWN_LAYER =
       MODULE
-          + "(domain/(model|rules)|ports/(in|out)|application|adapters(/(in|out))?|configuration)/\\w+\\.java";
+          + "(domain/(model|rules)|ports/(in|out)|application|adapters(/(in(/[a-z]+)?|out))?|configuration)/\\w+\\.java";
 
   @Test
   void everyClassIsInALayer() {
