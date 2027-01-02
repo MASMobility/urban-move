@@ -1,7 +1,9 @@
 package com.urbanmove.datamarts.relocation.configuration;
 
+import com.urbanmove.datamarts.relocation.adapters.out.AthenaRelocationOrderReader;
+import com.urbanmove.datamarts.relocation.adapters.out.JsonRelocationOrderWriter;
+import com.urbanmove.datamarts.relocation.application.RelocationMartBuilder;
 import com.urbanmove.datamarts.shared.configuration.OrdersMartFactory;
-import com.urbanmove.datamarts.shared.domain.model.MartTable;
 import com.urbanmove.datamarts.shared.ports.in.MartBuilder;
 
 public record RelocationMartFactory(OrdersMartFactory orders) {
@@ -11,6 +13,10 @@ public record RelocationMartFactory(OrdersMartFactory orders) {
   }
 
   public MartBuilder builder() {
-    return orders.builderOf(new MartTable("relocation", "relocation_orders"));
+    return new RelocationMartBuilder(
+        new AthenaRelocationOrderReader(orders.lakeReader()),
+        new JsonRelocationOrderWriter(orders.rowWriter()),
+        orders.jsonConverter(),
+        orders.tableReplacer());
   }
 }

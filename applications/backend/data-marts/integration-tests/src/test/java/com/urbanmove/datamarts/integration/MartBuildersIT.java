@@ -152,6 +152,12 @@ class MartBuildersIT {
             "SELECT concat(order_id, ' ', status, ' ', assigned_to, ' ', CAST(ready_at AS varchar))"
                 + " AS line FROM {{orders}}.maintenance_orders WHERE closed_at IS NULL"));
     assertEquals(
+        List.of("order-2 completed 2026-12-13 15:30:00.000 90"),
+        orders(
+            "SELECT concat_ws(' ', order_id, status, CAST(closed_at AS varchar),"
+                + " CAST(minutes_out_of_service AS varchar))"
+                + " AS line FROM {{orders}}.maintenance_orders WHERE closed_at IS NOT NULL"));
+    assertEquals(
         List.of("incident-1 brakes"),
         orders("SELECT concat(incident_id, ' ', category) AS line FROM {{orders}}.incidents"));
     assertEquals(

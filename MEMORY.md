@@ -64,6 +64,7 @@ How to write here (so merges do not clash):
 - 2026-12-31 (Alejandra): the vehicle states have the names of assignment §5 in the code and in the contracts (`withdrawn`, `repairing`), plus `check_up` and `relocating`. "Maintenance" is only the general word: an order is a `recharge`, a `repair` or a `check_up`. A reservation is cancelled with `vehicle_withdrawn` with or without an order (`vehicle_removed` is gone).
 - 2026-12-31 (Alejandra): every amount of money is in whole cents: `Money` is `amountCents` and `currency` in the three contracts, and the curated table has `cost_cents` instead of `cost_amount`. If you have the lake deployed, deploy it again and rebuild its days.
 - 2026-12-31 (Alejandra): telemetry enters through SQS and the Telemetry service, not Kinesis and Firehose (ADR-0010): nobody needs a reading within a second or in order. A reading is one more event of the bus (`TelemetryReported`), and only `curate` is separate, because there are ten readings per business event.
+- 2027-01-02 (Alejandra): the rules of maintenance and relocation orders (status, closing time, minutes) are in `domain/rules` of their builders, not in the Athena SQL, so they have unit tests and do not depend on Athena. Java saves the orders as JSON (`*_orders_json`) and Athena copies them to Parquet: writing Parquet from Java needs about 30 MB of libraries.
 
 ## Pitfalls and lessons
 - 2026-10-24 (Marcial): OpenCode silently skips markdown agents with invalid frontmatter; define agents in `opencode.jsonc`, not in `.opencode/agents/`.

@@ -9,14 +9,13 @@ import com.urbanmove.shared.domain.rules.RunRetention;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
-import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
-class OrdersMartBuilderTest {
+class MartTableReplacerTest {
 
   private static final MartTable ORDERS = new MartTable("maintenance", "orders");
   private static final Instant TEN = Instant.parse("2026-12-13T10:00:00Z");
@@ -26,19 +25,19 @@ class OrdersMartBuilderTest {
 
   @Test
   void theCatalogShowsTheNewestRun() {
-    buildAt(TEN);
-    buildAt(TEN.plusSeconds(300));
+    replaceAt(TEN);
+    replaceAt(TEN.plusSeconds(300));
 
     assertEquals(Map.of(ORDERS, TEN.plusSeconds(300)), shown);
   }
 
   @Test
   void aReplacedRunIsDeletedWhenNoQueryCanStillBeReadingIt() {
-    buildAt(TEN);
-    buildAt(TEN.plusSeconds(300));
+    replaceAt(TEN);
+    replaceAt(TEN.plusSeconds(300));
     assertEquals(2, files.files.size());
 
-    buildAt(TEN.plus(Duration.ofHours(2)));
+    replaceAt(TEN.plus(Duration.ofHours(2)));
     assertEquals(
         List.of(fileOf(TEN.plusSeconds(300)), fileOf(TEN.plus(Duration.ofHours(2)))),
         List.copyOf(files.files.keySet()));
@@ -46,22 +45,20 @@ class OrdersMartBuilderTest {
 
   @Test
   void aFailedQueryKeepsShowingThePreviousRun() {
-    buildAt(TEN);
+    replaceAt(TEN);
     files.failWhenWritingUnder = "maintenance/";
 
-    assertThrows(IllegalStateException.class, () -> buildAt(TEN.plusSeconds(300)));
+    assertThrows(IllegalStateException.class, () -> replaceAt(TEN.plusSeconds(300)));
     assertEquals(Map.of(ORDERS, TEN), shown);
   }
 
-  private void buildAt(Instant now) {
-    new OrdersMartBuilder(
-            List.of(ORDERS),
-            (table, run) -> files.write(table.folderOf(run) + "part-0", "rows"),
+  private void replaceAt(Instant now) {
+    new MartTableReplacer(
             shown::put,
             files,
             new RunRetention(Duration.ofHours(1)),
             Clock.fixed(now, ZoneOffset.UTC))
-        .build(List.of(LocalDate.of(2026, 12, 13)));
+        .replace(ORDERS, (table, run) -> files.write(table.folderOf(run) + "part-0", "rows"));
   }
 
   private static String fileOf(Instant run) {

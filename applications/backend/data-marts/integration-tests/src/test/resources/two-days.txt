@@ -17,3 +17,6 @@
 2026-12-13T13:00:00Z RelocationOrderCreated {"orderId":"move-1","fromZoneId":"zone-b","toZoneId":"zone-a","vehicleIds":["vehicle-1"],"source":"manual","status":"pending"}
 2026-12-13T13:10:00Z RelocationOrderUpdated {"orderId":"move-1","status":"in_progress","assignedCrew":"crew-1","vehicleIds":["vehicle-1"]}
 2026-12-13T13:40:00Z RelocationOrderCompleted {"orderId":"move-1","fromZoneId":"zone-b","toZoneId":"zone-a","vehicleIds":["vehicle-1"],"assignedCrew":"crew-1"}
+2026-12-13T14:00:00Z VehicleWithdrawnForMaintenance {"orderId":"order-2","vehicleId":"vehicle-1","taskType":"check_up","reason":"scheduled_check_up","zoneId":"zone-a"}
+2026-12-13T15:00:00Z MaintenanceOrderUpdated {"orderId":"order-2","vehicleId":"vehicle-1","changedFields":["status"],"status":"ready","assignedTo":"staff-1"}
+2026-12-13T15:30:00Z VehicleReturnedToService {"orderId":"order-2","vehicleId":"vehicle-1","taskType":"check_up","zoneId":"zone-a"}
