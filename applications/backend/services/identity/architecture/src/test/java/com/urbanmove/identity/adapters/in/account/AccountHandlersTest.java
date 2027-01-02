@@ -32,8 +32,26 @@ class AccountHandlersTest {
 
     assertEquals(
         JsonDeserializer.read(
-            "{\"userId\":\"user-1\",\"email\":\"user-1@example.com\",\"roles\":[\"users\"]}"),
+            "{\"userId\":\"user-1\",\"email\":\"user-1@example.com\",\"role\":\"users\"}"),
         JsonDeserializer.read(response.getBody()));
+  }
+
+  @Test
+  void theCurrentUserHasOnlyTheHighestRole() {
+    APIGatewayV2HTTPResponse response =
+        new GetCurrentUserHandler(users, EVERYONE)
+            .handleRequest(signedIn("user-1", "[staff users]", null), null);
+
+    assertEquals("staff", JsonDeserializer.read(response.getBody()).path("role").asText());
+  }
+
+  @Test
+  void anAccountWithoutRoleIsRejected() {
+    APIGatewayV2HTTPResponse response =
+        new GetCurrentUserHandler(users, new HttpAccess(Optional.empty(), new RecordingActivityLog()))
+            .handleRequest(signedIn("user-1", "[]", null), null);
+
+    assertEquals(403, response.getStatusCode());
   }
 
   @Test

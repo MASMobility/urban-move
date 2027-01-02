@@ -478,7 +478,7 @@
           "Identity"
         ],
         "operationId": "getCurrentUser",
-        "summary": "Current user's id and roles",
+        "summary": "Current user's id, email and role",
         "x-roles": [
           "users",
           "staff",
@@ -4187,7 +4187,7 @@
         "type": "object",
         "required": [
           "userId",
-          "roles"
+          "role"
         ],
         "properties": {
           "userId": {
@@ -4197,11 +4197,8 @@
             "type": "string",
             "format": "email"
           },
-          "roles": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/Role"
-            }
+          "role": {
+            "$ref": "#/components/schemas/Role"
           }
         }
       },

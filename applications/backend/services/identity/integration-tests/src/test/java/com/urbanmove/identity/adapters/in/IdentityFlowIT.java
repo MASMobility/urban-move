@@ -26,8 +26,8 @@ class IdentityFlowIT {
   void theAdminMakesAUserStaffAndNobodyElseCan() {
     Person boss = signUp(bossEmail);
     Person ana = signUp(newEmail("ana"));
-    assertEquals("[\"admin\"]", rolesIn(boss.tokens()));
-    assertEquals("[\"users\"]", rolesIn(ana.tokens()));
+    assertEquals("admin", roleIn(boss.tokens()));
+    assertEquals("users", roleIn(ana.tokens()));
 
     assertStatus(403, identity.changeRole(accessOf(ana), ana.userId(), "staff"));
     assertStatus(403, identity.changeRole(accessOf(boss), ana.userId(), "admin"));
@@ -35,7 +35,7 @@ class IdentityFlowIT {
     assertStatus(204, identity.changeRole(accessOf(boss), ana.userId(), "staff"));
 
     JsonNode staff = login(ana);
-    assertEquals("[\"staff\"]", rolesIn(staff));
+    assertEquals("staff", roleIn(staff));
     assertStatus(403, identity.changeRole(accessOf(staff), boss.userId(), "users"));
   }
 
@@ -46,8 +46,8 @@ class IdentityFlowIT {
 
     identity.changeRole(accessOf(boss), ana.userId(), "staff");
 
-    assertEquals("[\"users\"]", rolesIn(ana.tokens()));
-    assertEquals("[\"staff\"]", rolesIn(bodyOf(200, identity.refresh(refreshOf(ana)))));
+    assertEquals("users", roleIn(ana.tokens()));
+    assertEquals("staff", roleIn(bodyOf(200, identity.refresh(refreshOf(ana)))));
   }
 
   @Test
@@ -154,9 +154,9 @@ class IdentityFlowIT {
     return challenge.path("session").asText();
   }
 
-  private String rolesIn(JsonNode tokens) {
+  private String roleIn(JsonNode tokens) {
     String token = tokens.path("accessToken").asText();
-    return bodyOf(200, identity.currentUser(token)).path("roles").toString();
+    return bodyOf(200, identity.currentUser(token)).path("role").asText();
   }
 
   private static String accessOf(Person person) {

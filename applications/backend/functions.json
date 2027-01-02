@@ -214,7 +214,7 @@
       "name": "identity-get-current-user",
       "service": "identity",
       "status": "implemented",
-      "description": "Current user's id and roles.",
+      "description": "Current user's id, email and role.",
       "entry": "services/identity/architecture/src/main/java/com/urbanmove/identity/adapters/in/account/GetCurrentUserHandler.java",
       "handler": "com.urbanmove.identity.adapters.in.account.GetCurrentUserHandler::handleRequest",
       "trigger": {

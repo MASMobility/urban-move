@@ -209,7 +209,7 @@ Generated from `functions.json` (`node .claude/skills/functions-registry/scripts
 | POST | `/identity/mfa/setup/verify` | `identity-verify-mfa-setup` | identity | public | implemented | Confirm the enrolment with a first code and finish logging in. |
 | POST | `/identity/refresh` | `identity-refresh-session` | identity | public | implemented | Get new tokens from a refresh token. |
 | POST | `/identity/logout` | `identity-logout` | identity | users, staff, admin | implemented | Log out and revoke the session. |
-| GET | `/identity/me` | `identity-get-current-user` | identity | users, staff, admin | implemented | Current user's id and roles. |
+| GET | `/identity/me` | `identity-get-current-user` | identity | users, staff, admin | implemented | Current user's id, email and role. |
 | PUT | `/identity/password` | `identity-change-password` | identity | users, staff, admin | implemented | Change my password. Needs the current one and closes every session. |
 | PUT | `/identity/users/{userId}/role` | `identity-set-user-role` | identity | admin | implemented | Make a user staff, or take the role away. Admins are not touched. |
 | GET | `/profiles/me` | `profiles-get-my-profile` | profiles | users, staff, admin | planned | Get my profile. |
