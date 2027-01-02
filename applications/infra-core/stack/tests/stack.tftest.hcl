@@ -5,6 +5,18 @@ mock_provider "aws" {
     }
   }
 
+  mock_resource "aws_cognito_user_pool" {
+    defaults = {
+      id = "us-east-1_Test12345"
+    }
+  }
+
+  mock_data "aws_region" {
+    defaults = {
+      name = "us-east-1"
+    }
+  }
+
   mock_data "aws_caller_identity" {
     defaults = {
       account_id = "000000000000"
@@ -99,5 +111,32 @@ run "every_component_finds_what_infra_core_shares" {
       contains(keys(jsondecode(aws_ssm_parameter.infra_core.insecure_value)), name)
     ])
     error_message = "Everything that modules/shared_context reads must be in the parameter."
+  }
+}
+
+run "the_api_checks_the_tokens_of_cognito" {
+  command = apply
+
+  assert {
+    condition     = module.api.jwt_authorizer_id != null
+    error_message = "Without the authorizer, the routes that need a token cannot be created."
+  }
+}
+
+run "a_confirmed_account_starts_the_lambda_of_identity" {
+  command = apply
+
+  assert {
+    condition     = endswith(local.post_confirmation_lambda, "-${[for f in jsondecode(file("../../backend/functions.json")).functions : f.name if try(f.trigger.event, "") == "PostConfirmation"][0]}:live")
+    error_message = "The user pool must call the Lambda that functions.json registers for PostConfirmation."
+  }
+}
+
+run "every_token_starts_the_lambda_of_identity" {
+  command = apply
+
+  assert {
+    condition     = endswith(local.pre_token_lambda, "-${[for f in jsondecode(file("../../backend/functions.json")).functions : f.name if try(f.trigger.event, "") == "PreTokenGeneration"][0]}:live")
+    error_message = "The user pool must call the Lambda that functions.json registers for PreTokenGeneration."
   }
 }

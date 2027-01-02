@@ -2,7 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-12-22
-- **Last changed:** 2026-12-29
+- **Last changed:** 2027-01-01 (handlers can be grouped inside `adapters.in`)
 - **Decided by:** Ángel Sergio Reyes Guedes
 - **Related:** [ADR-0002](0002-use-one-lambda-per-handler.md), [ADR-0003](0003-stateless-services-and-race-guards.md), [ADR-0006](0006-outbox-event-carried-in-the-item.md), [ADR-0008](0008-give-each-component-its-own-terraform.md), `applications/backend/functions.json`
 
@@ -47,6 +47,10 @@ and access patterns are documented in `documents/data-model.md`. The data lake a
 `applications/backend/functions.json`. Technical code shared by several components goes into the library
 `applications/backend/shared/`; it never holds domain logic or table access.
 
+A service with many handlers can group them by topic in one level of packages inside `.adapters.in`, as Identity does with
+`registration`, `session`, `mfa` and `account`. It is still one Maven module and one jar, because the handlers share almost
+all their code. What several groups use stays in `.adapters.in`.
+
 ## Consequences
 
 - **Good:** one folder holds everything about a service; the defense can point to one folder per microservice;
@@ -59,7 +63,7 @@ and access patterns are documented in `documents/data-model.md`. The data lake a
 
 ## Where it shows in the code
 
-- `applications/backend/functions.json`: every `handler` of a service is `com.urbanmove.<service>.adapters.in.<Class>Handler::handleRequest`.
+- `applications/backend/functions.json`: every `handler` of a service is `com.urbanmove.<service>.adapters.in.<Class>Handler::handleRequest`, with the group before the class if it has one.
 - `applications/backend/services/<service>/architecture/`: one Maven module per microservice (created with its first handler).
 - `applications/backend/quality-checks/`: `HexagonalStructureTest` checks the layers of the whole backend.
 - `documents/data-model.md`: each table and its owner.

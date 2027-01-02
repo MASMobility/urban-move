@@ -7,7 +7,7 @@ module "api" {
   cors_allow_origins = var.cors_allow_origins
   throttling         = var.api_throttling
 
-  jwt = null
+  jwt = module.users.jwt
 
   device_authorizer = null
 }

@@ -198,6 +198,40 @@
         "description": "Confirms the account. Cognito's post-confirmation trigger publishes UserRegistered with the userId and role only; no personal data travels in events."
       }
     },
+    "/identity/register/resend": {
+      "post": {
+        "tags": [
+          "Identity"
+        ],
+        "operationId": "resendConfirmationCode",
+        "summary": "Email a new confirmation code",
+        "description": "Cognito ResendConfirmationCode, for a code that was lost or has expired.",
+        "security": [],
+        "x-roles": [
+          "public"
+        ],
+        "x-reads-marts": [],
+        "x-emits-events": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterResend"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "If the account is waiting for its confirmation, a new code is on its way"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          }
+        }
+      }
+    },
     "/identity/login": {
       "post": {
         "tags": [
@@ -205,7 +239,7 @@
         ],
         "operationId": "login",
         "summary": "Log in with email and password (first step)",
-        "description": "MFA is required for every account, so this never returns tokens. It returns a challenge: SOFTWARE_TOKEN_MFA (send a code to /identity/login/mfa) or, until an authenticator app is enrolled, MFA_SETUP (continue at /identity/mfa/setup).",
+        "description": "MFA is required for every account, so this never returns tokens. It returns a challenge: MFA_CODE (send a code to /identity/login/mfa) or, until an authenticator app is enrolled, MFA_SETUP (continue at /identity/mfa/setup).",
         "security": [],
         "x-roles": [
           "public"
@@ -267,7 +301,7 @@
         },
         "responses": {
           "200": {
-            "description": "Cognito tokens",
+            "description": "Session tokens",
             "content": {
               "application/json": {
                 "schema": {
@@ -355,7 +389,7 @@
         },
         "responses": {
           "200": {
-            "description": "Cognito tokens",
+            "description": "Session tokens",
             "content": {
               "application/json": {
                 "schema": {
@@ -444,7 +478,7 @@
           "Identity"
         ],
         "operationId": "getCurrentUser",
-        "summary": "Current user's id and roles",
+        "summary": "Current user's id, email and role",
         "x-roles": [
           "users",
           "staff",
@@ -469,6 +503,44 @@
         }
       }
     },
+    "/identity/password": {
+      "put": {
+        "tags": [
+          "Identity"
+        ],
+        "operationId": "changePassword",
+        "summary": "Change my password",
+        "description": "Needs the current password, so a stolen token is not enough. It closes the session on every device: log in again with the new password.",
+        "x-roles": [
+          "users",
+          "staff",
+          "admin"
+        ],
+        "x-reads-marts": [],
+        "x-emits-events": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasswordChange"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Password changed"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      }
+    },
     "/identity/users/{userId}/role": {
       "parameters": [
         {
@@ -480,7 +552,7 @@
           "Identity"
         ],
         "operationId": "setUserRole",
-        "summary": "Put a user in a Cognito group",
+        "summary": "Make a user staff, or take the role away",
         "x-roles": [
           "admin"
         ],
@@ -3950,6 +4022,18 @@
           }
         }
       },
+      "RegisterResend": {
+        "type": "object",
+        "required": [
+          "email"
+        ],
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email"
+          }
+        }
+      },
       "LoginRequest": {
         "type": "object",
         "required": [
@@ -3967,6 +4051,24 @@
           }
         }
       },
+      "PasswordChange": {
+        "type": "object",
+        "required": [
+          "currentPassword",
+          "newPassword"
+        ],
+        "properties": {
+          "currentPassword": {
+            "type": "string",
+            "format": "password"
+          },
+          "newPassword": {
+            "type": "string",
+            "format": "password",
+            "minLength": 8
+          }
+        }
+      },
       "AuthChallenge": {
         "type": "object",
         "required": [
@@ -3977,13 +4079,13 @@
           "challenge": {
             "type": "string",
             "enum": [
-              "SOFTWARE_TOKEN_MFA",
+              "MFA_CODE",
               "MFA_SETUP"
             ]
           },
           "session": {
             "type": "string",
-            "description": "Short-lived Cognito session for the next step."
+            "description": "Short-lived session for the next step."
           }
         }
       },
@@ -4085,7 +4187,7 @@
         "type": "object",
         "required": [
           "userId",
-          "roles"
+          "role"
         ],
         "properties": {
           "userId": {
@@ -4095,11 +4197,8 @@
             "type": "string",
             "format": "email"
           },
-          "roles": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/Role"
-            }
+          "role": {
+            "$ref": "#/components/schemas/Role"
           }
         }
       },
@@ -4110,7 +4209,12 @@
         ],
         "properties": {
           "role": {
-            "$ref": "#/components/schemas/Role"
+            "type": "string",
+            "enum": [
+              "users",
+              "staff"
+            ],
+            "description": "Never admin: that role comes from the configuration of the deployment and cannot be changed here."
           }
         }
       },

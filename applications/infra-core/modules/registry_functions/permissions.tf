@@ -17,12 +17,19 @@ locals {
     readwrite = ["glue:GetDatabase", "glue:GetTable", "glue:GetPartition", "glue:GetPartitions", "glue:CreatePartition", "glue:UpdatePartition"]
   }
 
+  cognito_actions = {
+    read      = ["cognito-idp:AdminInitiateAuth", "cognito-idp:AdminRespondToAuthChallenge", "cognito-idp:AdminGetUser", "cognito-idp:AdminListGroupsForUser"]
+    write     = ["cognito-idp:AdminAddUserToGroup", "cognito-idp:AdminRemoveUserFromGroup", "cognito-idp:AdminDisableUser", "cognito-idp:AdminUserGlobalSignOut", "cognito-idp:AdminSetUserPassword"]
+    readwrite = ["cognito-idp:AdminGetUser", "cognito-idp:AdminListGroupsForUser", "cognito-idp:AdminAddUserToGroup", "cognito-idp:AdminRemoveUserFromGroup"]
+  }
+
   buckets = { for lake in var.data_lake[*] : "datalake" => { name = lake.bucket_name, arn = lake.bucket_arn } }
 
   uses = { for name, f in local.own_functions : name => {
     tables    = [for u in try(f.uses, []) : u if u.kind == "dynamodb" && contains(keys(var.tables), u.name)]
     buckets   = [for u in try(f.uses, []) : merge({ prefix = "" }, u) if u.kind == "s3"]
     athena    = [for u in try(f.uses, []) : u if u.kind == "athena"]
+    cognito   = [for u in try(f.uses, []) : u if u.kind == "cognito"]
     functions = [for u in try(f.uses, []) : u if u.kind == "lambda" && contains(keys(local.implemented_functions), u.name)]
   } }
 
@@ -36,6 +43,11 @@ locals {
     { for u in uses.tables : "TABLE_${upper(replace(u.name, "-", "_"))}" => var.tables[u.name].name },
     { for bucket in toset(uses.buckets[*].name) : "BUCKET_${upper(replace(bucket, "-", "_"))}" => local.buckets[bucket].name },
     { for u in uses.functions : "FUNCTION_${upper(replace(u.name, "-", "_"))}" => "${var.context.name_prefix}-${u.name}:live" },
+    length(uses.cognito) == 0 ? {} : {
+      USER_POOL_ID        = var.context.user_pool_id
+      USER_POOL_CLIENT_ID = var.context.user_pool_client_id
+      SIGN_UP_CLIENT_ID   = var.context.sign_up_client_id
+    },
     length(uses.athena) == 0 ? {} : {
       ATHENA_WORKGROUP = var.data_lake.workgroup_name
       LAKE_DATABASE    = var.data_lake.database_name
@@ -63,6 +75,11 @@ locals {
       resources  = [local.buckets[u.name].arn]
       conditions = [{ test = "StringLike", variable = "s3:prefix", values = ["${u.prefix}*"] }]
     } if u.access != "write"],
+    [for u in uses.cognito : {
+      actions    = local.cognito_actions[u.access]
+      resources  = [var.context.user_pool_arn]
+      conditions = []
+    } if u.name == "user-pool"],
     [for u in uses.athena : {
       actions    = local.glue_actions[u.access]
       resources  = var.data_lake.catalog_arns

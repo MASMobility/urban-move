@@ -78,13 +78,20 @@ variables {
   snap_start         = true
   log_retention_days = 7
   context = {
-    account_id         = "000000000000"
-    name_prefix        = "urbanmove-dev"
-    execution_role_arn = null
-    event_bus_name     = "urbanmove-dev-bus"
-    event_bus_arn      = "arn:aws:events:us-east-1:000000000000:event-bus/urbanmove-dev-bus"
-    alarms_topic_arn   = "arn:aws:sns:us-east-1:000000000000:alarms"
-    packages_bucket    = "packages"
+    account_id          = "000000000000"
+    name_prefix         = "urbanmove-dev"
+    execution_role_arn  = null
+    event_bus_name      = "urbanmove-dev-bus"
+    event_bus_arn       = "arn:aws:events:us-east-1:000000000000:event-bus/urbanmove-dev-bus"
+    alarms_topic_arn    = "arn:aws:sns:us-east-1:000000000000:alarms"
+    packages_bucket     = "packages"
+    api_id              = "abc123"
+    api_execution_arn   = "arn:aws:execute-api:us-east-1:000000000000:abc123"
+    jwt_authorizer_id   = "jwt1"
+    user_pool_id        = "us-east-1_Test12345"
+    user_pool_arn       = "arn:aws:cognito-idp:us-east-1:000000000000:userpool/us-east-1_Test12345"
+    user_pool_client_id = "client1"
+    sign_up_client_id   = "client2"
   }
   data_lake = {
     bucket_name           = "lake"
@@ -131,6 +138,30 @@ run "only_the_functions_of_the_folder_are_deployed" {
   assert {
     condition     = !contains(keys(local.own_functions), "ingest-events")
     error_message = "The data lake is another component."
+  }
+}
+
+run "only_the_public_routes_of_the_contract_work_without_a_token" {
+  command = plan
+
+  assert {
+    condition = toset([
+      for name, f in local.registered_routes : "${f.trigger.method} ${f.trigger.path}"
+      if local.route_access[name].authorization_type == "NONE"
+      ]) == toset(flatten([
+        for path, methods in jsondecode(file("../../../../documents/contracts/api.json")).paths : [
+          for method, operation in methods : "${upper(method)} ${path}" if try(join(",", operation["x-roles"]), "") == "public"
+        ]
+    ]))
+    error_message = "A route is open only when api.json says so."
+  }
+
+  assert {
+    condition = alltrue([
+      for access in values(local.route_access) : access.authorizer_id == "jwt1" && length(access.allowed_roles) > 0
+      if access.authorization_type != "NONE"
+    ])
+    error_message = "Every other route checks the token and tells its Lambda which roles may enter."
   }
 }
 
@@ -228,5 +259,58 @@ run "each_package_is_uploaded_once" {
       endswith(local.functions[name].package_file, "backend/data-lake/architecture/${name}/target/${name}.jar")
     ])
     error_message = "Each step of the lake must be deployed from its own package."
+  }
+}
+
+run "identity_is_deployed_with_the_least_permissions" {
+  command = apply
+
+  variables {
+    folder    = "services/identity"
+    data_lake = null
+    settings  = {}
+  }
+
+  assert {
+    condition     = length(module.route) == 12 && keys(module.user_pool_trigger) == ["identity-on-confirmation", "identity-on-token"] && keys(module.bus_consumer) == ["identity-on-profile-deactivated"]
+    error_message = "Identity has twelve routes, the triggers of a confirmed account and of a token, and one consumer."
+  }
+
+  assert {
+    condition = alltrue([
+      for name, f in local.functions : name == "identity-on-token" || try(f.environment.USER_POOL_ID == "us-east-1_Test12345" && f.environment.USER_POOL_CLIENT_ID == "client1" && f.environment.SIGN_UP_CLIENT_ID == "client2", false)
+    ])
+    error_message = "Every Lambda of Identity talks to the user pool, except the one that only changes the token."
+  }
+
+  assert {
+    condition = toset([
+      for name, statements in local.statements_from_uses : name
+      if contains(flatten(statements[*].actions), "cognito-idp:AdminAddUserToGroup") && contains(keys(local.route_access), name) && local.route_access[name].authorization_type == "NONE"
+    ]) == toset([])
+    error_message = "A route without token must never be able to change roles."
+  }
+
+  assert {
+    condition     = local.statements_from_uses["identity-on-token"] == []
+    error_message = "Changing a token needs no permission."
+  }
+
+  assert {
+    condition = alltrue([
+      for action in ["cognito-idp:AdminInitiateAuth", "cognito-idp:AdminSetUserPassword", "cognito-idp:AdminUserGlobalSignOut"] :
+      contains(flatten(local.statements_from_uses["identity-change-password"][*].actions), action)
+    ])
+    error_message = "Changing a password checks the current one, saves the new one and closes the sessions."
+  }
+
+  assert {
+    condition     = local.statements_from_uses["identity-register-user"] == []
+    error_message = "Registering uses the public operations of Cognito, which need no permission."
+  }
+
+  assert {
+    condition     = aws_lambda_permission.user_pool["identity-on-confirmation"].source_arn == var.context.user_pool_arn && aws_lambda_permission.user_pool["identity-on-confirmation"].qualifier == "live"
+    error_message = "Only our user pool may call the trigger."
   }
 }

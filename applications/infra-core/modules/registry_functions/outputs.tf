@@ -3,6 +3,11 @@ output "registered" {
   value       = local.own_functions
 }
 
+output "routes" {
+  description = "Route of the API that starts each HTTP function."
+  value       = { for name, f in local.routes : name => "${f.trigger.method} ${f.trigger.path}" }
+}
+
 output "consumer_queues" {
   description = "Queue and DLQ of each function that consumes bus events."
   value       = { for name, m in module.bus_consumer : name => { queue_url = m.queue_url, dlq_arn = m.dlq_arn } }

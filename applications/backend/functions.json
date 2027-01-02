@@ -4,10 +4,10 @@
     {
       "name": "identity-register-user",
       "service": "identity",
-      "status": "planned",
+      "status": "implemented",
       "description": "Register a new user.",
-      "entry": "services/identity/architecture/src/main/java/com/urbanmove/identity/adapters/in/RegisterUserHandler.java",
-      "handler": "com.urbanmove.identity.adapters.in.RegisterUserHandler::handleRequest",
+      "entry": "services/identity/architecture/src/main/java/com/urbanmove/identity/adapters/in/registration/RegisterUserHandler.java",
+      "handler": "com.urbanmove.identity.adapters.in.registration.RegisterUserHandler::handleRequest",
       "trigger": {
         "type": "http",
         "method": "POST",
@@ -19,7 +19,7 @@
       "uses": [
         {
           "kind": "cognito",
-          "name": "user-pool",
+          "name": "app-client",
           "access": "write"
         }
       ]
@@ -27,10 +27,10 @@
     {
       "name": "identity-confirm-registration",
       "service": "identity",
-      "status": "planned",
+      "status": "implemented",
       "description": "Confirm a new account with the emailed code.",
-      "entry": "services/identity/architecture/src/main/java/com/urbanmove/identity/adapters/in/ConfirmRegistrationHandler.java",
-      "handler": "com.urbanmove.identity.adapters.in.ConfirmRegistrationHandler::handleRequest",
+      "entry": "services/identity/architecture/src/main/java/com/urbanmove/identity/adapters/in/registration/ConfirmRegistrationHandler.java",
+      "handler": "com.urbanmove.identity.adapters.in.registration.ConfirmRegistrationHandler::handleRequest",
       "trigger": {
         "type": "http",
         "method": "POST",
@@ -42,7 +42,30 @@
       "uses": [
         {
           "kind": "cognito",
-          "name": "user-pool",
+          "name": "app-client",
+          "access": "write"
+        }
+      ]
+    },
+    {
+      "name": "identity-resend-code",
+      "service": "identity",
+      "status": "implemented",
+      "description": "Email a new confirmation code.",
+      "entry": "services/identity/architecture/src/main/java/com/urbanmove/identity/adapters/in/registration/ResendConfirmationCodeHandler.java",
+      "handler": "com.urbanmove.identity.adapters.in.registration.ResendConfirmationCodeHandler::handleRequest",
+      "trigger": {
+        "type": "http",
+        "method": "POST",
+        "path": "/identity/register/resend"
+      },
+      "auth": [
+        "public"
+      ],
+      "uses": [
+        {
+          "kind": "cognito",
+          "name": "app-client",
           "access": "write"
         }
       ]
@@ -50,10 +73,10 @@
     {
       "name": "identity-login",
       "service": "identity",
-      "status": "planned",
+      "status": "implemented",
       "description": "Log in with email and password (first step).",
-      "entry": "services/identity/architecture/src/main/java/com/urbanmove/identity/adapters/in/LoginHandler.java",
-      "handler": "com.urbanmove.identity.adapters.in.LoginHandler::handleRequest",
+      "entry": "services/identity/architecture/src/main/java/com/urbanmove/identity/adapters/in/session/LoginHandler.java",
+      "handler": "com.urbanmove.identity.adapters.in.session.LoginHandler::handleRequest",
       "trigger": {
         "type": "http",
         "method": "POST",
@@ -73,10 +96,10 @@
     {
       "name": "identity-complete-mfa-login",
       "service": "identity",
-      "status": "planned",
+      "status": "implemented",
       "description": "Log in, second step: send the authenticator code.",
-      "entry": "services/identity/architecture/src/main/java/com/urbanmove/identity/adapters/in/CompleteMfaLoginHandler.java",
-      "handler": "com.urbanmove.identity.adapters.in.CompleteMfaLoginHandler::handleRequest",
+      "entry": "services/identity/architecture/src/main/java/com/urbanmove/identity/adapters/in/mfa/CompleteMfaLoginHandler.java",
+      "handler": "com.urbanmove.identity.adapters.in.mfa.CompleteMfaLoginHandler::handleRequest",
       "trigger": {
         "type": "http",
         "method": "POST",
@@ -96,10 +119,10 @@
     {
       "name": "identity-start-mfa-setup",
       "service": "identity",
-      "status": "planned",
+      "status": "implemented",
       "description": "Get the secret to enrol an authenticator app.",
-      "entry": "services/identity/architecture/src/main/java/com/urbanmove/identity/adapters/in/StartMfaSetupHandler.java",
-      "handler": "com.urbanmove.identity.adapters.in.StartMfaSetupHandler::handleRequest",
+      "entry": "services/identity/architecture/src/main/java/com/urbanmove/identity/adapters/in/mfa/StartMfaSetupHandler.java",
+      "handler": "com.urbanmove.identity.adapters.in.mfa.StartMfaSetupHandler::handleRequest",
       "trigger": {
         "type": "http",
         "method": "POST",
@@ -111,7 +134,7 @@
       "uses": [
         {
           "kind": "cognito",
-          "name": "user-pool",
+          "name": "app-client",
           "access": "write"
         }
       ]
@@ -119,10 +142,10 @@
     {
       "name": "identity-verify-mfa-setup",
       "service": "identity",
-      "status": "planned",
+      "status": "implemented",
       "description": "Confirm the enrolment with a first code and finish logging in.",
-      "entry": "services/identity/architecture/src/main/java/com/urbanmove/identity/adapters/in/VerifyMfaSetupHandler.java",
-      "handler": "com.urbanmove.identity.adapters.in.VerifyMfaSetupHandler::handleRequest",
+      "entry": "services/identity/architecture/src/main/java/com/urbanmove/identity/adapters/in/mfa/VerifyMfaSetupHandler.java",
+      "handler": "com.urbanmove.identity.adapters.in.mfa.VerifyMfaSetupHandler::handleRequest",
       "trigger": {
         "type": "http",
         "method": "POST",
@@ -135,17 +158,17 @@
         {
           "kind": "cognito",
           "name": "user-pool",
-          "access": "write"
+          "access": "read"
         }
       ]
     },
     {
       "name": "identity-refresh-session",
       "service": "identity",
-      "status": "planned",
+      "status": "implemented",
       "description": "Get new tokens from a refresh token.",
-      "entry": "services/identity/architecture/src/main/java/com/urbanmove/identity/adapters/in/RefreshSessionHandler.java",
-      "handler": "com.urbanmove.identity.adapters.in.RefreshSessionHandler::handleRequest",
+      "entry": "services/identity/architecture/src/main/java/com/urbanmove/identity/adapters/in/session/RefreshSessionHandler.java",
+      "handler": "com.urbanmove.identity.adapters.in.session.RefreshSessionHandler::handleRequest",
       "trigger": {
         "type": "http",
         "method": "POST",
@@ -165,10 +188,10 @@
     {
       "name": "identity-logout",
       "service": "identity",
-      "status": "planned",
+      "status": "implemented",
       "description": "Log out and revoke the session.",
-      "entry": "services/identity/architecture/src/main/java/com/urbanmove/identity/adapters/in/LogoutHandler.java",
-      "handler": "com.urbanmove.identity.adapters.in.LogoutHandler::handleRequest",
+      "entry": "services/identity/architecture/src/main/java/com/urbanmove/identity/adapters/in/session/LogoutHandler.java",
+      "handler": "com.urbanmove.identity.adapters.in.session.LogoutHandler::handleRequest",
       "trigger": {
         "type": "http",
         "method": "POST",
@@ -190,10 +213,10 @@
     {
       "name": "identity-get-current-user",
       "service": "identity",
-      "status": "planned",
-      "description": "Current user's id and roles.",
-      "entry": "services/identity/architecture/src/main/java/com/urbanmove/identity/adapters/in/GetCurrentUserHandler.java",
-      "handler": "com.urbanmove.identity.adapters.in.GetCurrentUserHandler::handleRequest",
+      "status": "implemented",
+      "description": "Current user's id, email and role.",
+      "entry": "services/identity/architecture/src/main/java/com/urbanmove/identity/adapters/in/account/GetCurrentUserHandler.java",
+      "handler": "com.urbanmove.identity.adapters.in.account.GetCurrentUserHandler::handleRequest",
       "trigger": {
         "type": "http",
         "method": "GET",
@@ -213,12 +236,42 @@
       ]
     },
     {
+      "name": "identity-change-password",
+      "service": "identity",
+      "status": "implemented",
+      "description": "Change my password. Needs the current one and closes every session.",
+      "entry": "services/identity/architecture/src/main/java/com/urbanmove/identity/adapters/in/account/ChangePasswordHandler.java",
+      "handler": "com.urbanmove.identity.adapters.in.account.ChangePasswordHandler::handleRequest",
+      "trigger": {
+        "type": "http",
+        "method": "PUT",
+        "path": "/identity/password"
+      },
+      "auth": [
+        "users",
+        "staff",
+        "admin"
+      ],
+      "uses": [
+        {
+          "kind": "cognito",
+          "name": "user-pool",
+          "access": "read"
+        },
+        {
+          "kind": "cognito",
+          "name": "user-pool",
+          "access": "write"
+        }
+      ]
+    },
+    {
       "name": "identity-set-user-role",
       "service": "identity",
-      "status": "planned",
-      "description": "Put a user in a Cognito group.",
-      "entry": "services/identity/architecture/src/main/java/com/urbanmove/identity/adapters/in/SetUserRoleHandler.java",
-      "handler": "com.urbanmove.identity.adapters.in.SetUserRoleHandler::handleRequest",
+      "status": "implemented",
+      "description": "Make a user staff, or take the role away. Admins are not touched.",
+      "entry": "services/identity/architecture/src/main/java/com/urbanmove/identity/adapters/in/account/SetUserRoleHandler.java",
+      "handler": "com.urbanmove.identity.adapters.in.account.SetUserRoleHandler::handleRequest",
       "trigger": {
         "type": "http",
         "method": "PUT",
@@ -231,7 +284,7 @@
         {
           "kind": "cognito",
           "name": "user-pool",
-          "access": "write"
+          "access": "readwrite"
         }
       ]
     },
@@ -1923,10 +1976,11 @@
     {
       "name": "identity-on-confirmation",
       "service": "identity",
-      "status": "planned",
-      "description": "Cognito PostConfirmation trigger: adds the user to the users group and emits UserRegistered (userId only).",
-      "entry": "services/identity/architecture/src/main/java/com/urbanmove/identity/adapters/in/PostConfirmationHandler.java",
-      "handler": "com.urbanmove.identity.adapters.in.PostConfirmationHandler::handleRequest",
+      "status": "implemented",
+      "description": "Cognito PostConfirmation trigger: gives the first role (users, or admin to the configured email) and emits UserRegistered (userId only).",
+      "entry": "services/identity/architecture/src/main/java/com/urbanmove/identity/adapters/in/registration/PostConfirmationHandler.java",
+      "handler": "com.urbanmove.identity.adapters.in.registration.PostConfirmationHandler::handleRequest",
+      "memoryMb": 1769,
       "trigger": {
         "type": "cognito",
         "event": "PostConfirmation"
@@ -1935,7 +1989,7 @@
         {
           "kind": "cognito",
           "name": "user-pool",
-          "access": "write"
+          "access": "readwrite"
         }
       ],
       "publishes": [
@@ -1943,12 +1997,24 @@
       ]
     },
     {
+      "name": "identity-on-token",
+      "service": "identity",
+      "status": "implemented",
+      "description": "Cognito PreTokenGeneration trigger: removes from every token the permission to use Cognito directly, without our API.",
+      "entry": "services/identity/architecture/src/main/java/com/urbanmove/identity/adapters/in/session/PreTokenGenerationHandler.java",
+      "handler": "com.urbanmove.identity.adapters.in.session.PreTokenGenerationHandler::handleRequest",
+      "trigger": {
+        "type": "cognito",
+        "event": "PreTokenGeneration"
+      }
+    },
+    {
       "name": "identity-on-profile-deactivated",
       "service": "identity",
-      "status": "planned",
+      "status": "implemented",
       "description": "Disables the Cognito user and signs them out of every device when the profile is deactivated.",
-      "entry": "services/identity/architecture/src/main/java/com/urbanmove/identity/adapters/in/DisableUserOnDeactivationHandler.java",
-      "handler": "com.urbanmove.identity.adapters.in.DisableUserOnDeactivationHandler::handleRequest",
+      "entry": "services/identity/architecture/src/main/java/com/urbanmove/identity/adapters/in/account/DisableUserOnDeactivationHandler.java",
+      "handler": "com.urbanmove.identity.adapters.in.account.DisableUserOnDeactivationHandler::handleRequest",
       "trigger": {
         "type": "sqs",
         "queue": "identity-events"

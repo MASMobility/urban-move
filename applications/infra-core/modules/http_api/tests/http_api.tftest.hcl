@@ -35,6 +35,22 @@ run "minimal_api_has_default_throttling_and_no_authorizers" {
   }
 }
 
+run "the_browser_may_send_every_header_of_the_contract" {
+  command = plan
+
+  variables {
+    cors_allow_origins = ["http://localhost:4321"]
+  }
+
+  assert {
+    condition = length(setsubtract(
+      [for p in values(jsondecode(file("../../../../documents/contracts/api.json")).components.parameters) : lower(p.name) if p.in == "header"],
+      aws_apigatewayv2_api.this.cors_configuration[0].allow_headers
+    )) == 0
+    error_message = "CORS must allow every header parameter of api.json, or the browser blocks the request."
+  }
+}
+
 run "jwt_authorizer_uses_cognito_issuer" {
   command = plan
 

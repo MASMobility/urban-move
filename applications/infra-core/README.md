@@ -5,7 +5,7 @@ Cognito JWT authorizer, Lambda for every service, an EventBridge bus with one SQ
 three DynamoDB tables (Reservations, Maintenance orders, Relocation orders) whose streams publish through
 EventBridge Pipes, EventBridge Scheduler for reservation expiry, Kinesis and Firehose for telemetry, and an S3
 data lake (`raw/`, `trusted/`, `curated/`) with fast marts in DynamoDB and analytical marts in Athena. The design
-is in [documents/adr/](../../documents/adr/README.md) (ADR-0003 to ADR-0009); the code so far covers TF-01, TF-02, TF-04, TF-05, TF-06 and the bus events of the lake (TF-07).
+is in [documents/adr/](../../documents/adr/README.md) (ADR-0003 to ADR-0009).
 
 This folder holds only what everybody shares. Each microservice and the data lake have their own Terraform, in a folder
 `infra/` next to their code, and are deployed one by one
@@ -32,9 +32,9 @@ Two things to keep in mind:
 | Folder | What it creates | State file |
 | --- | --- | --- |
 | `infra-core/bootstrap/` | The S3 bucket that keeps the other states. Once per person. | local, in the folder |
-| `infra-core/envs/dev/` | What is shared: bus, HTTP API, alarms topic, secrets and the bucket of the jars. | `dev/terraform.tfstate` |
+| `infra-core/envs/dev/` | What is shared: bus, HTTP API, Cognito user pool, alarms topic, secrets and the bucket of the jars. | `dev/terraform.tfstate` |
 | `backend/data-lake/infra/` | The lake (bucket, catalog, Athena workgroup) and its three Lambdas. | `dev/data-lake.tfstate` |
-| `backend/services/<service>/infra/` | The table of the service, if it has one, its Pipe to the bus and its Lambdas. Today `reservations`, `maintenance-orders` and `relocation-orders`. | `dev/<service>.tfstate` |
+| `backend/services/<service>/infra/` | The table of the service, if it has one, its Pipe to the bus and its Lambdas. Today `identity`, `reservations`, `maintenance-orders` and `relocation-orders`. | `dev/<service>.tfstate` |
 
 The view `Deployment` of [documents/architecture](../../documents/architecture/README.md) draws this table.
 
@@ -55,7 +55,7 @@ applications/infra-core/
 environment. Another environment is a sibling of `envs/dev` with its own values.
 
 **How a component finds what is shared.** `stack/shared.tf` publishes the names of the bus, the alarms topic, the bucket of
-the jars and the execution role in one SSM parameter, `/urbanmove/<env>/infra-core`. The module `shared_context`
+the jars and the execution role, and the ids of the API and the user pool, in one SSM parameter, `/urbanmove/<env>/infra-core`. The module `shared_context`
 reads it. No component reads the state of another one, and if `infra-core` is not deployed yet its `plan` stops because
 the parameter does not exist.
 
@@ -122,6 +122,9 @@ terraform -chdir="$core/bootstrap" destroy -var-file="$core/shared.tfvars"
   under `/urbanmove/<env>/`. Lambdas read them by name at runtime, so a secret never sits in code or in
   an environment variable in plain text. The same path holds `name-prefix` (not secret), for other stacks and the
   frontend build. `backend.hcl`, `shared.tfvars` and `terraform.tfvars` are git-ignored.
+- **The admin:** before step 4, copy `terraform.tfvars.example` to `terraform.tfvars` in `services/identity/infra/` and set
+  `admin_email`. Sign up with that email right after deploying, and never confirm a code that you did not ask for: somebody else
+  may have signed up with your email and their own password (ADR-0004).
 
 ## Reusable modules
 
@@ -140,11 +143,12 @@ Academy, or leave it null and the module creates a least-privilege role (logs + 
 | `object_consumer` | `queue_consumer` whose queue accepts messages only from one S3 bucket. The bucket notification is in `data-lake/infra`, because a bucket can only have one. | `s3` |
 | `scheduled_lambda` | Scheduled rule on the default bus -> Lambda, with an alarm when a run fails in its 3 attempts. Rules need no IAM role, so it works in Academy. | `schedule` |
 | `http_api` | The single HTTP API: `$default` stage with auto-deploy, stage-wide and per-route throttling, JSON access logs, CORS, Cognito JWT authorizer and the device-key Lambda authorizer. | `authorizer` |
+| `user_pool` | Cognito user pool: email sign-up, mandatory TOTP MFA, the groups `users`, `staff` and `admin`, the attributes `custom:notificationsEnabled` and `custom:pushEndpoint` (they can never be renamed or removed), and two app clients: one to sign up and one to log in, which cannot change the data of the account. It calls two Lambdas of Identity: when an account is confirmed and before it issues a token (ADR-0004). | - |
 | `dynamodb_table` | On-demand table, PITR, encryption, optional stream (outbox, TF-06) and TTL. | - |
 | `outbox_pipe` | EventBridge Pipe from a table's stream to the bus: forwards only the event items, those that carry `outbox` (see `documents/data-model.md`), with an encrypted DLQ (14 days, because the stream keeps a record only 24 h), its alarm and a least-privilege role (or `LabRole`). | - |
 | `service_table` | `dynamodb_table` + `outbox_pipe`: the table of a service with TTL on `ttl`, the stream `NEW_IMAGE` and its Pipe to the bus. | - |
-| `registry_functions` | Every `implemented` Lambda of one folder of the backend, with its jar, permissions and trigger, read from `functions.json`. Each `infra/` calls it once. | `sqs`, `s3`, `schedule`, `invoke` |
-| `shared_context` | Nothing: it reads what `infra-core` published (bus, alarms, role, bucket of the jars). | - |
+| `registry_functions` | Every `implemented` Lambda of one folder of the backend, with its jar, permissions and trigger, read from `functions.json`. Each `infra/` calls it once. | `http`, `sqs`, `s3`, `schedule`, `cognito`, `invoke` |
+| `shared_context` | Nothing: it reads what `infra-core` published (bus, alarms, role, bucket of the jars, API, user pool). | - |
 | `mart_builder` | `dynamodb_table` (mart) + `event_consumer` whose Lambda may only write that mart (`MART_TABLE`). | `sqs` |
 
 **Device API key (TF-04).** HTTP APIs have no API keys or usage plans (those exist only in REST APIs), so the
@@ -152,7 +156,7 @@ per-device key of `POST /telemetry/readings` is a Lambda REQUEST authorizer (`te
 reading `x-api-key`, the header named in `documents/contracts/api.json` (cached 300 s, ADR-0005). That route is not
 a Lambda: it is a `Kinesis-PutRecord` integration to the `telemetry` stream. It uses `authorization_type = "CUSTOM"` with `device_authorizer_id`. The tighter per-device
 limit is a `route_throttling` entry. User, staff and admin routes use the Cognito `JWT` authorizer
-(`jwt_authorizer_id`), which `stack` wires once TF-03 lands.
+(`jwt_authorizer_id`), which `stack` wires to the user pool.
 
 The data lake has a module of its own, `applications/backend/data-lake/infra/modules/data_lake`, because nobody else uses it:
 bucket (encrypted, private, HTTPS only, versioned, with expiry of query results and replaced files), Glue database with
@@ -186,12 +190,16 @@ version on every deployment, the alias `live` points to it, and every trigger an
 bare function. `snap_start` is on when `target = "aws"` and off on AWS Emulator, where it has not been checked. It has
 no extra cost for Java. A new trigger must use `alias_arn` (or `invoke_arn`) and, in its permission, `alias_name`.
 
-**Wired today: `sqs`, `s3`, `schedule` and `invoke`.** `registry_functions` ignores an `implemented` function with any other
-trigger, and the mart builders. Wire its trigger before marking the first HTTP function as `implemented`; `stack/shared.tf` must
-then publish the id of the API too.
+**Wired today: `http`, `sqs`, `s3`, `schedule`, `cognito` and `invoke`.** `registry_functions` ignores an `implemented` function with any
+other trigger, and the mart builders. An `http` function gets its route from its `trigger`, and `routes.tf` decides who
+enters from its `auth`: `public` needs no token, and any other value goes through the Cognito authorizer and reaches the
+Lambda as `ALLOWED_ROLES`. A test compares the public routes with `documents/contracts/api.json`.
+
+The user pool belongs to infra-core and its `cognito` Lambda to Identity, which is deployed later. `stack/users.tf` breaks the
+circle with the fixed name of that Lambda. Until Identity is deployed, confirming an account fails.
 
 Not covered yet, on purpose: the `kinesis` trigger and the `Kinesis-PutRecord`
-route with the telemetry of the lake (TF-09/TF-10), the `cognito` trigger (TF-03), the `scheduler` trigger (one schedule per reservation, created
+route with the telemetry of the lake (TF-09/TF-10), the `scheduler` trigger (one schedule per reservation, created
 by the Reservations Lambdas at runtime).
 
 Check them without AWS (mock provider, nothing is created): `terraform -chdir=<folder> init -backend=false` and then

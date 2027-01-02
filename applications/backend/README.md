@@ -26,7 +26,7 @@ applications/backend/
 ├── functions.json    # every function: trigger, permissions, events
 ├── pom.xml           # versions and plugins shared by all the modules
 ├── mvnw, mvnw.cmd    # Maven Wrapper: no need to install Maven
-├── services/<service>/       # one folder per microservice (no Java yet; the three with a table have their infra/)
+├── services/<service>/       # one folder per microservice (`identity` is the first with code)
 │   ├── architecture/         # its code: one Maven module and one jar, with a Lambda per handler
 │   ├── infra/                # its Terraform
 │   └── integration-tests/    # its Lambdas together, against real resources
@@ -40,7 +40,7 @@ applications/backend/
 │   └── integration-tests/    # the three steps together (below)
 ├── data-marts/       # the mart builders, with the same folders (none written yet)
 ├── quality-checks/   # what looks at the whole backend: the hexagonal structure and the coverage report
-└── shared/           # library for any Lambda: access to S3, JSON, log, queue messages. Nothing about one part of the system
+└── shared/           # library for any Lambda: access to S3, JSON, log, queue messages, HTTP routes. Nothing about one part of the system
 ```
 
 Every component has the same three folders: `architecture/` is what it does, `infra/` is where it runs, and
@@ -155,6 +155,19 @@ export CURATE_MIN_NEW_EVENTS=1 CURATE_MAX_AGE_MINUTES=15
 ./mvnw -pl data-lake/integration-tests -am test -Dtest=LakePipelineIT -Dsurefire.failIfNoSpecifiedTests=false
 ```
 
+### Integration test of Identity
+
+`IdentityFlowIT` follows real accounts through sign-up, MFA, login, roles, password change, logout and deactivation, with the handlers running on
+your computer against the user pool of AWS Emulator. The emulator does not show the emailed code, so the test confirms the
+accounts as an administrator and calls the `PostConfirmation` handler itself. `PreTokenGeneration` is not covered: try it on AWS. With `infra-core` and Identity deployed on the
+emulator and its variables exported:
+
+```bash
+export IDENTITY_PREFIX=urbanmove-dev
+./mvnw -pl services/identity/integration-tests -am test -Dtest=IdentityFlowIT -Dsurefire.failIfNoSpecifiedTests=false \
+  -DargLine="-Djavax.net.ssl.trustStore=$HOME/.aws/emulator/9297/truststore.p12 -Djavax.net.ssl.trustStorePassword=changeit"
+```
+
 ### Rebuilding past days of the lake
 
 `curate-events` looks at the last 7 days by itself. For older days (events that arrived very late, or a fix in
@@ -187,16 +200,18 @@ Generated from `functions.json` (`node .claude/skills/functions-registry/scripts
 <!-- functions:routes:start -->
 | Method | Route | Function | Service | Who | Status | What it does |
 | --- | --- | --- | --- | --- | --- | --- |
-| POST | `/identity/register` | `identity-register-user` | identity | public | planned | Register a new user. |
-| POST | `/identity/register/confirm` | `identity-confirm-registration` | identity | public | planned | Confirm a new account with the emailed code. |
-| POST | `/identity/login` | `identity-login` | identity | public | planned | Log in with email and password (first step). |
-| POST | `/identity/login/mfa` | `identity-complete-mfa-login` | identity | public | planned | Log in, second step: send the authenticator code. |
-| POST | `/identity/mfa/setup` | `identity-start-mfa-setup` | identity | public | planned | Get the secret to enrol an authenticator app. |
-| POST | `/identity/mfa/setup/verify` | `identity-verify-mfa-setup` | identity | public | planned | Confirm the enrolment with a first code and finish logging in. |
-| POST | `/identity/refresh` | `identity-refresh-session` | identity | public | planned | Get new tokens from a refresh token. |
-| POST | `/identity/logout` | `identity-logout` | identity | users, staff, admin | planned | Log out and revoke the session. |
-| GET | `/identity/me` | `identity-get-current-user` | identity | users, staff, admin | planned | Current user's id and roles. |
-| PUT | `/identity/users/{userId}/role` | `identity-set-user-role` | identity | admin | planned | Put a user in a Cognito group. |
+| POST | `/identity/register` | `identity-register-user` | identity | public | implemented | Register a new user. |
+| POST | `/identity/register/confirm` | `identity-confirm-registration` | identity | public | implemented | Confirm a new account with the emailed code. |
+| POST | `/identity/register/resend` | `identity-resend-code` | identity | public | implemented | Email a new confirmation code. |
+| POST | `/identity/login` | `identity-login` | identity | public | implemented | Log in with email and password (first step). |
+| POST | `/identity/login/mfa` | `identity-complete-mfa-login` | identity | public | implemented | Log in, second step: send the authenticator code. |
+| POST | `/identity/mfa/setup` | `identity-start-mfa-setup` | identity | public | implemented | Get the secret to enrol an authenticator app. |
+| POST | `/identity/mfa/setup/verify` | `identity-verify-mfa-setup` | identity | public | implemented | Confirm the enrolment with a first code and finish logging in. |
+| POST | `/identity/refresh` | `identity-refresh-session` | identity | public | implemented | Get new tokens from a refresh token. |
+| POST | `/identity/logout` | `identity-logout` | identity | users, staff, admin | implemented | Log out and revoke the session. |
+| GET | `/identity/me` | `identity-get-current-user` | identity | users, staff, admin | implemented | Current user's id, email and role. |
+| PUT | `/identity/password` | `identity-change-password` | identity | users, staff, admin | implemented | Change my password. Needs the current one and closes every session. |
+| PUT | `/identity/users/{userId}/role` | `identity-set-user-role` | identity | admin | implemented | Make a user staff, or take the role away. Admins are not touched. |
 | GET | `/profiles/me` | `profiles-get-my-profile` | profiles | users, staff, admin | planned | Get my profile. |
 | PATCH | `/profiles/me` | `profiles-update-my-profile` | profiles | users, staff, admin | planned | Update my profile. |
 | DELETE | `/profiles/me` | `profiles-deactivate-my-profile` | profiles | users, staff, admin | planned | Deactivate my account (logical delete). |
@@ -265,8 +280,9 @@ Generated from `functions.json` (`node .claude/skills/functions-registry/scripts
 <!-- functions:triggers:start -->
 | Function | Service | Triggered by | Consumes | Publishes | Status | What it does |
 | --- | --- | --- | --- | --- | --- | --- |
-| `identity-on-confirmation` | identity | Cognito `PostConfirmation` | — | `UserRegistered` | planned | Cognito PostConfirmation trigger: adds the user to the users group and emits UserRegistered (userId only). |
-| `identity-on-profile-deactivated` | identity | SQS `identity-events` | `ProfileDeactivated` | — | planned | Disables the Cognito user and signs them out of every device when the profile is deactivated. |
+| `identity-on-confirmation` | identity | Cognito `PostConfirmation` | — | `UserRegistered` | implemented | Cognito PostConfirmation trigger: gives the first role (users, or admin to the configured email) and emits UserRegistered (userId only). |
+| `identity-on-token` | identity | Cognito `PreTokenGeneration` | — | — | implemented | Cognito PreTokenGeneration trigger: removes from every token the permission to use Cognito directly, without our API. |
+| `identity-on-profile-deactivated` | identity | SQS `identity-events` | `ProfileDeactivated` | — | implemented | Disables the Cognito user and signs them out of every device when the profile is deactivated. |
 | `telemetry-authorize-device` | telemetry | API Gateway authorizer | — | — | planned | Lambda REQUEST authorizer for POST /telemetry/readings: checks the x-api-key header against the hashed device keys (result cached 300 s). |
 | `telemetry-apply-rules` | telemetry | Kinesis `telemetry` | `TelemetryReported` | `VehicleBatteryLow`, `VehicleAnomalyDetected` | planned | Judges each reading against the previous one and the open ride; emits VehicleBatteryLow or VehicleAnomalyDetected. |
 | `reservations-convert-reservation` | reservations | Direct invoke from another function | — | `VehicleReserved`, `ReservationConfirmed` | planned | Called by Rides to start a ride: active (or, for ride-now, a new reservation) becomes converted; the item stays until RideFinished. |
@@ -295,16 +311,18 @@ Generated from `functions.json` (`node .claude/skills/functions-registry/scripts
 <!-- functions:permissions:start -->
 | Function | Data it touches | Publishes events |
 | --- | --- | --- |
-| `identity-register-user` | user-pool (Cognito: write) | no |
-| `identity-confirm-registration` | user-pool (Cognito: write) | no |
+| `identity-register-user` | app-client (Cognito: write) | no |
+| `identity-confirm-registration` | app-client (Cognito: write) | no |
+| `identity-resend-code` | app-client (Cognito: write) | no |
 | `identity-login` | user-pool (Cognito: read) | no |
 | `identity-complete-mfa-login` | user-pool (Cognito: read) | no |
-| `identity-start-mfa-setup` | user-pool (Cognito: write) | no |
-| `identity-verify-mfa-setup` | user-pool (Cognito: write) | no |
+| `identity-start-mfa-setup` | app-client (Cognito: write) | no |
+| `identity-verify-mfa-setup` | user-pool (Cognito: read) | no |
 | `identity-refresh-session` | user-pool (Cognito: read) | no |
 | `identity-logout` | user-pool (Cognito: write) | no |
 | `identity-get-current-user` | user-pool (Cognito: read) | no |
-| `identity-set-user-role` | user-pool (Cognito: write) | no |
+| `identity-change-password` | user-pool (Cognito: read), user-pool (Cognito: write) | no |
+| `identity-set-user-role` | user-pool (Cognito: read and write) | no |
 | `profiles-get-my-profile` | users-mart (Athena: read), user-pool (Cognito: read) | no |
 | `profiles-update-my-profile` | user-pool (Cognito: write) | yes |
 | `profiles-deactivate-my-profile` | user-pool (Cognito: write) | yes |
@@ -366,7 +384,8 @@ Generated from `functions.json` (`node .claude/skills/functions-registry/scripts
 | `analytics-get-order-summary` | maintenance-mart (Athena: read), operations-mart (Athena: read) | no |
 | `analytics-get-system-health` | metrics (CloudWatch: read), dead-letter-queues (SQS: read) | no |
 | `analytics-get-vandalism-by-zone` | maintenance-mart (Athena: read), fleet-mart (DynamoDB: read) | no |
-| `identity-on-confirmation` | user-pool (Cognito: write) | yes |
+| `identity-on-confirmation` | user-pool (Cognito: read and write) | yes |
+| `identity-on-token` | — | no |
 | `identity-on-profile-deactivated` | user-pool (Cognito: write) | no |
 | `telemetry-authorize-device` | device-keys (Secret: read) | no |
 | `telemetry-apply-rules` | fleet-mart (DynamoDB: read), rides-mart (DynamoDB: read), zone-catalog (DynamoDB: read) | yes |

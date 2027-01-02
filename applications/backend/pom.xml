@@ -16,6 +16,8 @@
     <module>data-lake/architecture/validate-events</module>
     <module>data-lake/architecture/curate-events</module>
     <module>data-lake/integration-tests</module>
+    <module>services/identity/architecture</module>
+    <module>services/identity/integration-tests</module>
     <module>quality-checks</module>
   </modules>
 
