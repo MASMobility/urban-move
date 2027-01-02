@@ -2,7 +2,9 @@ package com.urbanmove.datamarts.bookings.adapters.out;
 
 import com.urbanmove.datamarts.bookings.domain.model.BookingTotals;
 import com.urbanmove.datamarts.bookings.domain.model.Reservation;
+import com.urbanmove.datamarts.bookings.domain.model.ReservationMilestones;
 import com.urbanmove.datamarts.bookings.domain.model.ReservationStatus;
+import com.urbanmove.datamarts.bookings.domain.rules.ReservationRules;
 import com.urbanmove.datamarts.bookings.ports.out.BookingStore;
 import com.urbanmove.datamarts.shared.adapters.out.DynamoDbItem;
 import com.urbanmove.datamarts.shared.adapters.out.DynamoDbItemWriter;
@@ -23,16 +25,17 @@ public record DynamoDbBookingStore(DynamoDbItemWriter reservations, DynamoDbItem
   }
 
   private static DynamoDbItem toItem(Reservation reservation) {
+    ReservationMilestones milestones = reservation.milestones();
     return new DynamoDbItem()
         .text("reservationId", reservation.reservationId())
         .text("userId", reservation.userId())
         .text("vehicleId", reservation.vehicleId())
         .text("zoneId", reservation.zoneId())
-        .text("status", reservation.status().label())
+        .text("status", ReservationRules.status(milestones).label())
         .text("reservedAt", reservation.reservedAt())
         .text("expiresAt", reservation.expiresAt())
-        .optionalText("confirmedAt", reservation.milestones().confirmedAt())
-        .optionalText("endedAt", reservation.milestones().endedAt())
+        .optionalText("confirmedAt", milestones.confirmedAt())
+        .optionalText("endedAt", ReservationRules.endedAt(milestones))
         .optionalText("cancelReason", reservation.cancelReason());
   }
 

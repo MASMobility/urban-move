@@ -4,8 +4,10 @@ locals {
 
   bus_consumers = {
     for name, f in local.own_functions : name => f
-    if f.trigger.type == "sqs" && !startswith(name, local.mart_builder_prefix)
+    if f.trigger.type == "sqs" && !startswith(name, local.mart_builder_prefix) && !can(f.trigger.route)
   }
+
+  api_consumers = { for name, f in local.own_functions : name => f if can(f.trigger.route) }
 
   object_consumers = { for name, f in local.own_functions : name => f if f.trigger.type == "s3" }
   scheduled        = { for name, f in local.own_functions : name => f if f.trigger.type == "schedule" }
@@ -29,6 +31,36 @@ module "bus_consumer" {
   log_retention_days          = var.log_retention_days
   alarm_actions               = [var.context.alarms_topic_arn]
   tags                        = var.tags
+}
+
+module "api_consumer" {
+  source   = "../queue_consumer"
+  for_each = local.api_consumers
+
+  function                    = local.functions[each.key]
+  queue_name                  = "${var.context.name_prefix}-${each.value.trigger.queue}"
+  message_retention_days      = try(each.value.trigger.retentionDays, null)
+  batch_size                  = try(each.value.trigger.batchSize, local.default_batch_size)
+  max_batching_window_seconds = try(each.value.trigger.batchWindowSeconds, 0)
+  maximum_concurrency         = try(each.value.trigger.maxConcurrency, null)
+  role_arn                    = var.context.execution_role_arn
+  log_retention_days          = var.log_retention_days
+  alarm_actions               = [var.context.alarms_topic_arn]
+  tags                        = var.tags
+}
+
+module "queue_route" {
+  source   = "../queue_route"
+  for_each = var.context.device_authorizer_id == null ? {} : local.api_consumers
+
+  name          = "${var.context.name_prefix}-${each.value.trigger.queue}"
+  api_id        = var.context.api_id
+  route_key     = each.value.trigger.route
+  authorizer_id = var.context.device_authorizer_id
+  queue_url     = module.api_consumer[each.key].queue_url
+  queue_arn     = module.api_consumer[each.key].queue_arn
+  role_arn      = var.context.execution_role_arn
+  tags          = var.tags
 }
 
 module "object_consumer" {

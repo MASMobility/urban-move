@@ -6,13 +6,15 @@ variable "folder" {
 variable "context" {
   description = "What infra-core shares with every component: the outputs of modules/shared_context."
   type = object({
-    account_id         = string
-    name_prefix        = string
-    execution_role_arn = string
-    event_bus_name     = string
-    event_bus_arn      = string
-    alarms_topic_arn   = string
-    packages_bucket    = string
+    account_id           = string
+    name_prefix          = string
+    execution_role_arn   = string
+    event_bus_name       = string
+    event_bus_arn        = string
+    alarms_topic_arn     = string
+    packages_bucket      = string
+    api_id               = optional(string)
+    device_authorizer_id = optional(string)
   })
 }
 

@@ -1,7 +1,7 @@
 # services
 
 One folder, one Maven module and one jar per microservice (`reservations/`, `rides/`...). A microservice is a group of
-Lambdas, one per handler, that share the same code. None is written yet: the design of the 15 services is in
+Lambdas, one per handler, that share the same code. `telemetry` is the first one with code. The design of the 15 services is in
 [functions.json](../functions.json), and their routes and events are in the tables of the [backend README](../README.md).
 
 Each service follows the hexagonal packages of that README, with its handlers in `adapters/in`:

@@ -26,6 +26,10 @@ public final class BookingCounter {
         .collect(
             groupingBy(
                 reservation -> new ZoneDay(reservation.day(), reservation.zoneId()),
-                groupingBy(Reservation::status, counting())));
+                groupingBy(BookingCounter::statusOf, counting())));
+  }
+
+  private static ReservationStatus statusOf(Reservation reservation) {
+    return ReservationRules.status(reservation.milestones());
   }
 }

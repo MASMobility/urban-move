@@ -48,8 +48,7 @@ indexes do not see them.
 
 Why no other service has a table (ADR-0003):
 
-- **Telemetry** judges each reading on its own, with the previous value and the open ride. Where it keeps them is decided with Kinesis.
-  Readings go to Kinesis and Firehose (`raw/telemetry`), never to a table or the bus.
+- **Telemetry** publishes each reading as an event, and one reading is enough to know that a battery is low ([ADR-0010](adr/0010-use-sqs-instead-of-kinesis-for-telemetry.md)).
 - **Acquisitions** derives `vehicleId` and `eventId` from the serial number, so retries are harmless.
 - **Zones** publishes edits as events; the Zones mart follows when the lake does.
 - **Identity, Profiles, Notifications** keep credentials, personal data and push endpoints in Cognito.
@@ -65,21 +64,23 @@ audit and rebuilding marts. The view `DataLake` of [architecture](architecture/R
 
 | Zone | Written by | Content |
 | --- | --- | --- |
-| `raw/events/`, `raw/telemetry/` | `ingest-events` (bus events), Firehose (telemetry) | every event as received, JSON, by day of arrival and event type. Nothing is changed or deleted. |
+| `raw/events/` | `ingest-events` | every event as received, JSON, by day of arrival and event type. Nothing is changed or deleted. |
 | `trusted/events/` | `validate-events` | events that respect `documents/contracts/events.schema.json`, with the same columns for every type, by the UTC day they happened and event type. May hold an event more than once. |
 | `rejected/events/` | `validate-events` | events that break their contract or are dated after they arrived, with the list of what is wrong |
-| `curated/events/` | `curate-events` | Parquet, each event once, in `day=<UTC day it happened>/run=<version>/domain=<topic>/`. The catalog shows one version of each day ([ADR-0009](adr/0009-use-athena-instead-of-glue-jobs.md), "The folders of `curated/`"). |
+| `curated/events/` | `curate-events` | Parquet, each event once except the readings, in `day=<UTC day it happened>/run=<version>/domain=<topic>/`. The catalog shows one version of each day ([ADR-0009](adr/0009-use-athena-instead-of-glue-jobs.md), "The folders of `curated/`"). |
+| `curated/telemetry/` | `curate-telemetry` | Parquet, each reading (`TelemetryReported`) once, in `day=<UTC day it was taken>/run=<version>/`. Rebuilt once an hour. |
 | `curated/profiles/` | `build-profiles` (planned) | profiles snapshot (restricted, own prefix and KMS key) |
 
-Two tables of the Glue catalog make them queryable from Athena. Their columns are in
-`applications/backend/data-lake/infra/modules/data_lake/main.tf`:
+Three tables of the Glue catalog make them queryable from Athena. Their columns are in
+`main.tf` and `telemetry.tf` of `applications/backend/data-lake/infra/modules/data_lake/`:
 
 | Table | What it is for |
 | --- | --- |
-| `trusted_events` | Checking one event or a doubt about the data. It is JSON and may have duplicates, so nothing is built on it except `curated_events`. |
-| `curated_events` | Everything else. The fields that marts filter or group by are columns (`user_id`, `vehicle_id`, `ride_id`, `from_zone_id`...), the whole content is in `data` as JSON text, and `event_domain` separates `users`, `fleet`, `reservations`, `rides`, `maintenance`, `operations`, `demand` and `zones`. |
+| `trusted_events` | Checking one event or a doubt about the data. It is JSON and may have duplicates, so nothing is built on it except the other two tables. |
+| `curated_events` | Everything else about business events. The fields that marts filter or group by are columns (`user_id`, `vehicle_id`, `ride_id`, `from_zone_id`...), the whole content is in `data` as JSON text, and `event_domain` separates `users`, `fleet`, `reservations`, `rides`, `maintenance`, `operations`, `demand` and `zones`. |
+| `curated_telemetry` | The readings of the vehicles: `event_id`, `vehicle_id`, `recorded_at`, `latitude`, `longitude`, `battery_level`, `speed_kmh`, `odometer_km` and `fault_codes`. |
 
-**Always filter by `day`.** It is a partition of both tables: without it, Athena reads the whole history, and the
+**Always filter by `day`.** It is a partition of every table: without it, Athena reads the whole history, and the
 workgroup stops the query at 1 GB. How events reach each zone, how often and why is in
 [ADR-0009](adr/0009-use-athena-instead-of-glue-jobs.md).
 

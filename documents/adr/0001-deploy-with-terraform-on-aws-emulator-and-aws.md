@@ -81,7 +81,7 @@ and in the name of the state bucket.
   no shared environment that everyone sees. A shared one (for example a stable demo) changes this ADR.
 - **Bad:** two people cannot deploy the same environment to one account, because the names would clash.
 - **Risks and how they are watched:** AWS Emulator may not cover a service yet. Each one the design uses
-  (EventBridge Pipes, Scheduler, Kinesis, Firehose, Athena, Cognito, Aurora, Neptune) is checked on it before its Terraform module
+  (EventBridge Pipes, Scheduler, Athena, Cognito, Aurora, Neptune) is checked on it before its Terraform module
   is written. It creates Java Lambdas but does not run them, so Java is covered by unit tests and by `LakePipelineIT`,
   and needs one check on AWS. Academy cannot create IAM roles, so every function uses `LabRole` there.
 

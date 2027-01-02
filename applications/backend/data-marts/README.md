@@ -10,7 +10,7 @@ Emulator, and none has run on AWS. The Users mart waits for Cognito.
 ```
 data-marts/
 ├── architecture/
-│   ├── shared/                   # what the builders share: reading the lake, writing DynamoDB, rebuilding Parquet
+│   ├── shared/                   # what the builders share: reading the lake, writing DynamoDB, replacing the tables of orders
 │   └── build-<mart>-mart/        # one Maven module and one jar per mart
 ├── infra/                        # the databases and the Lambdas, with their own Terraform state
 │   └── modules/                  # private_network, aurora_serverless, neptune_serverless, orders_bucket
@@ -284,7 +284,7 @@ These facts are in the lake but in no mart. They are left out for now:
 | Missing | What it would give | Where it would go |
 | --- | --- | --- |
 | The exact reason of a retirement (`stolen`, `sold`, `end_of_life`, `irreparable`) | The exact number of stolen vehicles. Without it, the one that nobody reported as missing is not counted | Fleet |
-| Battery warnings and anomalies | Predicting breakdowns; kilometres and battery level also wait for the telemetry | Maintenance |
+| Battery warnings and anomalies | Predicting breakdowns; kilometres and battery level are in `curated_telemetry`, and no mart reads them yet | Maintenance |
 
 A prediction also needs weeks of history with realistic patterns, so the simulated data must have them: rush hours, weekends and zones that
 behave differently.
@@ -336,12 +336,18 @@ orders gets no permission on the events. The account id is in the name because b
 - **One Lambda per mart.** If one fails, the others finish.
 - **The rules of a vehicle are in Java, not in SQL.** The state depends on the order of the events, so `build-fleet-mart` replays them one by
   one, starting from the last day already stored. The same replay writes the end of each day and every change.
+- **The rules of an order are in Java too.** Athena only collects what happened to each order; `MaintenanceOrderRules` and
+  `RelocationOrderRules` decide its status, when it closed and its minutes. They are tested without Athena, and stay the same if we ever
+  replace it. The cost: every order passes through the Lambda on each rebuild, which is fine for thousands of orders, not for millions.
+- **The orders are written in two steps.** Java saves them as JSON (`maintenance_orders_json`, `relocation_orders_json`) and Athena copies
+  them to Parquet. Java would need a library of about 30 MB to write Parquet, and the extra query takes seconds in a mart that is minutes
+  behind. Nobody should query the JSON tables. The incidents have no rules, so Athena writes them in one step.
 - **The builder creates the SQL tables, Terraform does not.** Terraform creates the Aurora cluster and an empty database;
   `fleet-schema.sql` creates the tables the first time.
 - **Only Zones compares versions.** The other marts are calculated again from all the events of a day. A zone keeps what an old event said
   and changes only the fields of the new one, so an older event must not win.
 - **A deleted zone keeps its item without `kind`.** It leaves the index `by-kind`, and an older event cannot bring it back.
-- **The Parquet marts never show half a rebuild.** Each one writes a new folder and then moves the only partition of its table
+- **The marts of orders never show half a rebuild.** Each one writes a new folder and then moves the only partition of its table
   (`snapshot = 'latest'`) to it. The old folder is deleted by the first rebuild after an hour, when no query can still be reading it.
 - **Vehicle types come from the purchase**, wherever it is in the history, so `demand.sql` is the only daily query that does not
   limit that part by day. It reads three columns.
@@ -371,6 +377,6 @@ aws lambda invoke --function-name urbanmove-dev-curate-events:live \
 - **Reading Rides together with other marts.** A function that uses Neptune runs in its private network, whose only way out is Athena, so it
   cannot reach DynamoDB or Aurora. `relocation-orders-find-hotspots`, `analytics-get-kpis` and three more need it: open those ways out
   (VPC endpoints), or let one small function read Neptune for the others.
-- **Position, kilometres and battery level of each vehicle**, with the telemetry: they do not reach the lake yet.
+- **Position, kilometres and battery level of each vehicle**: they are in `curated_telemetry`, and no mart reads them yet.
 - **Read-only users in Aurora** for the services that will read Fleet. Today only its builder connects, as the owner.
 - **`api.json`** names the old marts in `x-reads-marts`.

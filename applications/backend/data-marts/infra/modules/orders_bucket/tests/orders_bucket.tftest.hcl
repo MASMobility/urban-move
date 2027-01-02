@@ -27,8 +27,8 @@ run "each_table_has_one_partition_and_its_own_folder" {
   command = apply
 
   assert {
-    condition     = toset(keys(aws_glue_catalog_table.this)) == toset(["maintenance_orders", "incidents", "relocation_orders"])
-    error_message = "The three tables of the orders."
+    condition     = toset(keys(aws_glue_catalog_table.this)) == toset(["maintenance_orders", "maintenance_orders_json", "incidents", "relocation_orders", "relocation_orders_json"])
+    error_message = "The three tables of the orders, and the JSON that two of them are made from."
   }
 
   assert {
@@ -39,6 +39,25 @@ run "each_table_has_one_partition_and_its_own_folder" {
   assert {
     condition     = output.catalog_arns[2] == "arn:aws:glue:us-east-1:000000000000:table/urbanmove_dev_orders/*"
     error_message = "The permissions must cover the tables of this database only."
+  }
+}
+
+run "the_json_of_the_orders_has_the_same_columns_in_another_folder" {
+  command = apply
+
+  assert {
+    condition     = { for name, table in aws_glue_catalog_table.this : name => table.parameters["classification"] if table.parameters["classification"] == "json" } == { maintenance_orders_json = "json", relocation_orders_json = "json" }
+    error_message = "Java writes those two tables as JSON; Athena writes the rest as Parquet."
+  }
+
+  assert {
+    condition     = aws_glue_catalog_table.this["maintenance_orders_json"].storage_descriptor[0].columns == aws_glue_catalog_table.this["maintenance_orders"].storage_descriptor[0].columns
+    error_message = "The conversion copies the columns as they are."
+  }
+
+  assert {
+    condition     = endswith(aws_glue_catalog_table.this["maintenance_orders_json"].storage_descriptor[0].location, "/maintenance/maintenance_orders_json/")
+    error_message = "The JSON must not be among the files of the Parquet table."
   }
 }
 

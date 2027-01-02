@@ -74,7 +74,7 @@ mock_provider "aws" {
 
   mock_data "aws_ssm_parameter" {
     defaults = {
-      insecure_value = "{\"bucket_name\":\"lake\",\"bucket_arn\":\"arn:aws:s3:::lake\",\"database_name\":\"urbanmove_dev_lake\",\"workgroup_name\":\"urbanmove-dev-lake\",\"workgroup_arn\":\"arn:aws:athena:us-east-1:000000000000:workgroup/urbanmove-dev-lake\",\"catalog_arns\":[\"arn:aws:glue:us-east-1:000000000000:catalog\"],\"default_database_arns\":[\"arn:aws:glue:us-east-1:000000000000:database/default\"],\"athena_results_prefix\":\"athena-results/\",\"name_prefix\":\"urbanmove-dev\",\"execution_role_arn\":null,\"event_bus_name\":\"bus\",\"event_bus_arn\":\"arn:aws:events:us-east-1:000000000000:event-bus/bus\",\"alarms_topic_arn\":\"arn:aws:sns:us-east-1:000000000000:alarms\",\"packages_bucket\":\"packages\"}"
+      insecure_value = "{\"bucket_name\":\"lake\",\"bucket_arn\":\"arn:aws:s3:::lake\",\"database_name\":\"urbanmove_dev_lake\",\"workgroup_name\":\"urbanmove-dev-lake\",\"workgroup_arn\":\"arn:aws:athena:us-east-1:000000000000:workgroup/urbanmove-dev-lake\",\"catalog_arns\":[\"arn:aws:glue:us-east-1:000000000000:catalog\"],\"default_database_arns\":[\"arn:aws:glue:us-east-1:000000000000:database/default\"],\"athena_results_prefix\":\"athena-results/\",\"api_id\":\"api\",\"device_authorizer_id\":\"device-key\",\"name_prefix\":\"urbanmove-dev\",\"execution_role_arn\":null,\"event_bus_name\":\"bus\",\"event_bus_arn\":\"arn:aws:events:us-east-1:000000000000:event-bus/bus\",\"alarms_topic_arn\":\"arn:aws:sns:us-east-1:000000000000:alarms\",\"packages_bucket\":\"packages\"}"
     }
   }
 

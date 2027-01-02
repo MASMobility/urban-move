@@ -32,7 +32,7 @@ const BATCH_KEYS = ['batchSize', 'batchWindowSeconds', 'maxConcurrency']
 const TRIGGER_KEYS = {
   http: ['type', 'method', 'path'],
   authorizer: ['type'],
-  sqs: ['type', 'queue', ...BATCH_KEYS],
+  sqs: ['type', 'queue', 'route', 'retentionDays', ...BATCH_KEYS],
   eventbridge: ['type'],
   schedule: ['type', 'expression'],
   scheduler: ['type'],
@@ -51,6 +51,7 @@ const EVENT = /^[A-Z][A-Za-z0-9]+$/
 const HANDLER = /^([a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)*)\.([A-Z][A-Za-z0-9_]*)::([a-zA-Z_][A-Za-z0-9_]*)$/
 const ENTRY = /^(services\/[a-z0-9-]+\/architecture|(?:data-lake|data-marts)\/architecture\/[a-z0-9-]+)\/src\/main\/java\/(.+)\/([A-Z][A-Za-z0-9_]*)\.java$/
 const SCHEDULE = /^(rate\(\d+ (minute|minutes|hour|hours|day|days)\)|cron\(.+\))$/
+const ROUTE = /^(GET|POST|PUT|PATCH|DELETE) \/[A-Za-z0-9\-_/{}.]*$/
 const PREFIX = /^([a-z0-9-]+\/)+$/
 const SERVICES = 'services'
 const CODE = 'architecture'
@@ -80,6 +81,10 @@ export function validate(registry, { backendDir, handlerFiles = [] }) {
   registry.functions.forEach((fn, index) => {
     const label = isObject(fn) && typeof fn.name === 'string' ? fn.name : `#${index}`
     const bad = (message) => errors.push(`${label}: ${message}`)
+    const claimRoute = (route) => {
+      if (routes.has(route)) bad(`the route ${route} is already served by ${routes.get(route)}.`)
+      else routes.set(route, label)
+    }
     if (!isObject(fn)) return bad('every function must be an object.')
 
     for (const key of Object.keys(fn)) {
@@ -139,10 +144,9 @@ export function validate(registry, { backendDir, handlerFiles = [] }) {
       }
       validateTrigger(trigger, bad)
       if (trigger.type === 'http' && METHODS.includes(trigger.method) && typeof trigger.path === 'string') {
-        const route = `${trigger.method} ${trigger.path}`
-        if (routes.has(route)) bad(`the route ${route} is already served by ${routes.get(route)}.`)
-        else routes.set(route, label)
+        claimRoute(`${trigger.method} ${trigger.path}`)
       }
+      if (trigger.type === 'sqs' && trigger.route !== undefined) claimRoute(trigger.route)
     }
 
     // Authorization: HTTP only
@@ -160,7 +164,8 @@ export function validate(registry, { backendDir, handlerFiles = [] }) {
     }
 
     // Events
-    const eventDriven = ['sqs', 'eventbridge', 'kinesis'].includes(trigger?.type)
+    // A queue with a "route" is filled by API Gateway, not by the bus.
+    const eventDriven = ['sqs', 'eventbridge', 'kinesis'].includes(trigger?.type) && trigger.route === undefined
     for (const key of ['publishes', 'consumes']) {
       if (fn[key] === undefined) continue
       if (!isStringArray(fn[key]) || fn[key].some((e) => !EVENT.test(e))) bad(`"${key}" must be a list of PascalCase event names.`)
@@ -169,7 +174,7 @@ export function validate(registry, { backendDir, handlerFiles = [] }) {
       bad(`a ${trigger.type} trigger needs "consumes" with the events it handles.`)
     }
     if (!eventDriven && fn.consumes !== undefined && trigger) {
-      bad('"consumes" only applies to sqs, eventbridge or kinesis triggers.')
+      bad('"consumes" only applies to eventbridge, kinesis or sqs triggers, and not to a queue with a "route".')
     }
     if (Array.isArray(fn.publishes)) fn.publishes.forEach((e) => published.add(e))
 
@@ -215,6 +220,8 @@ function validateTrigger(trigger, bad) {
       break
     case 'sqs':
       if (typeof trigger.queue !== 'string' || !KEBAB.test(trigger.queue)) bad('"trigger.queue" must be kebab-case.')
+      if (trigger.route !== undefined && (typeof trigger.route !== 'string' || !ROUTE.test(trigger.route))) bad('"trigger.route" must be a method and a path (POST /telemetry/readings).')
+      optionalInt(trigger, 'retentionDays', 1, 14, bad)
       validateBatch(trigger, bad)
       break
     case 'schedule':
@@ -272,7 +279,7 @@ const table = (header, rows) =>
 function describeTrigger(t) {
   switch (t.type) {
     case 'authorizer': return 'API Gateway authorizer'
-    case 'sqs': return `SQS ${code(t.queue)}`
+    case 'sqs': return `SQS ${code(t.queue)}${t.route ? `, filled by ${code(t.route)}` : ''}`
     case 'eventbridge': return 'EventBridge'
     case 'schedule': return `Scheduled ${code(t.expression)}`
     case 'scheduler': return 'EventBridge Scheduler (one schedule per item)'

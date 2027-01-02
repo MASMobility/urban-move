@@ -28,7 +28,7 @@ The answer depends on volume. These are our estimates, at 5 events per ride and 
 | Canary Islands, very busy day (the size we design for) | 20,000 | 100,000 | 0.1 GB |
 | Medium-sized company in Spain, very busy day | 100,000 | 500,000 | 0.5 GB |
 
-Vehicle telemetry is not included: Firehose writes it to `raw/telemetry` without passing through the bus.
+The readings of the vehicles are events too, and `ingest` and `validate` treat them as the others. They are ten times more, so another Lambda curates them, once an hour ([ADR-0010](0010-use-sqs-instead-of-kinesis-for-telemetry.md)).
 
 ## Alternatives
 
@@ -98,7 +98,7 @@ bus -> SQS -> ingest -> raw/ -> SQS -> validate -> trusted/ -> curate (every 5 m
 | Decision | Why |
 | --- | --- |
 | S3 notifies a queue, not the Lambda directly. | Retries, a DLQ and an alarm, as in the rest of the system; a burst of files waits in the queue. |
-| Bus events live in `raw/events/`, apart from `raw/telemetry/`. | The notification is limited to that folder, so telemetry files never start this function. |
+| Bus events live in `raw/events/`. | The notification is limited to that folder, so the files that `validate-events` writes never start it again. |
 | Events are checked against `documents/contracts/events.schema.json`, packaged in the jar. | One contract, not a copy of its rules in Java. Changing it and deploying again is enough. |
 | An invalid event goes to `rejected/` with the list of what is wrong, and a warning in the log. | It is neither lost nor mixed with good data. Retrying would not fix it, so it does not go to the DLQ. |
 | An event dated more than 5 minutes after it reached the bus is rejected too. | The contract cannot compare two dates, and no automatic rebuild would ever look at that day. Comparing with its arrival, not with the current time, gives the same answer when a file is validated again. |
@@ -193,7 +193,7 @@ Prices: [Athena](https://aws.amazon.com/athena/pricing/), [Glue](https://aws.ama
 - `applications/backend/data-lake/architecture/`: one independent Lambda per step, each with its own jar (`ingest-events`, `validate-events`,
   `curate-events`), and `shared` for what they have in common. They are not a microservice: they have no API and nobody
   asks them for data, they run when there is something to process. The SQL is in
-  `curate-events/src/main/resources/curate-day.sql`.
+  `curate-events/src/main/resources/curate-events.sql`.
 - `applications/backend/functions.json`: `ingest-events`, `validate-events` and `curate-events`, with their
   triggers, group sizes and permissions per folder.
 - `applications/backend/data-lake/infra/modules/data_lake`: bucket, catalog tables and Athena workgroup.

@@ -6,7 +6,7 @@ import com.urbanmove.shared.adapters.out.AthenaQueryRunner;
 import java.time.Instant;
 
 public record AthenaMartTableWriter(
-    AthenaQueryRunner queries, String lakeDatabase, MartTableAddress address)
+    AthenaQueryRunner queries, String sourceDatabase, MartTableAddress address)
     implements MartTableWriter {
 
   private static final LakeQuery UNLOAD = LakeQuery.fromResource("/unload-mart-table.sql");
@@ -16,7 +16,7 @@ public record AthenaMartTableWriter(
     queries.runToCompletion(
         UNLOAD
             .with("select", LakeQuery.fromResource("/%s.sql".formatted(table.name())).template())
-            .with("database", lakeDatabase)
+            .with("database", sourceDatabase)
             .with("destination", address.of(table, run))
             .template());
   }

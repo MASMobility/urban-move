@@ -6,8 +6,7 @@ import java.util.Locale;
 public enum LakeZone {
   RAW,
   TRUSTED,
-  REJECTED,
-  CURATED;
+  REJECTED;
 
   static LakeZone named(String name) {
     return valueOf(name.toUpperCase(Locale.ROOT));

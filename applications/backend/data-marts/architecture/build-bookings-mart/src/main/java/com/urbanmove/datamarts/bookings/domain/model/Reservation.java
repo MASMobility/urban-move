@@ -18,8 +18,4 @@ public record Reservation(
   public LocalDate day() {
     return LocalDate.ofInstant(reservedAt, ZoneOffset.UTC);
   }
-
-  public ReservationStatus status() {
-    return milestones.status();
-  }
 }

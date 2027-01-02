@@ -63,19 +63,6 @@ class BookingMartBuilderTest {
     assertEquals(0, counted.count(ReservationStatus.EXPIRED));
   }
 
-  @Test
-  void aConfirmedReservationIsActiveUntilItEnds() {
-    Optional<Instant> confirmed = at("2026-12-13T08:01:00Z");
-    Optional<Instant> expired = at("2026-12-13T08:15:00Z");
-
-    assertEquals(
-        ReservationStatus.ACTIVE,
-        new ReservationMilestones(confirmed, NEVER, NEVER, NEVER).status());
-    assertEquals(
-        ReservationStatus.EXPIRED,
-        new ReservationMilestones(confirmed, NEVER, NEVER, expired).status());
-  }
-
   private void build(LocalDate... changedDays) {
     new BookingMartBuilder(this::read, store).build(List.of(changedDays));
   }

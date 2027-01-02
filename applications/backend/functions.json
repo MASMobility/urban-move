@@ -1,5 +1,5 @@
 {
-  "$comment": "One Lambda per handler. Derived from documents/contracts/api.json (HTTP routes: x-roles, x-reads-marts, x-emits-events) and documents/contracts/events.json (consumers), as designed in the architecture repository. POST /telemetry/readings is not here: it is an HTTP API -> Kinesis PutRecord integration (ADR-0005). This list is consumed by packaging, Terraform and the tables of applications/backend/README.md. Validate it with `node .claude/skills/functions-registry/scripts/functions.mjs check`. `status: planned` = designed but without a handler yet.",
+  "$comment": "One Lambda per handler. Derived from documents/contracts/api.json (HTTP routes: x-roles, x-reads-marts, x-emits-events) and documents/contracts/events.json (consumers), as designed in the architecture repository. API Gateway puts POST /telemetry/readings in the queue of telemetry-report-readings (ADR-0010). This list is consumed by packaging, Terraform and the tables of applications/backend/README.md. Validate it with `node .claude/skills/functions-registry/scripts/functions.mjs check`. `status: planned` = designed but without a handler yet.",
   "functions": [
     {
       "name": "identity-register-user",
@@ -710,6 +710,27 @@
           "access": "read"
         }
       ]
+    },
+    {
+      "name": "telemetry-report-readings",
+      "service": "telemetry",
+      "description": "Publishes each reading that vehicles send as TelemetryReported, and VehicleBatteryLow when its battery is below 20 %.",
+      "entry": "services/telemetry/architecture/src/main/java/com/urbanmove/telemetry/adapters/in/ReportReadingsHandler.java",
+      "handler": "com.urbanmove.telemetry.adapters.in.ReportReadingsHandler::handleRequest",
+      "trigger": {
+        "type": "sqs",
+        "queue": "telemetry-readings",
+        "route": "POST /telemetry/readings",
+        "retentionDays": 1,
+        "batchSize": 100,
+        "batchWindowSeconds": 5,
+        "maxConcurrency": 5
+      },
+      "publishes": [
+        "TelemetryReported",
+        "VehicleBatteryLow"
+      ],
+      "timeoutSeconds": 30
     },
     {
       "name": "telemetry-get-vehicle-telemetry",
@@ -1957,12 +1978,12 @@
       "name": "telemetry-apply-rules",
       "service": "telemetry",
       "status": "planned",
-      "description": "Judges each reading against the previous one and the open ride; emits VehicleBatteryLow or VehicleAnomalyDetected.",
+      "description": "Judges each reading against the previous one and the open ride; emits VehicleAnomalyDetected.",
       "entry": "services/telemetry/architecture/src/main/java/com/urbanmove/telemetry/adapters/in/ApplyTelemetryRulesHandler.java",
       "handler": "com.urbanmove.telemetry.adapters.in.ApplyTelemetryRulesHandler::handleRequest",
       "trigger": {
-        "type": "kinesis",
-        "stream": "telemetry"
+        "type": "sqs",
+        "queue": "telemetry-rules-events"
       },
       "uses": [
         {
@@ -1985,7 +2006,6 @@
         "TelemetryReported"
       ],
       "publishes": [
-        "VehicleBatteryLow",
         "VehicleAnomalyDetected"
       ]
     },
@@ -2288,6 +2308,7 @@
         "VehiclePurchased",
         "VehicleRetired",
         "VehicleStatusChanged",
+        "TelemetryReported",
         "VehicleBatteryLow",
         "VehicleAnomalyDetected",
         "VehicleReserved",
@@ -2404,6 +2425,36 @@
           "kind": "lambda",
           "name": "build-relocation-mart",
           "access": "write"
+        }
+      ],
+      "timeoutSeconds": 600
+    },
+    {
+      "name": "curate-telemetry",
+      "description": "Rebuilds, among the last 7 days, the ones with new readings in curated/ as Parquet with Athena, once an hour; it can also rebuild a window of days.",
+      "entry": "data-lake/architecture/curate-telemetry/src/main/java/com/urbanmove/datalake/curatetelemetry/adapters/in/CurateTelemetryHandler.java",
+      "handler": "com.urbanmove.datalake.curatetelemetry.adapters.in.CurateTelemetryHandler::handleRequest",
+      "trigger": {
+        "type": "schedule",
+        "expression": "rate(1 hour)"
+      },
+      "uses": [
+        {
+          "kind": "s3",
+          "name": "datalake",
+          "prefix": "trusted/events/",
+          "access": "read"
+        },
+        {
+          "kind": "s3",
+          "name": "datalake",
+          "prefix": "curated/telemetry/",
+          "access": "readwrite"
+        },
+        {
+          "kind": "athena",
+          "name": "curated-telemetry",
+          "access": "readwrite"
         }
       ],
       "timeoutSeconds": 600
@@ -2621,27 +2672,6 @@
         }
       ],
       "timeoutSeconds": 300
-    },
-    {
-      "name": "build-telemetry",
-      "status": "planned",
-      "description": "Keeps the latest location, battery and odometer of each vehicle in the Fleet mart.",
-      "entry": "data-marts/architecture/build-telemetry/src/main/java/com/urbanmove/datamarts/telemetry/adapters/in/BuildFleetMartFromTelemetryHandler.java",
-      "handler": "com.urbanmove.datamarts.telemetry.adapters.in.BuildFleetMartFromTelemetryHandler::handleRequest",
-      "trigger": {
-        "type": "kinesis",
-        "stream": "telemetry"
-      },
-      "uses": [
-        {
-          "kind": "dynamodb",
-          "name": "fleet-mart",
-          "access": "readwrite"
-        }
-      ],
-      "consumes": [
-        "TelemetryReported"
-      ]
     },
     {
       "name": "build-profiles",

@@ -105,10 +105,18 @@ run "the_tables_have_the_columns_that_the_code_writes" {
 
   assert {
     condition = toset(concat(keys(local.curated_columns), ["domain"])) == toset([
-      for line in split("\n", regex("(?s)\\n  SELECT\\n(.*?)\\n  FROM copies", replace(file("../../../architecture/curate-events/src/main/resources/curate-day.sql"), "\r", ""))[0]) :
+      for line in split("\n", regex("(?s)\\n  SELECT\\n(.*?)\\n  FROM copies", replace(file("../../../architecture/curate-events/src/main/resources/curate-events.sql"), "\r", ""))[0]) :
       regex("([a-z_]+),?$", line)[0] if can(regex("^    ([a-z_]+|.* AS [a-z_]+),?$", line))
     ])
-    error_message = "The columns of curated_events must be the ones that curate-day.sql selects, plus domain, which only names the folder."
+    error_message = "The columns of curated_events must be the ones that curate-events.sql selects, plus domain, which only names the folder."
+  }
+
+  assert {
+    condition = toset(keys(local.curated_telemetry_columns)) == toset([
+      for line in split("\n", regex("(?s)\\n  SELECT\\n(.*?)\\n  FROM copies", replace(file("../../../architecture/curate-telemetry/src/main/resources/curate-telemetry.sql"), "\r", ""))[0]) :
+      regex("([a-z_]+),?$", line)[0]
+    ])
+    error_message = "The columns of curated_telemetry must be the ones that curate-telemetry.sql selects."
   }
 }
 

@@ -3,7 +3,30 @@ locals {
 
   catalog_arn = replace(aws_glue_catalog_database.this.arn, "database/${var.database_name}", "catalog")
 
-  tables = {
+  formats = {
+    json = {
+      input_format  = "org.apache.hadoop.mapred.TextInputFormat"
+      output_format = "org.apache.hadoop.hive.ql.io.HiveIgnoreKeyTextOutputFormat"
+      serialization = "org.openx.data.jsonserde.JsonSerDe"
+    }
+    parquet = {
+      input_format  = "org.apache.hadoop.hive.ql.io.parquet.MapredParquetInputFormat"
+      output_format = "org.apache.hadoop.hive.ql.io.parquet.MapredParquetOutputFormat"
+      serialization = "org.apache.hadoop.hive.ql.io.parquet.serde.ParquetHiveSerDe"
+    }
+  }
+
+  tables = merge(
+    { for name, table in local.mart_tables : name => merge(table, { format = "parquet" }) },
+    { for name in ["maintenance_orders", "relocation_orders"] : "${name}_json" => {
+      folder      = replace(local.mart_tables[name].folder, name, "${name}_json")
+      description = "Not to be queried: the rows of ${name} before Athena converts them to Parquet."
+      columns     = local.mart_tables[name].columns
+      format      = "json"
+    } },
+  )
+
+  mart_tables = {
     maintenance_orders = {
       folder      = "maintenance/maintenance_orders/"
       description = "One row per maintenance order: when it was opened, started, ready and closed."
@@ -144,7 +167,7 @@ resource "aws_glue_catalog_table" "this" {
   table_type    = "EXTERNAL_TABLE"
 
   parameters = {
-    "classification" = "parquet"
+    "classification" = each.value.format
   }
 
   partition_keys {
@@ -154,11 +177,11 @@ resource "aws_glue_catalog_table" "this" {
 
   storage_descriptor {
     location      = "s3://${aws_s3_bucket.this.id}/${each.value.folder}"
-    input_format  = "org.apache.hadoop.hive.ql.io.parquet.MapredParquetInputFormat"
-    output_format = "org.apache.hadoop.hive.ql.io.parquet.MapredParquetOutputFormat"
+    input_format  = local.formats[each.value.format].input_format
+    output_format = local.formats[each.value.format].output_format
 
     ser_de_info {
-      serialization_library = "org.apache.hadoop.hive.ql.io.parquet.serde.ParquetHiveSerDe"
+      serialization_library = local.formats[each.value.format].serialization
     }
 
     dynamic "columns" {

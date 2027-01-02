@@ -23,6 +23,7 @@ How to write here (so merges do not clash):
 - 2026-12-27 (Alejandra): `backend/`, `frontend/`, `db/` and `infrastructure/` moved into `applications/` (`infrastructure/` is now `applications/infra-core/`), `backend/` is split into `services/`, `data-lake/`, `data-marts/` and `shared/`, and the data lake Lambdas have a hexagonal structure. Unit and Terraform tests pass; `LakePipelineIT` has not run again since.
 - 2026-12-30 (Alejandra): seven data marts are implemented in `applications/backend/data-marts/` (fleet, bookings, demand, zones, rides, maintenance, relocation), one Lambda each, with their Terraform. Unit and Terraform tests pass, and `MartBuildersIT` and `LakePipelineIT` pass on AWS Emulator. Not deployed on AWS or Academy. The Users mart waits for Cognito.
 
+- 2026-12-31 (Alejandra): telemetry is implemented (TF-09, ADR-0010): `telemetry-report-readings`, the first Java microservice, publishes `TelemetryReported` and `VehicleBatteryLow`, and `curate-telemetry` keeps the readings in `curated_telemetry`. The API route to its queue is created only when `telemetry-authorize-device` exists, so vehicles cannot send yet.
 
 ## Decisions (and why)
 - 2026-12-08 (Marcial): OpenCode removed (the whole team uses Claude Pro): `opencode.jsonc` and `.opencode/` deleted, each SDD agent prompt now lives in its `.claude/agents/*.md`; earlier OpenCode lines and `scripts/check_harness.py` are gone.
@@ -62,6 +63,8 @@ How to write here (so merges do not clash):
 - 2026-12-31 (Alejandra): the restrictions of a zone are only about parking, as assignment §4.1 asks: `no_parking` and `parking_hours` (allowed only during its schedule, which is required). `speed_limit`, `no_riding` and `speedLimitKmh` are out of the three contracts.
 - 2026-12-31 (Alejandra): the vehicle states have the names of assignment §5 in the code and in the contracts (`withdrawn`, `repairing`), plus `check_up` and `relocating`. "Maintenance" is only the general word: an order is a `recharge`, a `repair` or a `check_up`. A reservation is cancelled with `vehicle_withdrawn` with or without an order (`vehicle_removed` is gone).
 - 2026-12-31 (Alejandra): every amount of money is in whole cents: `Money` is `amountCents` and `currency` in the three contracts, and the curated table has `cost_cents` instead of `cost_amount`. If you have the lake deployed, deploy it again and rebuild its days.
+- 2026-12-31 (Alejandra): telemetry enters through SQS and the Telemetry service, not Kinesis and Firehose (ADR-0010): nobody needs a reading within a second or in order. A reading is one more event of the bus (`TelemetryReported`), and only `curate` is separate, because there are ten readings per business event.
+- 2027-01-02 (Alejandra): the rules of maintenance and relocation orders (status, closing time, minutes) are in `domain/rules` of their builders, not in the Athena SQL, so they have unit tests and do not depend on Athena. Java saves the orders as JSON (`*_orders_json`) and Athena copies them to Parquet: writing Parquet from Java needs about 30 MB of libraries.
 
 ## Pitfalls and lessons
 - 2026-10-24 (Marcial): OpenCode silently skips markdown agents with invalid frontmatter; define agents in `opencode.jsonc`, not in `.opencode/agents/`.
@@ -99,6 +102,7 @@ How to write here (so merges do not clash):
 - 2026-12-22 (Sergio): with the first Java handler create `services/pom.xml` (parent), `services/mvnw` and the CI job `./mvnw test`; the jar rules (one shaded jar per service at `target/<service>.jar`, which Terraform expects) are in "Packaging" of `services/README.md`.
 - 2026-12-30 (Alejandra): agree with the team on the storage (`applications/backend/data-marts/README.md`, which replaces a draft ADR): data is either **state** (one DynamoDB table per service, only for what cannot wait) or a **mart** built from the lake (Aurora, DynamoDB, Neptune, or Parquet with Athena). Review in `functions.json` which mart each planned function reads now. `api.json` still describes the fast marts. Check Aurora Serverless and Neptune in Academy; the backup plan is in that README.
 - 2026-12-30 (Alejandra): nothing uses `infra-core/modules/mart_builder` since the marts are built from the lake: decide with Sergio whether to delete it.
+- 2026-12-31 (Alejandra): deploy telemetry once on AWS and send a package: that API Gateway answers 202, the IAM of the route and `fault_codes[1]` in Athena (the emulator stores that list as text) are not checked.
 
 ## Deferred (not done on purpose: implement when we know more about AWS and Terraform)
 The agent harness (skills, SDD agents, registry check, memory, CI file) is enough for now. Everything below waits.
