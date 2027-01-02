@@ -1,7 +1,5 @@
 package com.urbanmove.identity.adapters.out;
 
-import com.urbanmove.shared.domain.model.RejectedRequestException;
-import com.urbanmove.shared.domain.model.RejectionReason;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Supplier;
@@ -20,64 +18,43 @@ import software.amazon.awssdk.services.cognitoidentityprovider.model.UserNotConf
 import software.amazon.awssdk.services.cognitoidentityprovider.model.UserNotFoundException;
 import software.amazon.awssdk.services.cognitoidentityprovider.model.UsernameExistsException;
 
-record CognitoRejectionTranslator(Map<Class<?>, Rejection> rejections) {
-
-  private static final Rejection BAD_LOGIN =
-      new Rejection(RejectionReason.UNAUTHENTICATED, "LOGIN_REJECTED", "Log in again");
-  private static final Rejection BAD_MFA_CODE =
-      new Rejection(RejectionReason.UNAUTHENTICATED, "INVALID_MFA_CODE", "Wrong or expired code");
-  private static final Rejection BAD_EMAIL_CODE =
-      new Rejection(RejectionReason.INVALID_INPUT, "INVALID_CODE", "Wrong or expired code");
-  private static final Rejection BAD_INPUT =
-      new Rejection(RejectionReason.INVALID_INPUT, "INVALID_INPUT", "A field is not valid");
-  private static final Rejection WEAK_PASSWORD =
-      new Rejection(
-          RejectionReason.INVALID_INPUT,
-          "WEAK_PASSWORD",
-          "Use a longer password with lowercase, uppercase and numbers");
-  private static final Rejection WAIT =
-      new Rejection(
-          RejectionReason.TOO_MANY_REQUESTS, "TOO_MANY_ATTEMPTS", "Wait before trying again");
+record CognitoRejectionTranslator(Map<Class<?>, CognitoRejection> rejections) {
 
   static CognitoRejectionTranslator ofAccounts() {
     return new CognitoRejectionTranslator(
         Map.of(
-            UsernameExistsException.class,
-            new Rejection(RejectionReason.CONFLICT, "ACCOUNT_EXISTS", "The email is registered"),
-            InvalidPasswordException.class, WEAK_PASSWORD,
-            CodeMismatchException.class, BAD_EMAIL_CODE,
-            ExpiredCodeException.class, BAD_EMAIL_CODE,
-            NotAuthorizedException.class, BAD_EMAIL_CODE,
-            UserNotFoundException.class, BAD_EMAIL_CODE,
-            InvalidParameterException.class, BAD_INPUT,
-            LimitExceededException.class, WAIT,
-            TooManyFailedAttemptsException.class, WAIT,
-            TooManyRequestsException.class, WAIT));
+            UsernameExistsException.class, CognitoRejection.ACCOUNT_EXISTS,
+            InvalidPasswordException.class, CognitoRejection.WEAK_PASSWORD,
+            CodeMismatchException.class, CognitoRejection.INVALID_CODE,
+            ExpiredCodeException.class, CognitoRejection.INVALID_CODE,
+            NotAuthorizedException.class, CognitoRejection.INVALID_CODE,
+            UserNotFoundException.class, CognitoRejection.INVALID_CODE,
+            InvalidParameterException.class, CognitoRejection.INVALID_INPUT,
+            LimitExceededException.class, CognitoRejection.TOO_MANY_ATTEMPTS,
+            TooManyFailedAttemptsException.class, CognitoRejection.TOO_MANY_ATTEMPTS,
+            TooManyRequestsException.class, CognitoRejection.TOO_MANY_ATTEMPTS));
   }
 
   static CognitoRejectionTranslator ofSessions() {
     return new CognitoRejectionTranslator(
         Map.of(
-            NotAuthorizedException.class, BAD_LOGIN,
-            UserNotFoundException.class, BAD_LOGIN,
-            PasswordResetRequiredException.class, BAD_LOGIN,
-            UserNotConfirmedException.class,
-            new Rejection(
-                RejectionReason.UNAUTHENTICATED, "ACCOUNT_NOT_CONFIRMED", "Confirm your email"),
-            CodeMismatchException.class, BAD_MFA_CODE,
-            ExpiredCodeException.class, BAD_MFA_CODE,
-            EnableSoftwareTokenMfaException.class, BAD_MFA_CODE,
-            InvalidParameterException.class, BAD_INPUT,
-            TooManyFailedAttemptsException.class, WAIT,
-            TooManyRequestsException.class, WAIT));
+            NotAuthorizedException.class, CognitoRejection.LOGIN_REJECTED,
+            UserNotFoundException.class, CognitoRejection.LOGIN_REJECTED,
+            PasswordResetRequiredException.class, CognitoRejection.LOGIN_REJECTED,
+            UserNotConfirmedException.class, CognitoRejection.ACCOUNT_NOT_CONFIRMED,
+            CodeMismatchException.class, CognitoRejection.INVALID_MFA_CODE,
+            ExpiredCodeException.class, CognitoRejection.INVALID_MFA_CODE,
+            EnableSoftwareTokenMfaException.class, CognitoRejection.INVALID_MFA_CODE,
+            InvalidParameterException.class, CognitoRejection.INVALID_INPUT,
+            TooManyFailedAttemptsException.class, CognitoRejection.TOO_MANY_ATTEMPTS,
+            TooManyRequestsException.class, CognitoRejection.TOO_MANY_ATTEMPTS));
   }
 
   static CognitoRejectionTranslator ofUsers() {
     return new CognitoRejectionTranslator(
         Map.of(
-            UserNotFoundException.class,
-            new Rejection(RejectionReason.NOT_FOUND, "USER_NOT_FOUND", "There is no such user"),
-            InvalidPasswordException.class, WEAK_PASSWORD));
+            UserNotFoundException.class, CognitoRejection.USER_NOT_FOUND,
+            InvalidPasswordException.class, CognitoRejection.WEAK_PASSWORD));
   }
 
   <T> T call(Supplier<T> request) {
@@ -90,14 +67,7 @@ record CognitoRejectionTranslator(Map<Class<?>, Rejection> rejections) {
 
   private RuntimeException translate(CognitoIdentityProviderException failure) {
     return Optional.ofNullable(rejections.get(failure.getClass()))
-        .<RuntimeException>map(Rejection::toException)
+        .<RuntimeException>map(CognitoRejection::toException)
         .orElse(failure);
-  }
-
-  record Rejection(RejectionReason reason, String code, String message) {
-
-    RejectedRequestException toException() {
-      return new RejectedRequestException(reason, code, message);
-    }
   }
 }
